@@ -1,0 +1,18 @@
+MoteDeckNavigation	Device	Device	设备	设备
+MoteDeckNavigation	Buttons	Buttons	按键	按键
+MoteDeckNavigation	Voice	Voice	语音	语音
+MoteDeckDevice	Select device	Select device	选择设备	选择设备
+MoteDeckDevice	Appearance	Appearance	外观	外观
+MoteDeckDevice	Interface theme	Interface theme	界面主题	界面主题
+MoteDeckAppearance	Follow system	Follow system	跟随系统	跟随系统
+MoteDeckAppearance	Light	Light	浅色	浅色
+MoteDeckAppearance	Dark	Dark	深色	深色
+MoteDeckTray	Open %1	Open MoteDeck	打开%1	打开MoteDeck
+MoteDeckTray	Start service	Start service	启动服务	启动服务
+MoteDeckTray	Starting service…	Starting service…	服务启动中…	服务启动中…
+MoteDeckTray	Stop service	Stop service	关闭服务	关闭服务
+MoteDeckTray	Stopping service…	Stopping service…	服务停止中…	服务停止中…
+MoteDeckTray	Reconnect	Reconnect	重新连接	重新连接
+MoteDeckTray	Reconnecting…	Reconnecting…	正在重新连接…	正在重新连接…
+MoteDeckTray	Quit completely	Quit completely	完全退出	完全退出
+QDialogButtonBox	Cancel	Cancel	取消	取消
