@@ -1,0 +1,212 @@
+<svg id="motedeck-remote-input" width="896" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1033" viewBox="-14 -14 895.97265625 1032.0187377929688" role="graphics-document document" aria-roledescription="flowchart-v2" lang="zh-CN"><title>按键处理图</title>
+<rect x="-14" y="-14" width="895.97265625" height="1032.018798828125" fill="#ffffff"/><style>#motedeck-remote-input{font-family:Microsoft YaHei,SimSun,sans-serif;font-size:16px;fill:#143156;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#motedeck-remote-input .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#motedeck-remote-input .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#motedeck-remote-input .error-icon{fill:#f4f8ff;}#motedeck-remote-input .error-text{fill:#0b0700;stroke:#0b0700;}#motedeck-remote-input .edge-thickness-normal{stroke-width:1px;}#motedeck-remote-input .edge-thickness-thick{stroke-width:3.5px;}#motedeck-remote-input .edge-pattern-solid{stroke-dasharray:0;}#motedeck-remote-input .edge-thickness-invisible{stroke-width:0;fill:none;}#motedeck-remote-input .edge-pattern-dashed{stroke-dasharray:3;}#motedeck-remote-input .edge-pattern-dotted{stroke-dasharray:2;}#motedeck-remote-input .marker{fill:#385772;stroke:#385772;}#motedeck-remote-input .marker.cross{stroke:#385772;}#motedeck-remote-input svg{font-family:Microsoft YaHei,SimSun,sans-serif;font-size:16px;}#motedeck-remote-input p{margin:0;}#motedeck-remote-input .label{font-family:Microsoft YaHei,SimSun,sans-serif;color:#143156;}#motedeck-remote-input .cluster-label text{fill:#0b0700;}#motedeck-remote-input .cluster-label span{color:#0b0700;}#motedeck-remote-input .cluster-label span p{background-color:transparent;}#motedeck-remote-input .label text,#motedeck-remote-input span{fill:#143156;color:#143156;}#motedeck-remote-input .node rect,#motedeck-remote-input .node circle,#motedeck-remote-input .node ellipse,#motedeck-remote-input .node polygon,#motedeck-remote-input .node path{fill:#e8f1ff;stroke:#4b7ebc;stroke-width:1px;}#motedeck-remote-input .rough-node .label text,#motedeck-remote-input .node .label text,#motedeck-remote-input .image-shape .label,#motedeck-remote-input .icon-shape .label{text-anchor:middle;}#motedeck-remote-input .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#motedeck-remote-input .rough-node .label,#motedeck-remote-input .node .label,#motedeck-remote-input .image-shape .label,#motedeck-remote-input .icon-shape .label{text-align:center;}#motedeck-remote-input .node.clickable{cursor:pointer;}#motedeck-remote-input .root .anchor path{fill:#385772!important;stroke-width:0;stroke:#385772;}#motedeck-remote-input .arrowheadPath{fill:#000000;}#motedeck-remote-input .edgePath .path{stroke:#385772;stroke-width:2.0px;}#motedeck-remote-input .flowchart-link{stroke:#385772;fill:none;}#motedeck-remote-input .edgeLabel{background-color:#ffffff;text-align:center;}#motedeck-remote-input .edgeLabel p{background-color:#ffffff;}#motedeck-remote-input .edgeLabel rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#motedeck-remote-input .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#motedeck-remote-input .cluster rect{fill:#f4f8ff;stroke:#c8d8ee;stroke-width:1px;}#motedeck-remote-input .cluster text{fill:#0b0700;}#motedeck-remote-input .cluster span{color:#0b0700;}#motedeck-remote-input div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Microsoft YaHei,SimSun,sans-serif;font-size:12px;background:#f4f8ff;border:1px solid hsl(218.1818181818, 60%, 87.8431372549%);border-radius:2px;pointer-events:none;z-index:100;}#motedeck-remote-input .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#143156;}#motedeck-remote-input rect.text{fill:none;stroke-width:0;}#motedeck-remote-input .icon-shape,#motedeck-remote-input .image-shape{background-color:#ffffff;text-align:center;}#motedeck-remote-input .icon-shape p,#motedeck-remote-input .image-shape p{background-color:#ffffff;padding:2px;}#motedeck-remote-input .icon-shape rect,#motedeck-remote-input .image-shape rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#motedeck-remote-input .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#motedeck-remote-input .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#motedeck-remote-input :root{--mermaid-font-family:Microsoft YaHei,SimSun,sans-serif;}</style>
+<g>
+<marker id="motedeck-remote-input_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
+<path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker>
+<marker id="motedeck-remote-input_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto">
+<path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker>
+<marker id="motedeck-remote-input_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker>
+<marker id="motedeck-remote-input_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"/></marker>
+<marker id="motedeck-remote-input_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto">
+<path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker>
+<marker id="motedeck-remote-input_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto">
+<path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"/></marker>
+<g class="root">
+<g class="clusters"/>
+<g class="edgePaths">
+<path d="M254.06,57L262.028,60.583C269.996,64.167,285.931,71.333,293.899,77.833C301.867,84.333,301.867,90.167,301.867,93.083L301.867,96" id="L_H_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_H_A_0" data-points="W3sieCI6MjU0LjA1OTk5NDkwNDg5MTMsInkiOjU3fSx7IngiOjMwMS44NjcxODc1LCJ5Ijo3OC41fSx7IngiOjMwMS44NjcxODc1LCJ5IjoxMDB9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M145.104,57L137.136,60.583C129.168,64.167,113.233,71.333,105.265,77.833C97.297,84.333,97.297,90.167,97.297,93.083L97.297,96" id="L_H_B_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_H_B_0" data-points="W3sieCI6MTQ1LjEwNDA2NzU5NTEwODcsInkiOjU3fSx7IngiOjk3LjI5Njg3NSwieSI6NzguNX0seyJ4Ijo5Ny4yOTY4NzUsInkiOjEwMH1d" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M301.867,149L301.867,152.583C301.867,156.167,301.867,163.333,294.507,170.227C287.147,177.12,272.428,183.74,265.068,187.049L257.708,190.359" id="L_A_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_C_0" data-points="W3sieCI6MzAxLjg2NzE4NzUsInkiOjE0OX0seyJ4IjozMDEuODY3MTg3NSwieSI6MTcwLjV9LHsieCI6MjU0LjA1OTk5NDkwNDg5MTMsInkiOjE5Mn1d" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M97.297,149L97.297,152.583C97.297,156.167,97.297,163.333,104.657,170.227C112.017,177.12,126.736,183.74,134.096,187.049L141.456,190.359" id="L_B_C_0" class="edge-thickness-normal edge-pattern-dotted edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6OTcuMjk2ODc1LCJ5IjoxNDl9LHsieCI6OTcuMjk2ODc1LCJ5IjoxNzAuNX0seyJ4IjoxNDUuMTA0MDY3NTk1MTA4NywieSI6MTkyfV0=" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M472.793,241L472.793,246.667C472.793,252.333,472.793,263.667,472.793,274.333C472.793,285,472.793,295,472.793,300L472.793,305" id="L_P_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_P_D_0" data-points="W3sieCI6NDcyLjc5Mjk2ODc1LCJ5IjoyNDF9LHsieCI6NDcyLjc5Mjk2ODc1LCJ5IjoyNzV9LHsieCI6NDcyLjc5Mjk2ODc1LCJ5IjozMDl9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M238.68,241L247.723,246.667C256.766,252.333,274.852,263.667,304.068,283.871C333.285,304.076,373.633,333.152,393.807,347.69L413.981,362.228" id="L_C_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_D_0" data-points="W3sieCI6MjM4LjY3OTYyMDcyNjQ5NTczLCJ5IjoyNDF9LHsieCI6MjkyLjkzNzUsInkiOjI3NX0seyJ4Ijo0MTcuMjI2NDk4NzQ2MDIzOSwieSI6MzY0LjU2NjQ3MDAwMzk3NjF9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M745.684,241L745.684,246.667C745.684,252.333,745.684,263.667,711.608,285.518C677.532,307.369,609.38,339.737,575.304,355.922L541.228,372.106" id="L_K_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_K_D_0" data-points="W3sieCI6NzQ1LjY4MzU5Mzc1LCJ5IjoyNDF9LHsieCI6NzQ1LjY4MzU5Mzc1LCJ5IjoyNzV9LHsieCI6NTM3LjYxNTA4NTc2NzY2MywieSI6MzczLjgyMjExNzAxNzY2MzA2fV0=" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M525.892,447.12L544.025,461.636C562.157,476.153,598.422,505.186,616.555,530.919C634.688,556.652,634.688,579.085,634.688,601.519C634.688,623.952,634.688,646.385,634.688,668.819C634.688,691.252,634.688,713.685,634.688,736.119C634.688,758.552,634.688,780.985,634.688,797.202C634.688,813.419,634.688,823.419,634.688,828.419L634.688,833.419" id="L_D_N_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_N_0" data-points="W3sieCI6NTI1Ljg5MjIwNTU1OTA0NTIsInkiOjQ0Ny4xMTk1MTMxOTA5NTQ3Nn0seyJ4Ijo2MzQuNjg3NSwieSI6NTM0LjIxODc1fSx7IngiOjYzNC42ODc1LCJ5Ijo2MDEuNTE4NzQ5MjM3MDYwNX0seyJ4Ijo2MzQuNjg3NSwieSI6NjY4LjgxODc0ODQ3NDEyMTF9LHsieCI6NjM0LjY4NzUsInkiOjczNi4xMTg3NDc3MTExODE2fSx7IngiOjYzNC42ODc1LCJ5Ijo4MDMuNDE4NzQ2OTQ4MjQyMn0seyJ4Ijo2MzQuNjg3NSwieSI6ODM3LjQxODc0Njk0ODI0MjJ9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M479.255,493.757L479.743,500.501C480.232,507.244,481.21,520.732,481.699,533.942C482.188,547.152,482.188,560.085,482.188,566.552L482.188,573.019" id="L_D_X_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_X_0" data-points="W3sieCI6NDc5LjI1NDY5NTUxMzM4MzQ3LCJ5Ijo0OTMuNzU3MDIzMjM2NjE2NTN9LHsieCI6NDgyLjE4NzUsInkiOjUzNC4yMTg3NX0seyJ4Ijo0ODIuMTg3NSwieSI6NTc3LjAxODc0OTIzNzA2MDV9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M431.95,459.375L422.647,471.849C413.344,484.323,394.738,509.271,371.193,527.174C347.648,545.077,319.162,555.936,304.92,561.365L290.677,566.794" id="L_D_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_F_0" data-points="W3sieCI6NDMxLjk0OTU2ODA3MDI0MTcsInkiOjQ1OS4zNzUzNDkzMjAyNDE3fSx7IngiOjM3Ni4xMzI4MTI1LCJ5Ijo1MzQuMjE4NzV9LHsieCI6Mjg2LjkzOTI1MTg2Nzc2NjksInkiOjU2OC4yMTg3NX1d" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M174.707,241L168.954,246.667C163.201,252.333,151.694,263.667,145.941,290.935C140.188,318.203,140.188,361.406,140.188,404.609C140.188,447.813,140.188,491.016,144.747,517.784C149.307,544.552,158.427,554.886,162.987,560.053L167.547,565.22" id="L_C_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_F_0" data-points="W3sieCI6MTc0LjcwNzM5ODUwNDI3MzUsInkiOjI0MX0seyJ4IjoxNDAuMTg3NSwieSI6Mjc1fSx7IngiOjE0MC4xODc1LCJ5Ijo0MDQuNjA5Mzc1fSx7IngiOjE0MC4xODc1LCJ5Ijo1MzQuMjE4NzV9LHsieCI6MTcwLjE5MzY1MjgyOTAxNzUsInkiOjU2OC4yMTg3NX1d" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M199.582,634.819L199.582,640.485C199.582,646.152,199.582,657.485,199.582,668.152C199.582,678.819,199.582,688.819,199.582,693.819L199.582,698.819" id="L_F_S_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_S_0" data-points="W3sieCI6MTk5LjU4MjAzMTI1LCJ5Ijo2MzQuODE4NzQ4NDc0MTIxMX0seyJ4IjoxOTkuNTgyMDMxMjUsInkiOjY2OC44MTg3NDg0NzQxMjExfSx7IngiOjE5OS41ODIwMzEyNSwieSI6NzAyLjgxODc0ODQ3NDEyMTF9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M299.309,769.419L316.28,775.085C333.25,780.752,367.192,792.085,384.162,804.219C401.133,816.352,401.133,829.285,401.133,835.752L401.133,842.219" id="L_S_M_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_S_M_0" data-points="W3sieCI6Mjk5LjMwOTIzNjg2NTc0NzA0LCJ5Ijo3NjkuNDE4NzQ2OTQ4MjQyMn0seyJ4Ijo0MDEuMTMyODEyNSwieSI6ODAzLjQxODc0Njk0ODI0MjJ9LHsieCI6NDAxLjEzMjgxMjUsInkiOjg0Ni4yMTg3NDYxODUzMDI3fV0=" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M199.582,769.419L199.582,775.085C199.582,780.752,199.582,792.085,199.582,804.219C199.582,816.352,199.582,829.285,199.582,835.752L199.582,842.219" id="L_S_Y_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_S_Y_0" data-points="W3sieCI6MTk5LjU4MjAzMTI1LCJ5Ijo3NjkuNDE4NzQ2OTQ4MjQyMn0seyJ4IjoxOTkuNTgyMDMxMjUsInkiOjgwMy40MTg3NDY5NDgyNDIyfSx7IngiOjE5OS41ODIwMzEyNSwieSI6ODQ2LjIxODc0NjE4NTMwMjd9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M634.688,904.019L634.688,907.602C634.688,911.185,634.688,918.352,616.932,926.729C599.177,935.105,563.666,944.692,545.91,949.485L528.155,954.279" id="L_N_Z_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_N_Z_0" data-points="W3sieCI6NjM0LjY4NzUsInkiOjkwNC4wMTg3NDU0MjIzNjMzfSx7IngiOjYzNC42ODc1LCJ5Ijo5MjUuNTE4NzQ1NDIyMzYzM30seyJ4Ijo1MjQuMjkyOTY4NzUsInkiOjk1NS4zMjEwNDI0ODExMTk0fV0=" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/>
+<path d="M401.133,895.219L401.133,900.269C401.133,905.319,401.133,915.419,405.514,923.66C409.895,931.9,418.658,938.282,423.039,941.473L427.42,944.664" id="L_M_Z_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_M_Z_0" data-points="W3sieCI6NDAxLjEzMjgxMjUsInkiOjg5NS4yMTg3NDYxODUzMDI3fSx7IngiOjQwMS4xMzI4MTI1LCJ5Ijo5MjUuNTE4NzQ1NDIyMzYzM30seyJ4Ijo0MzAuNjUzMzIwMzEyNSwieSI6OTQ3LjAxODc0NTQyMjM2MzN9XQ==" marker-end="url(#motedeck-remote-input_flowchart-v2-pointEnd)"/></g>
+<g class="edgeLabels">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_H_A_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_H_B_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_A_C_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_B_C_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_P_D_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel" transform="translate(292.9375, 275)">
+<g class="label" data-id="L_C_D_0" transform="translate(-66.5, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="133" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">已到达的按键变化</tspan></tspan></text></g></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_K_D_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel" transform="translate(634.6875, 668.8187484741211)">
+<g class="label" data-id="L_D_N_0" transform="translate(-19, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-3" y="-3" width="38" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">放行</tspan></tspan></text></g></g></g>
+<g class="edgeLabel" transform="translate(482.1875, 534.21875)">
+<g class="label" data-id="L_D_X_0" transform="translate(-19, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-3" y="-3" width="38" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">拦截</tspan></tspan></text></g></g></g>
+<g class="edgeLabel" transform="translate(375.15681, 534.5908)">
+<g class="label" data-id="L_D_F_0" transform="translate(-35, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-3" y="-3" width="70" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">逐键结果</tspan></tspan></text></g></g></g>
+<g class="edgeLabel" transform="translate(140.1875, 404.609375)">
+<g class="label" data-id="L_C_F_0" transform="translate(-50.5, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="101" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">完整用途集合</tspan></tspan></text></g></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_F_S_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel" transform="translate(401.1328125, 803.4187469482422)">
+<g class="label" data-id="L_S_M_0" transform="translate(-74.5, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="149" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">无冲突或已确认接管</tspan></tspan></text></g></g></g>
+<g class="edgeLabel" transform="translate(199.58203125, 803.4187469482422)">
+<g class="label" data-id="L_S_Y_0" transform="translate(-66.5, -12.5)">
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="133" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">冲突键未确认接管</tspan></tspan></text></g></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_N_Z_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g>
+<g class="edgeLabel">
+<g class="label" data-id="L_M_Z_0" transform="translate(0, 0)">
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"/></text></g></g></g>
+<g class="nodes">
+<g class="node default" id="flowchart-H-0" transform="translate(199.58203125, 32.5)">
+<rect class="basic label-container" style="" x="-99.2890625" y="-24.5" width="198.578125" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Windows</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> HID</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 输入</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-A-2" transform="translate(301.8671875, 124.5)">
+<rect class="basic label-container" style="" x="-83.2734375" y="-24.5" width="166.546875" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">ReadFile</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 首选</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-B-4" transform="translate(97.296875, 124.5)">
+<rect class="basic label-container" style="" x="-89.296875" y="-24.5" width="178.59375" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Raw</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> Input</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 备用</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-C-6" transform="translate(199.58203125, 216.5)">
+<rect class="basic label-container" style="" x="-114.609375" y="-24.5" width="229.21875" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Receiver</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 选定设备会话</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-P-9" transform="translate(472.79296875, 216.5)">
+<rect class="basic label-container" style="" x="-126.6015625" y="-24.5" width="253.203125" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Service</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 提前下发接管策略</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-D-10" transform="translate(472.79296875, 404.609375)"><polygon points="95.609375,0 191.21875,-95.609375 95.609375,-191.21875 0,-95.609375" class="label-container" transform="translate(-95.109375, 95.609375)"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Receiver</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 本地判断</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-K-13" transform="translate(745.68359375, 216.5)">
+<rect class="basic label-container" style="" x="-114.2890625" y="-24.5" width="228.578125" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Windows</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> 低级键盘回调</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-N-16" transform="translate(634.6875, 870.7187461853027)">
+<rect class="basic label-container" style="" x="-93" y="-33.29999923706055" width="186" height="66.5999984741211"/>
+<g class="label" style="" transform="translate(0, -19.299999237060547)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Windows</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">继续投递原生事件</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-X-18" transform="translate(482.1875, 601.5187492370605)">
+<rect class="basic label-container" style="" x="-93" y="-24.5" width="186" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">终止本次原生投递</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-F-20" transform="translate(199.58203125, 601.5187492370605)">
+<rect class="basic label-container" style="" x="-93" y="-33.29999923706055" width="186" height="66.5999984741211"/>
+<g class="label" style="" transform="translate(0, -19.299999237060547)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Receiver</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">在回调外组装整帧</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-S-24" transform="translate(199.58203125, 736.1187477111816)">
+<rect class="basic label-container" style="" x="-125" y="-33.29999923706055" width="250" height="66.5999984741211"/>
+<g class="label" style="" transform="translate(0, -19.299999237060547)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">Service</tspan><tspan font-style="normal" class="text-inner-tspan" font-weight="normal"> ·</tspan></tspan><tspan class="text-outer-tspan" x="0" y="1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">校验会话、策略与逐键结果</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-M-26" transform="translate(401.1328125, 870.7187461853027)">
+<rect class="basic label-container" style="" x="-85" y="-24.5" width="170" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">按配置执行映射</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-Y-28" transform="translate(199.58203125, 870.7187461853027)">
+<rect class="basic label-container" style="" x="-77" y="-24.5" width="154" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">跳过冲突映射</tspan></tspan></text></g></g></g>
+<g class="node default" id="flowchart-Z-30" transform="translate(464.29296875, 971.5187454223633)">
+<rect class="basic label-container" style="" x="-60" y="-24.5" width="120" height="49"/>
+<g class="label" style="" transform="translate(0, -10.5)">
+<rect/>
+<g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important"/>
+<text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">前台应用</tspan></tspan></text></g></g></g></g></g></g>
+</svg>

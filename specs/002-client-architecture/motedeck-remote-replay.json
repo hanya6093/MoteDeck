@@ -1,0 +1,891 @@
+{
+  "format": "MoteDeck remote input replay v1",
+  "device": {
+    "model": "Chromecast Remote",
+    "vid": "18D1",
+    "pid": "9450",
+    "revision": "0110",
+    "os": "Windows 11 build 22631",
+    "usage_page": "0x0C",
+    "usage": "0x01",
+    "input_report_id": 1,
+    "input_report_bytes": 3,
+    "button_report_count": 2
+  },
+  "notes": [
+    "Each run starts at the first observed input. All *_ms timestamps are local receipt times relative to that instant, not latency from the physical press. Streams are paired by order and identical report bytes.",
+    "report_hex is the full report shared by Raw Input and HID ReadFile on this device. held was decoded with HidP_GetUsages. pressed and released are set differences from the previous frame, initialized empty. They are derived expectations, not physical ground truth.",
+    "An extra key may have been pressed while two were held. No frame carried three keys. Keep a state transition within one frame atomic.",
+    "Native messages are limited to the foreground test window. app.browser_back is WM_APPCOMMAND. browser_back.down and .up are virtual-key events. These messages do not count browser history changes.",
+    "Legacy events are the unmodified MoteDeck v0.4.9 detector's delivered button edges. No actions were dispatched. GATT could not subscribe and has no captured frames."
+  ],
+  "gatt": {
+    "winrt_cached": "ACCESS_DENIED",
+    "winrt_uncached": "ACCESS_DENIED",
+    "legacy_subscription": "hid_gatt_unavailable",
+    "win32_service_open_winerror": 31
+  },
+  "runs": [
+    {
+      "run": 1,
+      "receiver": "foreground_test_window",
+      "clock": "monotonic, coarse ticks rounded to milliseconds",
+      "legacy_status": "startup failed, no events",
+      "physical_test": "Tap, hold, overlapping OK and arrows, overlapping up and right, back.",
+      "matching_reports": 30,
+      "derived_edge_count": 30,
+      "frames": [
+        {
+          "raw_ms": 0,
+          "read_ms": 0,
+          "report_hex": "010300",
+          "held": [
+            "up"
+          ],
+          "pressed": [
+            "up"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 94,
+          "read_ms": 94,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "up"
+          ]
+        },
+        {
+          "raw_ms": 1454,
+          "read_ms": 1454,
+          "report_hex": "010400",
+          "held": [
+            "down"
+          ],
+          "pressed": [
+            "down"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 1579,
+          "read_ms": 1579,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "down"
+          ]
+        },
+        {
+          "raw_ms": 2938,
+          "read_ms": 2938,
+          "report_hex": "010500",
+          "held": [
+            "left"
+          ],
+          "pressed": [
+            "left"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 3094,
+          "read_ms": 3094,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "left"
+          ]
+        },
+        {
+          "raw_ms": 3797,
+          "read_ms": 3797,
+          "report_hex": "010600",
+          "held": [
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 3922,
+          "read_ms": 3922,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 5532,
+          "read_ms": 5532,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 5719,
+          "read_ms": 5719,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 12657,
+          "read_ms": 12657,
+          "report_hex": "010600",
+          "held": [
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 15375,
+          "read_ms": 15375,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 25360,
+          "read_ms": 25360,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 28688,
+          "read_ms": 28688,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 39235,
+          "read_ms": 39235,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 39860,
+          "read_ms": 39860,
+          "report_hex": "010607",
+          "held": [
+            "right",
+            "ok"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 40032,
+          "read_ms": 40032,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 40610,
+          "read_ms": 40610,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 44547,
+          "read_ms": 44547,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 46454,
+          "read_ms": 46454,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 53094,
+          "read_ms": 53094,
+          "report_hex": "010500",
+          "held": [
+            "left"
+          ],
+          "pressed": [
+            "left"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 53579,
+          "read_ms": 53579,
+          "report_hex": "010507",
+          "held": [
+            "left",
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 54547,
+          "read_ms": 54547,
+          "report_hex": "010500",
+          "held": [
+            "left"
+          ],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 55063,
+          "read_ms": 55063,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "left"
+          ]
+        },
+        {
+          "raw_ms": 64297,
+          "read_ms": 64297,
+          "report_hex": "010300",
+          "held": [
+            "up"
+          ],
+          "pressed": [
+            "up"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 64719,
+          "read_ms": 64719,
+          "report_hex": "010306",
+          "held": [
+            "up",
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 66079,
+          "read_ms": 66079,
+          "report_hex": "010600",
+          "held": [
+            "right"
+          ],
+          "pressed": [],
+          "released": [
+            "up"
+          ]
+        },
+        {
+          "raw_ms": 66579,
+          "read_ms": 66579,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 74750,
+          "read_ms": 74750,
+          "report_hex": "010b00",
+          "held": [
+            "back"
+          ],
+          "pressed": [
+            "back"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 74844,
+          "read_ms": 74844,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "back"
+          ]
+        }
+      ],
+      "legacy_delivered_events": [],
+      "foreground_native_messages": [
+        {
+          "t_ms": 74750,
+          "event": "app.browser_back"
+        },
+        {
+          "t_ms": 74750,
+          "event": "browser_back.down"
+        },
+        {
+          "t_ms": 74844,
+          "event": "browser_back.up"
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "receiver": "foreground_test_window",
+      "clock": "monotonic, coarse ticks rounded to milliseconds",
+      "legacy_status": "primary source ready, detect mode",
+      "physical_test": "Single presses, long right, OK then right, OK then up then right, final down. Third key tried.",
+      "matching_reports": 20,
+      "derived_edge_count": 20,
+      "frames": [
+        {
+          "raw_ms": 0,
+          "read_ms": 0,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 156,
+          "read_ms": 156,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 2469,
+          "read_ms": 2469,
+          "report_hex": "010300",
+          "held": [
+            "up"
+          ],
+          "pressed": [
+            "up"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 2578,
+          "read_ms": 2578,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "up"
+          ]
+        },
+        {
+          "raw_ms": 3812,
+          "read_ms": 3812,
+          "report_hex": "010500",
+          "held": [
+            "left"
+          ],
+          "pressed": [
+            "left"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 3922,
+          "read_ms": 3922,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "left"
+          ]
+        },
+        {
+          "raw_ms": 7359,
+          "read_ms": 7359,
+          "report_hex": "010b00",
+          "held": [
+            "back"
+          ],
+          "pressed": [
+            "back"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 7453,
+          "read_ms": 7453,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "back"
+          ]
+        },
+        {
+          "raw_ms": 11562,
+          "read_ms": 11562,
+          "report_hex": "010600",
+          "held": [
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 14609,
+          "read_ms": 14609,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 17781,
+          "read_ms": 17781,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 19109,
+          "read_ms": 19109,
+          "report_hex": "010607",
+          "held": [
+            "right",
+            "ok"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 21015,
+          "read_ms": 21015,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 21828,
+          "read_ms": 21828,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 31234,
+          "read_ms": 31234,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 32281,
+          "read_ms": 32281,
+          "report_hex": "010307",
+          "held": [
+            "up",
+            "ok"
+          ],
+          "pressed": [
+            "up"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 36500,
+          "read_ms": 36484,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [],
+          "released": [
+            "up"
+          ]
+        },
+        {
+          "raw_ms": 37000,
+          "read_ms": 37000,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 42859,
+          "read_ms": 42859,
+          "report_hex": "010400",
+          "held": [
+            "down"
+          ],
+          "pressed": [
+            "down"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 42953,
+          "read_ms": 42953,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "down"
+          ]
+        }
+      ],
+      "legacy_delivered_events": [
+        {
+          "t_ms": 0,
+          "event": "ok.down"
+        },
+        {
+          "t_ms": 187,
+          "event": "ok.up"
+        },
+        {
+          "t_ms": 2531,
+          "event": "up.down"
+        },
+        {
+          "t_ms": 2594,
+          "event": "up.up"
+        },
+        {
+          "t_ms": 3828,
+          "event": "left.down"
+        },
+        {
+          "t_ms": 3953,
+          "event": "left.up"
+        },
+        {
+          "t_ms": 7406,
+          "event": "back.down"
+        },
+        {
+          "t_ms": 7469,
+          "event": "back.up"
+        },
+        {
+          "t_ms": 11609,
+          "event": "right.down"
+        },
+        {
+          "t_ms": 14625,
+          "event": "right.up"
+        },
+        {
+          "t_ms": 17828,
+          "event": "ok.down"
+        },
+        {
+          "t_ms": 21828,
+          "event": "ok.up"
+        },
+        {
+          "t_ms": 31265,
+          "event": "ok.down"
+        },
+        {
+          "t_ms": 37015,
+          "event": "ok.up"
+        },
+        {
+          "t_ms": 42922,
+          "event": "down.down"
+        },
+        {
+          "t_ms": 42984,
+          "event": "down.up"
+        }
+      ],
+      "foreground_native_messages": [
+        {
+          "t_ms": 7359,
+          "event": "app.browser_back"
+        },
+        {
+          "t_ms": 7359,
+          "event": "browser_back.down"
+        },
+        {
+          "t_ms": 7453,
+          "event": "browser_back.up"
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "receiver": "background_message_only_window_separate_process",
+      "clock": "perf_counter, microsecond rounding",
+      "legacy_status": "not started",
+      "physical_test": "Hold right. Up and right, then add OK. Release right while holding up and OK. Back. Third key tried.",
+      "matching_reports": 13,
+      "derived_edge_count": 14,
+      "frames": [
+        {
+          "raw_ms": 0.235,
+          "read_ms": 0,
+          "report_hex": "010600",
+          "held": [
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 2325.197,
+          "read_ms": 2324.96,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 8610.479,
+          "read_ms": 8610.273,
+          "report_hex": "010300",
+          "held": [
+            "up"
+          ],
+          "pressed": [
+            "up"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 8774.191,
+          "read_ms": 8773.963,
+          "report_hex": "010306",
+          "held": [
+            "up",
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 10409.265,
+          "read_ms": 10409.094,
+          "report_hex": "010300",
+          "held": [
+            "up"
+          ],
+          "pressed": [],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 10469.256,
+          "read_ms": 10469.045,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "up"
+          ]
+        },
+        {
+          "raw_ms": 19365.66,
+          "read_ms": 19365.464,
+          "report_hex": "010300",
+          "held": [
+            "up"
+          ],
+          "pressed": [
+            "up"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 19709.536,
+          "read_ms": 19709.338,
+          "report_hex": "010306",
+          "held": [
+            "up",
+            "right"
+          ],
+          "pressed": [
+            "right"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 24705.884,
+          "read_ms": 24705.675,
+          "report_hex": "010307",
+          "held": [
+            "up",
+            "ok"
+          ],
+          "pressed": [
+            "ok"
+          ],
+          "released": [
+            "right"
+          ]
+        },
+        {
+          "raw_ms": 27616.261,
+          "read_ms": 27616.06,
+          "report_hex": "010700",
+          "held": [
+            "ok"
+          ],
+          "pressed": [],
+          "released": [
+            "up"
+          ]
+        },
+        {
+          "raw_ms": 27616.47,
+          "read_ms": 27616.343,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "ok"
+          ]
+        },
+        {
+          "raw_ms": 35551.096,
+          "read_ms": 35550.901,
+          "report_hex": "010b00",
+          "held": [
+            "back"
+          ],
+          "pressed": [
+            "back"
+          ],
+          "released": []
+        },
+        {
+          "raw_ms": 35624.745,
+          "read_ms": 35624.558,
+          "report_hex": "010000",
+          "held": [],
+          "pressed": [],
+          "released": [
+            "back"
+          ]
+        }
+      ],
+      "legacy_delivered_events": [],
+      "foreground_native_messages": [
+        {
+          "t_ms": 35552.33,
+          "event": "app.browser_back"
+        },
+        {
+          "t_ms": 35553.132,
+          "event": "browser_back.down"
+        },
+        {
+          "t_ms": 35625.947,
+          "event": "browser_back.up"
+        }
+      ]
+    }
+  ]
+}
