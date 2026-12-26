@@ -53,8 +53,19 @@ function(motedeck_add_test target source prefix)
 endfunction()
 
 motedeck_add_test(motedeck_core_tests core_tests.cpp core.)
+target_sources(motedeck_core_tests PRIVATE
+    ipc/ipc_test_main.cpp
+    ipc/pipe_fixtures.h
+    ipc/pipe_codec_tests.cpp
+    ipc/pipe_session_tests.cpp
+    ipc/windows_pipe_factory.cpp
+    ipc/windows_pipe_factory.h
+    ipc/windows_pipe_tests.cpp
+    ipc/windows_resource_observation.cpp
+    ipc/windows_resource_observation.h
+)
 target_link_libraries(motedeck_core_tests PRIVATE
-    GTest::gtest_main motedeck_core motedeck_ipc motedeck_services
+    GTest::gtest motedeck_core motedeck_ipc motedeck_services kernel32 advapi32 bcrypt
 )
 
 motedeck_add_test(motedeck_buttons_tests buttons_tests.cpp buttons.)
