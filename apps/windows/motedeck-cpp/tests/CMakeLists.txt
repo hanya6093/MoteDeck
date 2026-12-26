@@ -62,3 +62,20 @@ target_link_libraries(motedeck_buttons_tests PRIVATE GTest::gtest_main motedeck_
 
 motedeck_add_test(motedeck_ui_tests ui_tests.cpp ui.)
 target_link_libraries(motedeck_ui_tests PRIVATE GTest::gtest motedeck_ui)
+
+add_library(motedeck_diagnostics_guard_observer OBJECT
+    ../src/common/diagnostics/qt_log_bridge.cpp
+    ../src/common/diagnostics/qt_log_guard_observation.h
+)
+motedeck_configure_target(motedeck_diagnostics_guard_observer)
+target_compile_definitions(motedeck_diagnostics_guard_observer PRIVATE MOTEDECK_TEST_QT_GUARD_OBSERVATION)
+target_link_libraries(motedeck_diagnostics_guard_observer PRIVATE motedeck_common Qt5::Core)
+
+motedeck_add_test(motedeck_diagnostics_tests diagnostics/process_logs_tests.cpp diagnostics.)
+target_sources(motedeck_diagnostics_tests PRIVATE
+    diagnostics/fixtures.cpp diagnostics/fixtures.h diagnostics/qt_guard_tests.cpp diagnostics/revision_tests.cpp
+    diagnostics/recovery_tests.cpp
+)
+target_sources(motedeck_diagnostics_tests PRIVATE $<TARGET_OBJECTS:motedeck_diagnostics_guard_observer>)
+target_compile_definitions(motedeck_diagnostics_tests PRIVATE MOTEDECK_TEST_QT_GUARD_OBSERVATION)
+target_link_libraries(motedeck_diagnostics_tests PRIVATE GTest::gtest motedeck_common motedeck_windows Qt5::Core)

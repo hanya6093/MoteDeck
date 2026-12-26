@@ -5,6 +5,36 @@ add_library(motedeck_core STATIC
 )
 motedeck_configure_library(motedeck_core)
 
+add_library(motedeck_common STATIC
+    common/diagnostics/admission_gate.h
+    common/diagnostics/event.h
+    common/diagnostics/event_codec.cpp
+    common/diagnostics/event_codec.h
+    common/diagnostics/event_sink.h
+    common/diagnostics/fault_book.cpp
+    common/diagnostics/fault_book.h
+    common/diagnostics/flush_coordinator.h
+    common/diagnostics/log_export.h
+    common/diagnostics/local_destination.cpp
+    common/diagnostics/local_destination.h
+    common/diagnostics/log_platform.h
+    common/diagnostics/log_snapshot.cpp
+    common/diagnostics/log_snapshot.h
+    common/diagnostics/log_writer.cpp
+    common/diagnostics/log_writer.h
+    common/diagnostics/process_log.cpp
+    common/diagnostics/process_log.h
+    common/diagnostics/qt_log_bridge.cpp
+    common/diagnostics/qt_log_bridge.h
+    common/diagnostics/request_correlation.cpp
+    common/diagnostics/snapshot_data.cpp
+    common/diagnostics/snapshot_data.h
+    common/diagnostics/snapshot_probe.cpp
+    common/diagnostics/zip_store.cpp
+)
+motedeck_configure_library(motedeck_common)
+target_link_libraries(motedeck_common PUBLIC motedeck_core PRIVATE Qt5::Core)
+
 add_subdirectory(ipc)
 add_subdirectory(buttons)
 
@@ -16,11 +46,23 @@ motedeck_configure_library(motedeck_services)
 target_link_libraries(motedeck_services PRIVATE motedeck_core)
 
 add_library(motedeck_windows STATIC
+    platform/windows/diagnostics/log_platform.h
+    platform/windows/diagnostics/windows_archive.cpp
+    platform/windows/diagnostics/windows_archive.h
+    platform/windows/diagnostics/windows_files.cpp
+    platform/windows/diagnostics/windows_files.h
+    platform/windows/diagnostics/windows_log_platform.cpp
+    platform/windows/diagnostics/windows_log_platform.h
+    platform/windows/diagnostics/windows_maintenance.cpp
+    platform/windows/diagnostics/windows_queue.cpp
+    platform/windows/diagnostics/windows_queue.h
+    platform/windows/diagnostics/windows_session.cpp
+    platform/windows/diagnostics/windows_session.h
     platform/windows/process_identity.cpp
     platform/windows/process_identity.h
 )
 motedeck_configure_library(motedeck_windows)
-target_link_libraries(motedeck_windows PRIVATE kernel32)
+target_link_libraries(motedeck_windows PRIVATE motedeck_common kernel32 shell32 ole32 wtsapi32 advapi32)
 
 add_library(motedeck_ui STATIC
     ui/main_window.cpp
