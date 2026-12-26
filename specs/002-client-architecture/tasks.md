@@ -17,7 +17,7 @@
 
 ### T04 · 界面、生命周期与草稿
 
-- [ ] T04a · AC-03、AC-24，001 AC-01 至 AC-05 · 依赖 T01。008-ui-resources 按 001 T03–T05 分别设计审查翻译工具、语言加载和共享 QSS。离屏核对中文、英文、三种主题及禁用状态，普通构建不改 TS。实际错误日志由 T02a 接入后复核。
+- [ ] T04a · AC-03、AC-24，001 AC-01 至 AC-05 · 依赖 T01。008-ui-resources 按 001 T03–T05 分别设计审查翻译工具、语言加载和共享 QSS。离屏核对中文、英文、三种主题及禁用状态，普通构建不改 TS。[008 A04](../008-ui-resources/tasks.md#a04--主工作区正式集成回归) 已通过主工作区集成回归，完成翻译工具和词条范围。语言加载与共享 QSS 留 B04、C04。实际错误日志由 T02a 接入后复核。
 - [ ] T04b · AC-03、AC-24 · 依赖 T04a。Widget 实现固定窗口、自绘标题栏、导航与两页容器。对照[主窗口](../../apps/windows/motedeck/src/motedeck/qml/main.qml)和 Tokens 核对尺寸、顺序、主题、置灰语音及焦点路径，保留切页草稿检查入口。
 - [ ] T04c · AC-03、AC-04、AC-11 · 依赖 T02c、T03b、T04b。分别细化唯一实例、后台启动与 Service 原生托盘。对照[旧窗口测试](../../apps/windows/motedeck/tests/test_qt_settings_app.py)及[启动测试](../../apps/windows/motedeck/tests/test_bridge_launcher.py)，桌面验证冷启动开关、停收、重新打开和无草稿退出，不重跑自动连接。
 - [ ] T04d · AC-03、AC-05、AC-24 · 依赖 T03a、T04b。设备页和选择、切换弹窗使用状态替身。对照原版未连接及已连接状态核对选择入口、设备图、电量、开关和设置路径，两种语言下语音热点置灰。
@@ -52,6 +52,7 @@
 | [T02b / 006 T07e](../006-local-ipc/tasks.md#t07e-独立归因验证) · `00570d5`，`tasks.md 1897CDF1FEC4` 和 35 项受审文件 | `review_006`，T07a `PASS` | `code_review_006_resource`，T07d 二审 `PASS`，首审四项关闭 | `verify_006`，`CHANGES_REQUIRED`。双配置输出、B5 各 3/3、真实管道逐类归还及 18/18 工作线程退出均有实证。两个终点仍各比独立冷起点多 5 个系统随机源句柄，IPC 各 19/20，全量各 46/47。 | 冷启动严格判据待 T07f 处置及最终 T07 复验。T02c 四入口的权限与日志、第二阶段以及实机另验。 |
 | [T02b / 006 最终验收](../006-local-ipc/tasks.md#t07f4-与最终-t07-独立验收) · `00570d5`，`tasks.md 5DDE7D5F553D` 和 35 项受审文件 | `review_006`，T07f1 `PASS` | `code_review_006_resource`，T07f3 `PASS` | `verify_006`，T07f4、最终 T07 均 `PASS`。Debug、Release 各通过 IPC 20/20、全量 47/47，12 轮真实管道的逐段对照及两个终点全部通过。每轮 18/18 会话线程退出，诊断和测试输出合成标记零命中。 | T02c 验证真实四进程、实际权限及日志，第二阶段与实机按对应任务验收。 |
 | [T03a / 007](../007-config-compatibility/tasks.md#t08--主工作区正式验收) · `d3df302`，交审 `tasks.md 9AF7E936ED54` 与 33 项文件摘要 | `review_007` 第四轮 `PASS` | `code_review_007` 四审及主工作区同步后独立复核 `PASS` | `verify_007` 主工作区 `PASS`，007 AC-01 至 AC-09 通过。两配置各通过配置 46/46 和全量 93/93，旧版对照 178/178。四个 Release 入口的文件名、大小和 DLL 导入列表一致。 | T03b 事务接入、界面和设备接线、第二阶段故障注入及第三阶段语音分别验收。 |
+| [T04a / 008 A](../008-ui-resources/tasks.md#a04--主工作区正式集成回归) · `710c92a`，交审 `tasks.md BF938B965742` 和 15 项实施文件 | `review_008` 复审 `PASS` | `code_review_008a` A02-R 和主工作区同步版 `PASS` | `verify_008a` A04 `PASS`。008 AC-01、AC-02、AC-03 及 A 的 AC-10 通过，中英文 Debug、Release 各 95/95。 | B04、C04 仍待验证。真实加载、托盘、主题、第二阶段集中异常及发布验收随各自任务执行。 |
 
 ## 第二阶段 · 边界测试、修复与回归
 

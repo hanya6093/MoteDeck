@@ -300,10 +300,21 @@ applicable redistribution terms.
 
 - Source: <https://download.qt.io/archive/qt/5.13/5.13.2/>
 - License option used: LGPL-3.0
-- Use: the application event loop, the Qt Widgets window, and meta-object
-  generation for the C++ client.
+- Use: the application event loop, the Qt Widgets window, meta-object
+  generation, and translation catalogs for the C++ client. The build uses
+  `lupdate`, `lrelease`, and the verified LinguistTools package from the same
+  Qt installation. The build-only catalog checker links Qt Core.
 - Release candidates: Qt Core, Gui, and Widgets DLLs and the Windows platform
-  plugin. At this stage, Qt binaries are used in the development environment.
+  plugin. The Chinese build also stages `translations/qt_zh_CN.qm` unmodified
+  from the Qt 5.13.2 MSVC x64 installation next to the MoteDeck catalog compiled
+  from this repository. Widget and Service share those files. The English
+  build requires no translation catalogs at runtime.
+
+LinguistTools, the catalog checker, the TS source, and extra test copies are
+outside the runtime file list. The upstream Chinese catalog retains its Qt
+licensing. Its applicable license materials and corresponding source from
+Qt's `qttranslations` module are part of the release review, together with the
+actual staged Qt files. The development installation supplies the build inputs.
 
 ### GoogleTest v1.14.0
 
