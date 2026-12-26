@@ -41,6 +41,31 @@ target_link_libraries(motedeck_common PUBLIC motedeck_core PRIVATE Qt5::Core)
 add_subdirectory(ipc)
 add_subdirectory(buttons)
 
+add_library(motedeck_config STATIC
+    config/actions.cpp
+    config/candidate_verification.cpp
+    config/candidate_verification.h
+    config/changes.cpp
+    config/changes.h
+    config/document_codec.cpp
+    config/document_codec.h
+    config/documents.h
+    config/entity_key.cpp
+    config/entity_key.h
+    config/mapping_internal.h
+    config/mapping_view.cpp
+    config/mapping_view.h
+    config/profile_library.cpp
+    config/remote_records.cpp
+    config/shortcuts.cpp
+    config/snapshot.cpp
+    config/snapshot.h
+    config/snapshot_internal.h
+    config/unicode_data.h
+)
+motedeck_configure_library(motedeck_config)
+target_link_libraries(motedeck_config PRIVATE motedeck_core motedeck_buttons Qt5::Core)
+
 add_library(motedeck_services STATIC
     services/profile_support.cpp
     services/profile_support.h
