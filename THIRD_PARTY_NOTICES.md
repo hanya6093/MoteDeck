@@ -275,3 +275,44 @@ application falls back to `SendInput`.
 The frozen Windows application may include Microsoft Universal C Runtime and
 Visual C++ runtime DLLs redistributed under Microsoft's applicable runtime
 terms. They are not part of this project's GPL source code.
+
+## Windows C++ client development
+
+The C++ build skeleton produces binaries for local development. Review the
+release file list, license texts, corresponding source, and measured size
+before distributing the client.
+
+### Build toolchain
+
+- CMake 3.24.2, BSD-3-Clause, configures the build and runs CTest.
+  Source: <https://github.com/Kitware/CMake/tree/v3.24.2>
+- Visual Studio 2022 with the v143 MSVC x64 toolset and Windows SDK builds and
+  links the client. These components are subject to Microsoft's terms.
+  Sources: <https://visualstudio.microsoft.com/> and
+  <https://developer.microsoft.com/windows/downloads/windows-sdk/>
+
+The runtime bundle excludes the build tools, including Qt's build tools. The
+Windows SDK links the Windows-provided system libraries. The dynamically
+linked Visual C++ runtime is a release candidate subject to Microsoft's
+applicable redistribution terms.
+
+### Qt 5.13.2 MSVC x64
+
+- Source: <https://download.qt.io/archive/qt/5.13/5.13.2/>
+- License option used: LGPL-3.0
+- Use: the application event loop, the Qt Widgets window, and meta-object
+  generation for the C++ client.
+- Release candidates: Qt Core, Gui, and Widgets DLLs and the Windows platform
+  plugin. At this stage, Qt binaries are used in the development environment.
+
+### GoogleTest v1.14.0
+
+- Source: <https://github.com/google/googletest/archive/refs/tags/v1.14.0.tar.gz>
+- License: BSD-3-Clause
+- Use: static test libraries for development builds with `BUILD_TESTING=ON`.
+- Archive SHA-256:
+  `8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7`
+
+The build can use the pinned source URL or the same local archive selected
+through `MOTEDECK_GTEST_ARCHIVE`. GoogleTest, the test executables, and Qt's
+offscreen plugin are test dependencies only.
