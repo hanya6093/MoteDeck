@@ -36,10 +36,10 @@
 <rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="149" height="25"/>
 <text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">运行意图与故障恢复</tspan></tspan></text></g></g></g>
 <g class="edgeLabel" transform="translate(137.75, 325)">
-<g class="label" data-id="L_S_R_0" transform="translate(-90, -12.5)">
+<g class="label" data-id="L_S_R_0" transform="translate(-82.5, -12.5)">
 <g>
-<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="180" height="25"/>
-<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">设备、策略、按键与语音</tspan></tspan></text></g></g></g>
+<rect class="background" style="fill:#fff!important;opacity:1!important;fill-opacity:1!important" x="-2" y="-3" width="165" height="25"/>
+<text y="-10.1" style="paint-order: stroke; stroke: rgb(255, 255, 255) !important; stroke-width: 4px !important; stroke-linejoin: round;"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">设备、策略与普通按键</tspan></tspan></text></g></g></g>
 <g class="edgeLabel" transform="translate(385.81640625, 266.5)">
 <g class="label" data-id="L_R_D_0" transform="translate(-58, -12.5)">
 <g>
