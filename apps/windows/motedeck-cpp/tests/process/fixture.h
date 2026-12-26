@@ -1,0 +1,130 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <string>
+
+#include "app/process/entry.h"
+#include "platform/windows/diagnostics/windows_files.h"
+
+namespace motedeck::process::test {
+
+using windows::diagnostics_detail::Handle;
+
+template<typename T>
+class MappedView {
+public:
+    MappedView() noexcept = default;
+    ~MappedView() { reset(); }
+    MappedView(const MappedView&) = delete;
+    MappedView& operator=(const MappedView&) = delete;
+
+    bool open(HANDLE mapping, DWORD access) noexcept
+    {
+        reset();
+        data_ = static_cast<T*>(::MapViewOfFile(mapping, access, 0, 0, sizeof(T)));
+        return data_ != nullptr;
+    }
+
+    void reset() noexcept
+    {
+        if (data_) {
+            ::UnmapViewOfFile(data_);
+            data_ = nullptr;
+        }
+    }
+
+    explicit operator bool() const noexcept { return data_ != nullptr; }
+    T& get() const noexcept { return *data_; }
+
+private:
+    T* data_ = nullptr;
+};
+
+enum class Image : std::uint32_t { Regular, Guard };
+enum class ExitScenario : std::uint32_t { Idle, RepeatedExit, LateBridge };
+enum class Stream : std::size_t { Output, Error };
+enum class WritePath : std::size_t { System, Crt };
+
+inline constexpr std::uint32_t kVersion = 2;
+inline constexpr auto kPhaseCount = static_cast<std::size_t>(app::EntryPhase::Count);
+
+struct LaunchDescription {
+    std::uint32_t version;
+    std::uint32_t descriptionSize;
+    std::uint32_t resultSize;
+    ProcessRole role;
+    Image image;
+    ExitScenario exitScenario;
+    std::uint64_t resultMapping;
+    std::uint64_t stopEvent;
+    std::uint64_t sandboxRoot;
+    std::array<wchar_t, 1024> root;
+    std::array<wchar_t, 96> prefix;
+};
+
+struct PhaseEvidence {
+    unsigned count = 0;
+    unsigned sequence = 0;
+    DWORD thread = 0;
+};
+
+struct DebugEvidence {
+    std::uint32_t bytes = 0;
+    std::uint32_t attempts = 0;
+    bool positiveSample = false;
+    bool invalid = false;
+};
+
+struct FixtureResult {
+    std::uint32_t version = 0;
+    ProcessRole role{};
+    Image image{};
+    DWORD mainThread = 0;
+    std::array<PhaseEvidence, kPhaseCount> phases{};
+    PhaseEvidence windowDestroyed;
+    std::array<std::array<unsigned, 2>, 2> writes{};
+    std::array<std::uint64_t, 3> silentHits{};
+    unsigned previousHits = 0;
+    std::array<unsigned, 2> protectedCrtHits{};
+    std::array<unsigned, 2> restoredCrtHits{};
+    bool crtObserversRestored = false;
+    bool previousRestored = false;
+    DebugEvidence debug;
+    unsigned windows = 0;
+    unsigned externalExits = 0;
+    app::WindowState window{};
+    bool offscreen = false;
+    bool pluginVerified = false;
+    bool descriptorVerified = false;
+    bool lateBridgeReleased = false;
+    bool applicationVerified = false;
+    bool applicationGone = false;
+    app::EntryResult exit;
+};
+
+inline constexpr std::array kSensitiveMarkers{
+    "fixture-device-3086", "fixture-token-b1ab", "fixture-path-3290",
+    "fixture-text-2528", "fixture-key-ea70"
+};
+
+std::string streamMarker(ProcessRole role, Stream stream, WritePath path);
+bool containsMarker(std::string_view bytes);
+void syntheticWarning();
+
+Image fixtureImage() noexcept;
+void observeQtPhase(app::EntryPhase phase) noexcept;
+
+bool openFixture(ProcessRole role, Image image) noexcept;
+bool confirmFixture(ProcessRole role, Image image) noexcept;
+bool writeStreamProbes(ProcessRole role) noexcept;
+bool fixtureIsOpen() noexcept;
+bool fixtureStopRequested() noexcept;
+const LaunchDescription& description() noexcept;
+FixtureResult& evidence() noexcept;
+int finishFixture(const app::EntryResult& result) noexcept;
+
+bool inspectDebugLine(ProcessRole role, std::string_view line, DebugEvidence& evidence) noexcept;
+std::unique_ptr<diagnostics::LogPlatform> makeObservedPlatform(ProcessRole role);
+
+} // namespace motedeck::process::test

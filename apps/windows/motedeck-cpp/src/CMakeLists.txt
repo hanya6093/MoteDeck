@@ -86,6 +86,8 @@ add_library(motedeck_windows STATIC
     platform/windows/diagnostics/windows_queue.h
     platform/windows/diagnostics/windows_session.cpp
     platform/windows/diagnostics/windows_session.h
+    platform/windows/process/entry_signal.cpp
+    platform/windows/process/entry_signal.h
     platform/windows/process_identity.cpp
     platform/windows/process_identity.h
 )
@@ -100,22 +102,46 @@ motedeck_configure_library(motedeck_ui)
 set_target_properties(motedeck_ui PROPERTIES AUTOMOC ON)
 target_link_libraries(motedeck_ui PUBLIC Qt5::Widgets)
 
-add_executable(MoteDeckWidget WIN32 app/widget_main.cpp)
+add_library(motedeck_process STATIC
+    app/process/bridge_confirmation.h
+    app/process/entry.cpp
+    app/process/entry.h
+    app/process/entry_diagnostics.cpp
+    app/process/entry_diagnostics.h
+    app/process/entry_host.cpp
+    app/process/entry_host.h
+)
+motedeck_configure_library(motedeck_process)
+target_link_libraries(motedeck_process PUBLIC motedeck_common PRIVATE motedeck_windows Qt5::Core)
+
+function(motedeck_add_entry role source)
+    set(target motedeck_entry_${role})
+    add_library(${target} OBJECT "${source}")
+    motedeck_configure_target(${target})
+    target_link_libraries(${target} PRIVATE motedeck_process Qt5::Core ${ARGN})
+endfunction()
+
+motedeck_add_entry(widget app/widget_main.cpp motedeck_ui)
+motedeck_add_entry(service app/service_main.cpp motedeck_services motedeck_buttons)
+motedeck_add_entry(receiver receiver/main.cpp)
+
+add_executable(MoteDeckWidget WIN32 $<TARGET_OBJECTS:motedeck_entry_widget> app/process/entry_factory.cpp)
 motedeck_configure_program(MoteDeckWidget)
 target_link_libraries(MoteDeckWidget PRIVATE
-    motedeck_core motedeck_windows motedeck_ipc Qt5::Core motedeck_ui
+    motedeck_core motedeck_windows motedeck_ipc Qt5::Core motedeck_ui motedeck_process motedeck_common
 )
 
-add_executable(MoteDeckService WIN32 app/service_main.cpp)
+add_executable(MoteDeckService WIN32 $<TARGET_OBJECTS:motedeck_entry_service> app/process/entry_factory.cpp)
 motedeck_configure_program(MoteDeckService)
 target_link_libraries(MoteDeckService PRIVATE
     motedeck_core motedeck_windows motedeck_ipc Qt5::Core motedeck_services motedeck_buttons
+    motedeck_process motedeck_common
 )
 
-add_executable(MoteDeckReceiver WIN32 receiver/main.cpp)
+add_executable(MoteDeckReceiver WIN32 $<TARGET_OBJECTS:motedeck_entry_receiver> app/process/entry_factory.cpp)
 motedeck_configure_program(MoteDeckReceiver)
 target_link_libraries(MoteDeckReceiver PRIVATE
-    motedeck_core motedeck_windows motedeck_ipc Qt5::Core
+    motedeck_core motedeck_windows motedeck_ipc Qt5::Core motedeck_process motedeck_common
 )
 
 add_subdirectory(watchdog)

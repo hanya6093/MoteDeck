@@ -117,3 +117,62 @@ target_sources(motedeck_config_tests PRIVATE
     config/voice_tests.cpp
 )
 target_link_libraries(motedeck_config_tests PRIVATE GTest::gtest_main motedeck_config Qt5::Core)
+
+add_library(motedeck_process_fixture STATIC diagnostics/fixtures.cpp process/fixture_markers.cpp)
+motedeck_configure_target(motedeck_process_fixture)
+target_include_directories(motedeck_process_fixture PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(motedeck_process_fixture PUBLIC motedeck_common Qt5::Core PRIVATE motedeck_windows)
+
+function(motedeck_add_process_images role program)
+    foreach(variant IN ITEMS process guard)
+        set(target motedeck_${variant}_${role})
+        add_executable(${target} WIN32
+            $<TARGET_OBJECTS:motedeck_entry_${role}>
+            process/entry_factory.cpp process/fixture_child.cpp process/fixture_log_platform.cpp
+        )
+        motedeck_configure_program(${target})
+        target_compile_definitions(${target} PRIVATE "MOTEDECK_TEST_QT_PREFIX=L\"${qt_prefix}\"")
+        target_link_libraries(${target} PRIVATE
+            motedeck_process_fixture motedeck_process motedeck_common motedeck_core motedeck_windows
+            motedeck_ipc Qt5::Core kernel32 ${ARGN}
+        )
+        if(variant STREQUAL "guard")
+            set(folder process-guard)
+            target_sources(${target} PRIVATE
+                process/guard_boundary.cpp $<TARGET_OBJECTS:motedeck_diagnostics_guard_observer>
+            )
+        else()
+            set(folder process)
+            target_sources(${target} PRIVATE process/entry_boundary.cpp)
+        endif()
+        set_target_properties(${target} PROPERTIES
+            OUTPUT_NAME "${program}"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/${folder}"
+            PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/${folder}/symbols"
+        )
+        add_dependencies(motedeck_process_tests ${target})
+    endforeach()
+endfunction()
+
+set_source_files_properties(process/guard_boundary.cpp PROPERTIES
+    COMPILE_DEFINITIONS MOTEDECK_TEST_QT_GUARD_OBSERVATION
+)
+
+add_executable(motedeck_process_tests process/entry_tests.cpp process/launch.cpp)
+motedeck_configure_target(motedeck_process_tests)
+target_compile_definitions(motedeck_process_tests PRIVATE "MOTEDECK_TEST_QT_PREFIX=L\"${qt_prefix}\"")
+target_link_libraries(motedeck_process_tests PRIVATE
+    GTest::gtest_main motedeck_process_fixture motedeck_common motedeck_windows Qt5::Core kernel32
+)
+set_target_properties(motedeck_process_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/$<CONFIG>")
+gtest_discover_tests(motedeck_process_tests
+    TEST_PREFIX process.
+    DISCOVERY_MODE PRE_TEST
+    DISCOVERY_TIMEOUT 30
+    PROPERTIES TIMEOUT 60
+)
+
+motedeck_add_process_images(widget MoteDeckWidget motedeck_ui)
+motedeck_add_process_images(service MoteDeckService motedeck_services motedeck_buttons)
+motedeck_add_process_images(receiver MoteDeckReceiver)
+motedeck_add_process_images(watchdog MoteDeckWatchdog)
