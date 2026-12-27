@@ -25,9 +25,19 @@ target_link_libraries(motedeck_windows PRIVATE kernel32)
 add_library(motedeck_ui STATIC
     ui/main_window.cpp
     ui/main_window.h
+    ui/selection_combo_box.cpp
+    ui/selection_combo_box.h
+    ui/style_source.cpp
+    ui/style_source.h
+    ui/theme_controller.cpp
+    ui/theme_controller.h
+    ui/widget_arguments.cpp
+    ui/widget_arguments.h
+    ../resources/motedeck_styles.qrc
 )
 motedeck_configure_library(motedeck_ui)
-set_target_properties(motedeck_ui PROPERTIES AUTOMOC ON)
+motedeck_configure_styles(motedeck_ui)
+set_target_properties(motedeck_ui PROPERTIES AUTOMOC ON AUTORCC ON)
 target_link_libraries(motedeck_ui PUBLIC Qt5::Widgets)
 
 add_library(motedeck_translations STATIC

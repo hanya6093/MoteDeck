@@ -1,0 +1,241 @@
+QWidget {
+    color: #f2f2f2;
+}
+
+QMainWindow, QDialog, QWidget[mdRole="window"] {
+    background-color: #0f0f0f;
+}
+
+QWidget[mdRole="panel"], QWidget[mdRole="sidebar"] {
+    background-color: #181818;
+}
+
+QWidget[mdRole="inset"] {
+    background-color: #212121;
+}
+
+QLabel[mdRole="secondary"] {
+    color: #b3b3b3;
+}
+
+QLabel[mdRole="muted"], QLabel:disabled {
+    color: #949494;
+}
+
+QLabel[mdRole="success"]:enabled {
+    color: #4ade80;
+}
+
+QLabel[mdRole="error"]:enabled {
+    color: #ff6764;
+}
+
+QPushButton {
+    background-color: #181818;
+    border-color: rgba(255, 255, 255, 36);
+}
+
+QPushButton:enabled:hover, QPushButton:enabled:pressed {
+    background-color: #212121;
+}
+
+QPushButton[mdRole="flat"] {
+    background-color: transparent;
+    border-color: transparent;
+    color: #b3b3b3;
+}
+
+QPushButton[mdRole="flat"]:enabled:hover, QPushButton[mdRole="flat"]:enabled:pressed {
+    background-color: rgba(255, 255, 255, 15);
+}
+
+QPushButton[mdRole="primary"] {
+    background-color: #f2f2f2;
+    border-color: transparent;
+    color: #111111;
+}
+
+QPushButton[mdRole="primary"]:enabled:hover {
+    background-color: #dcdcdc;
+}
+
+QPushButton[mdRole="primary"]:enabled:pressed {
+    background-color: #c9c9c9;
+}
+
+QPushButton[mdRole="inverse"] {
+    background-color: #f2f2f2;
+    border-color: #f2f2f2;
+    color: #141414;
+}
+
+QPushButton[mdRole="inverse"]:enabled:hover {
+    background-color: #ffffff;
+}
+
+QPushButton[mdRole="inverse"]:enabled:pressed {
+    background-color: #e8e8e8;
+}
+
+QPushButton[mdRole="nav"], QPushButton[mdRole="chip"] {
+    background-color: transparent;
+    border-color: transparent;
+    color: #949494;
+}
+
+QPushButton[mdRole="chip"] {
+    color: #b3b3b3;
+}
+
+QPushButton[mdRole="nav"]:enabled:hover, QPushButton[mdRole="chip"]:enabled:hover,
+QPushButton[mdRole="nav"]:enabled:pressed, QPushButton[mdRole="chip"]:enabled:pressed {
+    background-color: rgba(255, 255, 255, 15);
+}
+
+QPushButton[mdRole="nav"][mdCurrent="true"]:enabled {
+    color: #f2f2f2;
+}
+
+QPushButton[mdRole="chip"][mdCurrent="true"]:enabled {
+    background-color: #181818;
+    border-color: rgba(255, 255, 255, 18);
+    color: #f2f2f2;
+}
+
+QPushButton[mdRole="chip"][mdCurrent="true"]:enabled:pressed {
+    background-color: #242424;
+}
+
+QPushButton[mdRole="nav"][mdKeyboardFocus="true"]:enabled,
+QPushButton[mdRole="chip"][mdKeyboardFocus="true"]:enabled {
+    border-color: #f2f2f2;
+}
+
+QFrame[mdRole="buttonFocusRing"] {
+    border-color: #f2f2f2;
+}
+
+QPushButton:disabled {
+    background-color: rgba(24, 24, 24, 140);
+    border-color: rgba(255, 255, 255, 20);
+    color: #949494;
+}
+
+QPushButton[mdRole="primary"]:disabled {
+    background-color: rgba(242, 242, 242, 140);
+    border-color: transparent;
+}
+
+QPushButton[mdRole="inverse"]:disabled {
+    background-color: rgba(242, 242, 242, 140);
+    border-color: rgba(242, 242, 242, 140);
+}
+
+QPushButton[mdRole="flat"]:disabled,
+QPushButton[mdRole="nav"]:disabled, QPushButton[mdRole="chip"]:disabled {
+    background-color: transparent;
+    border-color: transparent;
+    color: #949494;
+}
+
+QLineEdit {
+    background-color: #212121;
+    border-color: rgba(255, 255, 255, 18);
+    selection-background-color: #f2f2f2;
+    selection-color: #111111;
+}
+
+QLineEdit:enabled:focus {
+    border-color: #f2f2f2;
+}
+
+QLineEdit:disabled {
+    color: #949494;
+}
+
+motedeck--ui--SelectionComboBox {
+    qproperty-chevronColor: #949494;
+    background-color: #181818;
+    border-color: rgba(255, 255, 255, 36);
+}
+
+motedeck--ui--SelectionComboBox:enabled:hover, motedeck--ui--SelectionComboBox:enabled:on {
+    background-color: #212121;
+}
+
+motedeck--ui--SelectionComboBox[mdKeyboardFocus="true"]:enabled {
+    border-color: #f2f2f2;
+}
+
+motedeck--ui--SelectionComboBox:disabled {
+    color: #949494;
+}
+
+QAbstractItemView {
+    background-color: #181818;
+    border-color: rgba(255, 255, 255, 18);
+    selection-background-color: #242424;
+    selection-color: #f2f2f2;
+}
+
+QFrame[mdRole="comboPopup"] {
+    background-color: #181818;
+    border-color: rgba(255, 255, 255, 18);
+}
+
+QListView[mdRole="comboOptions"]:disabled {
+    color: #949494;
+}
+
+QAbstractItemView::item:enabled:hover, QAbstractItemView::item:enabled:selected {
+    background-color: #242424;
+    color: #f2f2f2;
+}
+
+QAbstractItemView::item:disabled {
+    color: #949494;
+}
+
+QCheckBox:enabled:hover {
+    background-color: rgba(255, 255, 255, 15);
+}
+
+QCheckBox:enabled:pressed {
+    background-color: #242424;
+}
+
+QCheckBox:enabled:checked {
+    color: #f2f2f2;
+}
+
+QCheckBox:enabled:focus {
+    border-color: #f2f2f2;
+}
+
+QCheckBox:disabled {
+    color: #949494;
+}
+
+QScrollBar:vertical, QScrollBar:horizontal {
+    background-color: #212121;
+}
+
+QScrollBar::add-page, QScrollBar::sub-page {
+    background-color: #212121;
+}
+
+QScrollBar::handle:enabled {
+    background-color: rgba(255, 255, 255, 36);
+}
+
+QScrollBar::handle:enabled:hover {
+    background-color: #949494;
+}
+
+QScrollBar::handle:enabled:pressed {
+    background-color: #b3b3b3;
+}
+
+QScrollBar::handle:disabled {
+    background-color: rgba(255, 255, 255, 18);
+}

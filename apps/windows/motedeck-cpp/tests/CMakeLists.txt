@@ -61,7 +61,11 @@ motedeck_add_test(motedeck_buttons_tests buttons_tests.cpp buttons.)
 target_link_libraries(motedeck_buttons_tests PRIVATE GTest::gtest_main motedeck_buttons)
 
 motedeck_add_test(motedeck_ui_tests ui_tests.cpp ui.)
-target_compile_definitions(motedeck_ui_tests PRIVATE "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\"")
+target_sources(motedeck_ui_tests PRIVATE theme_tests.cpp)
+target_compile_definitions(motedeck_ui_tests PRIVATE
+    "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\""
+    "MOTEDECK_TEST_CONFIGURATION=\"$<CONFIG>\""
+)
 target_link_libraries(motedeck_ui_tests PRIVATE GTest::gtest motedeck_ui motedeck_translations)
 
 motedeck_add_test(motedeck_resources_tests resources/catalog_tests.cpp resources.)

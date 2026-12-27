@@ -10,6 +10,8 @@
 #include "core/process_role.h"
 #include "platform/windows/process_identity.h"
 #include "ui/main_window.h"
+#include "ui/theme_controller.h"
+#include "ui/widget_arguments.h"
 
 namespace {
 
@@ -23,12 +25,15 @@ public:
 
     void initialize()
     {
+        theme_.emplace(app_, motedeck::ui::makeStyleSource());
+        theme_->applyMode(std::nullopt);
         window_.emplace();
         QTimer::singleShot(0, &app_, &QCoreApplication::quit);
     }
 
 private:
     QApplication& app_;
+    std::optional<motedeck::ui::ThemeController> theme_;
     std::optional<motedeck::ui::MainWindow> window_;
 };
 
@@ -41,7 +46,8 @@ int main(int argc, char** argv)
         return EXIT_FAILURE;
     }
 
-    QApplication app(argc, argv);
+    motedeck::ui::WidgetArguments arguments(argc, argv);
+    QApplication app(arguments.argc(), arguments.argv());
     QCoreApplication::setApplicationName(QString::fromLatin1(roleName.data(), static_cast<int>(roleName.size())));
 
     using namespace motedeck::resources;
