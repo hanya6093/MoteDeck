@@ -1,6 +1,6 @@
 # 007 · 旧配置兼容任务与验收记录
 
-对应[需求](spec.md)、[方案](plan.md)及 [002 T03a](../002-client-architecture/tasks.md)。本页任务编号只在 007 内使用。第一阶段为配置兼容库及合成数据验证。T07 主工作区代码复核和 T08 独立验收均通过。后续接线、第二阶段故障验证和第三阶段语音验收见 C1–C4。
+对应[需求](spec.md)、[方案](plan.md)及 [002 T03a](../002-client-architecture/tasks.md)。本页任务编号只在 007 内使用。第一阶段为配置兼容库及合成数据验证。T07 主工作区代码复核和 T08 独立验收均通过。后续接线、第二阶段故障验证和第三阶段语音验收见 C1–C4。T08 后发现的实体键分配缺陷另按 F01–F06 交付和验收。
 
 ## 第一阶段 · 实施顺序
 
@@ -146,6 +146,35 @@ git status --short --branch
 - [ ] C2 · AC-02 至 AC-07 · 依赖 T08 和 [002](../002-client-architecture/tasks.md) 对应调用方的前置。T04d、T04e 离屏确认普通编辑和语音禁用。按方案第 6 节核对应用“未设置”覆盖有效全局长按、等于全局的编辑恢复稀疏、未编辑项不发操作，实体“未设置”清除次级。T05a、T05c 分别模拟及实测同名实体选择和切换，T08a、T08c 分别重放及实测继承、禁用和普通动作。T11 汇总真实用户路径，桌面、设备和后端分别留证，未执行均待实测。
 - [ ] C3 · AC-01 至 AC-09 · 依赖 T08、C1、C2 的相关交付。第二阶段由 T14 扩展 `ConfigProtection.Limits`，分别检查深度 127/128/129、三槽容量上限前一字节/等于/后一字节、127/128/129 个记录、99/100/101 行应用库及跨边界候选。核对合法可读、超限零写入。用隔离 Service 逐步中断发布、回滚与外部改写，T16 核对普通和语音混合手势。问题先保留最小复现与 AC，再修订方案并按独立流程修复、复验 A、B 及相关正常路径。
 - [ ] C4 · AC-06、AC-09 · 依赖第二阶段相关回归通过与语音专项交付。第三阶段 T09、T12 核对原语音设置和绑定的实际使用、迁移与输出端点。模拟和真实设备分列，实机待实测。完整发布体积归 [001 T08、T09](../001-client-conventions/tasks.md)。
+
+## F · 实体键返回缺陷独立修复 · 第一阶段库级回归
+
+原交付 `710c92a`，复现基准 `3329a94`。本修复依赖原 T08，不等待 012 实施或实机。沿用本页开头的五人分工、模型与速度，以及下节版本和结论规则。实施者只交付代码和测试，由新的独立代码审查者核对，审查通过后再由独立验证者执行构建、复现及回归。保留原交付证据，在文末追加本次记录。
+
+- [x] F01 · AC-10 至 AC-13 · 前置为原 T08 和本次三份文档齐备。独立方案审查仅对照 007 接口、旧探针及栈、012 容量契约、构建约定和下表可达性，记录受审摘要及结论。明确排除调用者额外移动和 Qt DLL 覆盖推断。`PASS` 后才允许实施。
+- [x] F02 · AC-10 至 AC-13 · 前置 F01 通过。只新增 `tests/config/entity_key_allocation_tests.cpp` 并在 `tests/CMakeLists.txt` 增加方案第 8 节的独立目标。交付下表四项及配套守卫。静态检查直接接收、注入窗口、匹配释放、退出码、作用域、隐私和发现规则，逐一对应预期后进入 F03。共享清单仅增本项目标，保留同期其他改动。
+- [x] F03 · AC-10 至 AC-12 · 前置 F02。生产变更仅 `src/config/entity_key.cpp`。按方案第 8 节改两处返回构造并保留原校验和错误，逐段核对无隐式移动、悬空视图、公开头和调用方变化。交付三个文件的基准、相对路径、摘要与测试接入差异，静态自查完成后交审。
+- [x] F04 · AC-10 至 AC-13 · 前置 F03。新的独立代码审查者只读复核受审三个文件、依赖、MSVC 异常路径和各项断言，对照身份向量、错误槽与原始反例，记录完整问题和版本。`PASS` 后才进入 F05，改动须重新交审。
+- [x] F05 · AC-10 至 AC-13 · 前置 F04 通过且版本相同。在独立目录按下表与执行步骤验证旧基准和修复版，留存双配置原始退出码、命中计数、重试结果、发现列表、回归和 Release 对照，仅向本页追加脱敏结果。各 AC 分别有实际证据、全部必需检查通过且结论 `PASS` 才能验收。不用旧 T08 或 012 的结果代替。
+- [ ] F06 · AC-10 至 AC-13 · 前置 F05 通过。由获授权的交付者核对最终清单、受审摘要与暂存差异，007 这三份文档独立提交，F02–F03 的实现、测试和专用目标另作独立修复提交。不得夹带并行模块、探针和构建产物。共享文件按本项差异核对，若受审内容有变须回相应步骤。记录两次提交对应范围及验收依据，将已验证的修复版本交给 T05a 复跑 012 A7。本项交付以拆分和交接完成为准，调用方实测在所属清单记录。
+
+### F 的独立复现与恢复矩阵
+
+每个新测试的 CTest 完整名称为 `config.EntityKeyAllocation.` 加表内名称。使用 B2 的 A 行分组容器或其对应键，预期值来自固定表，不调用被测函数生成。所有成功、失败断言均在撤防后完成。成功要求完整 64 字节相等，失败逐项核对结果分支、无文件槽、阶段和原因。保留第一次成功结果及输入副本，失败后核对两者，再在同一进程无注入重试并核对精确键值。
+
+| 名称 | AC | 复现与修复后的通过条件 |
+| --- | --- | --- |
+| `ParseOriginalPoint` | AC-10 至 AC-12 | 独立进程，解析入口仅在索引 2 注入。旧 Debug 终止，旧 Release 未命中且键正确。修复后实测命中则只返回 `Validate/Capacity`，未命中须证实分配总数不超过 2 且键正确。 |
+| `ContainerOriginalPoint` | AC-10 至 AC-12 | 另一独立进程，容器入口仅在索引 0 注入。旧 Debug 终止，旧 Release 未命中且键正确。修复后同样按实测命中判定，未命中时分配总数须为 0。 |
+| `SweepAndRecover` | AC-10 至 AC-13 | 修复版分别对两个入口先无故障计数，改变或释放本次输入后原结果仍正确。每个配置、每个入口需测到 `n ≥ 1`，防止替换失效而空跑。用独立的相同输入从零逐一注入到 `n−1`，每次恰好命中一次、只返回 `Validate/Capacity` 且可立即恢复。索引 `n` 须实测 `n` 次分配、零命中并成功。分别记录两配置两个入口的计数，不能照抄旧版索引。 |
+| `InvalidInputs` | AC-10、AC-12、AC-13 | 首次分配待命，逐项传入截短、加长、大写的键及错误分隔、整数 0、1 的 UUID。零次分配、零命中，前者 `Validate/InvalidSelection`，后者 `Validate/InvalidContainer`。每项单独撤防并验证原输入、旧结果与有效重试。 |
+
+### F05 执行步骤
+
+1. 沿用 A 的环境和 VS 2022 x64 双配置，记录实际编译器、运行库、Qt、语言、输入版本和 SHA-256。准备两个隔离源目录与独立新构建目录。旧目录只在 `3329a94` 叠加 F04 通过的测试源和注册该目标的增量，校验 `entity_key.cpp` 仍为旧摘要。修复目录用完整受审版本。不得覆盖工作树或依赖本地临时探针。
+2. 旧目录按 A 配置，每个 `$mode` 执行 `cmake --build $build --config $mode --target motedeck_config_entity_allocation_tests --parallel`。分别将 `$case` 设为表中前两个名称，运行 `& (Join-Path $build "tests/$mode/motedeck_config_entity_allocation_tests.exe") "--gtest_filter=EntityKeyAllocation.$case"`，逐次立即记录 `$LASTEXITCODE`、确实运行的测试名及输出。两次 Debug 各应执行到注入点并以 14 退出，两次 Release 各运行一项、零命中且通过，GoogleTest 退出 0。此处只复现原点，不要求旧版通过修复后扫描。CTest 汇总码不代替子进程退出码。
+3. 修复目录执行 A 的双配置构建、发现、分组及全量回归。每种配置再执行 `ctest --test-dir $build -C $mode -R '^config[.]EntityKeyAllocation[.]' --verbose --no-tests=error` 和 `ctest --test-dir $build -C $mode -R '^config[.]EntityKey[.]' --output-on-failure --no-tests=error`。前者四项逐一运行，后者原 B2 两项，均须零失败、零跳过、无超时。逐项核对矩阵，输出不得带键、容器或配置原文。任一非预期退出或漏测均不得通过。
+4. 单独创建空目录，沿用 A 的生成选项并把 `BUILD_TESTING` 的值替换为 `OFF`。配置、构建 Release 并查验生成目标和文件，确认没有新增测试程序或替换分配入口。对照修复前同一集成基线、同工具链和语言下的 Release 清单及导入库，按 A 第 2、3 项记录程序、静态库和新增测试体积与源码边界。原基准与实际交付前置若不同，须另取紧邻交付前的同条件产物作体积对照。无需真实设备、Qt DLL 故障注入或系统耗尽实验。
 
 ## 独立审查与验收记录
 
@@ -574,3 +603,112 @@ CMake 目标图与两种配置的实际链接命令确认配置库依赖 Core、
 逐条复算 [UCD 15.0.0 原始数据](https://www.unicode.org/Public/15.0.0/ucd/) 的摘要及交付表。1,530 项 C/F 折叠、680 项十进制数、29 项空白和 U+0130 特殊小写均与来源匹配。[Unicode License v3 原文](https://www.unicode.org/license.txt) 与仓库文件逐字节一致。`dumpbin /symbols` 确认 Release 静态库三个表段为 24,480、272、116 字节，总计 24,868 字节。UCD 原文只用于独立核对，构建与测试使用已交审的静态表及本地 GoogleTest 归档。
 
 证据见 `.build/t03a-t08-d3df302/evidence/` 的发现列表、分组及全量结果、`privacy-config-only-*.txt`、`targets.dot`、`link-dependencies.json`、`release-manifest.json` 与 `unicode-and-legacy.json`。T07、T08 与 002 T03a 第一阶段库级交付通过。Service 的事务写入和恢复、界面和设备接线、第二阶段故障注入、语音与硬件验收沿用 C1–C4。
+
+### 独立修复 F · 复现证据与交审版本
+
+2026-12-27，设计者 `t03a_design` 核对 `3329a94f63f72ef2808220a9fe0d7aeffa10fa14` 工作树。`src/config/entity_key.cpp` 与 `710c92a` 交付一致，SHA-256 为 `0E5CAE22A477FE2D5AC55F59B007066F994E28E93985D27A7A4ACB001F60E815`。以下为 `implement_012a` 已有的隔离复现材料，设计阶段仅静态核对，没有执行构建或测试。
+
+本地 `.build/work-012a/.build/provider-007/` 中的最终探针只用 `motedeck_config`、Qt Core 和供栈诊断的 DbgHelp，不含 012 对象。VS 2022 x64、v143、Qt 5.13.2。分别启动 `provider_007_probe.exe p <index>` 与 `provider_007_probe.exe c <index>`，按 `-1, 0, 1, 2, 3, 4` 记录退出码。`-1` 为不注入。10 仅表示原因是 Capacity，11 仅表示返回键，12 为其他错误，13 为逸出的分配异常，14 为终止处理器退出，15 为其他异常。旧探针未检查完整键值、阶段和槽，这些由 F05 补验。
+
+| 入口 | Debug | Release |
+| --- | --- | --- |
+| p · 解析 | `11 10 10 14 11 11` | `11 10 11 11 11 11` |
+| c · 容器 | `11 14 11 11 11 11` | `11 11 11 11 11 11` |
+
+直接按 const 引用接收时，只有 Debug 的 p2、c0 在库返回途中进入 `_Alloc_proxy` 并终止。早期探针的 p3、c1 源于调用端三目表达式增加的移动，已排除。Release 在两处均未重现终止，不能据此推断覆盖了 Qt DLL 内部分配。
+
+| 临时证据 | SHA-256 |
+| --- | --- |
+| `provider_007_probe.cpp` | `ABB0FCBE64B0E62FAE38A74CEFEAAAB5BB1C9DE74432596EAC365ED0A7B0D076` |
+| `CMakeLists.txt` | `C64479F2C1F61A4A2F00265C4E151139DAA859B3DB118F2F842A69F67BD65802` |
+| `result-Debug.txt` | `8DFBE5B313C2BC25DA0406B645AFB5119CC9892C34E10CE03586DB6AB91DE839` |
+| `result-Release.txt` | `801E45E13D07FB4AF331F1EB877DB85C4FF0124243039A587C66BE5B9F763EEA` |
+| `stack-Debug.txt` | `345182C0683E236C0783AA35F6E56D4A1FB9AA73D5221F28A539D4EFD930D7DF` |
+
+本次方案仅涉及 `specs/007-config-compatibility/`，按本节开头约定计算。
+
+| F01 交审文件 | SHA-256 |
+| --- | --- |
+| `spec.md` | `0730E4314C10620361D8AB8E175E5BEC61961947EDF617218335D9908C0092B0` |
+| `plan.md` | `9E220E9D40076A04A66E38218C797EA02705C415A363E368F89F81FAD2CE442C` |
+| `tasks.md` 正文 | `B96444A5D33D4DE4E6A98D1D16B239ECDF398CC6D162DE7964C500E284946984` |
+
+### F · 独立审查与验收留档
+
+逐轮追加角色、代理、日期、受审版本、实际命令、结果、未通过原因及处置。F01 由 `review_007_capacity` 于 2026-12-27 独立审查，结论 `PASS`，受审三份正文摘要与上表一致。F02–F03 已实施，三项交审清单与实施者自查见下节。F04 由 `code_review_007f` 对 `3329a94` 的三份隔离交付独立审查，结论 `PASS`。主工作区同步版本待独立复核。F05 待独立验证。F06 待拆分交付与 012 交接。
+
+### F02–F03 · 实施交审
+
+`implement_007` 于 2026-12-27 在隔离副本实施，基准 `3329a94f63f72ef2808220a9fe0d7aeffa10fa14`。F01 三份获批正文匹配。原实现文件摘要 `0E5CAE22A477FE2D5AC55F59B007066F994E28E93985D27A7A4ACB001F60E815`。提交独立 F04 复核。
+
+| 文件 | SHA-256 | 变更 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/src/config/entity_key.cpp` | `06C287EA58A89510FD463B210142C5EE968F05C8BEDB7333047AC0BB8ADB452C` | 在两个已有 try 内返回原位复制的结果纯右值，共用具名私有函数。Qt 十六进制字节由具名对象持有至构造结束。 |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | `16E16D2EC5A6CBF60ED3C7A43B2B63A5C523CD425D53089EABAD1D7C90A8855B` | 在原测试目录追加独立目标，沿用 config. 前缀和现有发现规则。 |
+| `apps/windows/motedeck-cpp/tests/config/entity_key_allocation_tests.cpp` | `6F571E72442FF7C3989F03D370098133955CC8BF110C607E846B702BF81AE67E` | 原失败位置、全部实测分配位置和边界扫描、非法输入优先拒绝，含输入寿命及同进程重试。 |
+
+静态核对四项测试名和 CTest 前缀。注入只在专用测试翻译单元，成对替换普通分配释放。输入和视图在注入前准备，调用结果直接绑定到 const 引用；两类守卫恢复注入和终止处理器。可打印内容仅为用例上下文及计数。测试关闭时仍由现有 BUILD_TESTING 门禁隔离测试目录。
+
+在 VS 2022 v143 x64、Qt 5.13.2 和既有 GoogleTest 头文件下，对两份实现与测试翻译单元执行 `cl /Zs /std:c++17 /EHsc /utf-8 /W4`。分别用 `/MDd` 与 `/MD /DNDEBUG`，退出码均为 0。`git diff --check` 通过。F05 的旧版复现、实际故障命中、双配置验证、关闭测试和产物比较待独立执行。
+
+### F · 主工作区同步交审
+
+`implement_007` 于 2026-12-27 将 F02–F03 已审增量同步至主工作区 `5105d46c56ee3b4ac01e556f29c5c03fe98785f9`。隔离副本以 `3329a94f63f72ef2808220a9fe0d7aeffa10fa14` 为基准，保留其 F04 审查结论和原始三份摘要。
+
+主工作区原测试清单摘要为 `4C54A905AA87024CA0280F9BB73F9491EC87FD4D7F0C00D834E2B04DCD802459`。同步后原清单和 009 A 内容逐字节保留，文件末尾追加 F 已审目标。生产文件及测试源码与隔离版逐字节一致。
+
+| 主工作区交审文件 | SHA-256 |
+| --- | --- |
+| `apps/windows/motedeck-cpp/src/config/entity_key.cpp` | `06C287EA58A89510FD463B210142C5EE968F05C8BEDB7333047AC0BB8ADB452C` |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | `19A211355E3D4BB425D0FBE92BE6AB9B2D8634B71F26EE4061136A669F5EA8C7` |
+| `apps/windows/motedeck-cpp/tests/config/entity_key_allocation_tests.cpp` | `6F571E72442FF7C3989F03D370098133955CC8BF110C607E846B702BF81AE67E` |
+
+主工作区独立复核及 F05 正式验收待执行。
+
+| F05 验收 | 证据要求 | Debug | Release |
+| --- | --- | --- | --- |
+| AC-10 | B2 两项、两入口精确值和输入寿命 | 待验证 | 待验证 |
+| AC-11 | 旧版两个子进程退出码，修复版四项的实测分配数、命中、无槽错误及边界 | 待验证 | 待验证 |
+| AC-12 | 非法输入、保留旧值、各次故障后的同进程重试 | 待验证 | 待验证 |
+| AC-13 | 专项发现、配置及全量回归、诊断隐私、生产目标隔离，Release 另记关闭测试和体积对照 | 待验证 | 待验证 |
+
+### F04 · 主工作区独立代码复审
+
+`code_review_007f` 于 2026-12-27 独立复核主工作区基准 `5105d46c56ee3b4ac01e556f29c5c03fe98785f9` 和上表三份文件，结论 `PASS`。生产与测试源码的 SHA-256 与隔离交付一致。共享 CMake 清单在该基准上仅追加已经审查的专用目标，包含原有的 009 A 内容。隔离版和主工作区分别按各自清单摘要留证。
+
+### F05 · 独立验收
+
+`verify_007f` 于 2026-12-27 按 F05 步骤完成 AC-10 至 AC-13，结论 `PASS`。使用 Windows x64、VS 2022 v143、MSVC 19.44.35214.0、Windows SDK 10.0.26100.0、CMake/CTest 3.24.2、Qt 5.13.2 MSVC x64，语言 `zh_CN`。Debug 用 `/MDd`，Release 用 `/MD`，两配置的 Qt 链接探针均通过。测试使用本地 GoogleTest 1.14.0 原始归档，SHA-256 `8AD598C73AD796E0D8280B082CEBD82A630D73E73CD3C70057938A6501BBA5D7`。
+
+用 `git archive` 提取旧版 `3329a94f63f72ef2808220a9fe0d7aeffa10fa14` 和紧邻交付前的集成基线 `5105d46c56ee3b4ac01e556f29c5c03fe98785f9`。旧版只叠加获审专项测试及对应 CMake 增量，实测三份 SHA-256 与隔离交审表及原实现摘要相符。修复版在集成基线的隔离副本叠加上表三份获审文件，逐份复算 SHA-256，主工作区与验证副本均相符。三份方案正文摘要与 F01 表一致。验收前 `tasks.md` 全文件 SHA-256 为 `8EA625167C570EDB6CAD7069B3AF40D23EAD8E716F4562B890BD8936AC8EFBC9`。
+
+旧版各配置只构建 `motedeck_config_entity_allocation_tests`，以 `--gtest_filter=EntityKeyAllocation.<case>` 逐项直接启动并读取子进程退出码。两个 Debug 子进程均打印相应 `[ RUN ]` 行并由测试终止处理器退出。两份 Release 子进程各运行并通过一项，精确键值断言均通过。
+
+| 旧版用例 | 注入索引 | Debug 原始退出码 | Release 原始退出码 | Release 分配数 / 命中数 |
+| --- | ---: | ---: | ---: | ---: |
+| `ParseOriginalPoint` | 2 | 14 | 0 | 1 / 0 |
+| `ContainerOriginalPoint` | 0 | 14 | 0 | 0 / 0 |
+
+修复版按 A 配置并执行 `cmake --build $build --config $mode --parallel 4 --verbose`。两配置分别运行 `ctest --test-dir $build -C $mode -N`，用 `-R` 分别执行 `config.`、`core.`、`buttons.`、`ui.`，随后执行全量 `--output-on-failure --no-tests=error`。另以 `-R '^config[.]EntityKeyAllocation[.]' --verbose --no-tests=error` 和 `-R '^config[.]EntityKey[.]' --output-on-failure --no-tests=error` 分别验收新增专项和原 B2。
+
+| 验收 | Debug | Release |
+| --- | --- | --- |
+| AC-10 | `LegacyVectors`、`ExplicitProfile` 2/2。专项两个入口的无故障调用均得到精确键，改写输入后结果仍相等。 | 同样通过两项原用例及两个入口的精确值与输入寿命断言。 |
+| AC-11 | 固定点解析分配 3 次、容器 1 次，各命中 1 次。无故障时各入口实测 4 次，逐点注入索引 0–3 各恰好命中 1 次，故障时均返回无文件槽的 `Validate/Capacity`。边界索引 4 各实测 4 次、零命中并成功。 | 固定点解析分配 2 次、索引 2 零命中并得到精确键。固定点容器分配 1 次、命中 1 次并返回无槽 `Validate/Capacity`。无故障时两入口各实测 2 次，索引 0–1 各恰好命中 1 次并返回同一容量错误。边界索引 2 各实测 2 次、零命中并成功。 |
+| AC-12 | 首次分配待命时，3 个非法键返回无槽 `Validate/InvalidSelection`，3 个非法容器返回无槽 `Validate/InvalidContainer`。六项均为零分配、零命中。固定点、扫描与拒绝用例均保留原输入及先前结果，撤防后同进程立即重试成功。 | 同样通过 6 项零分配、零命中断言与各次原值保留及重试。 |
+| AC-13 | 发现 107 项，实际 107/107。配置 50/50、专项 4/4，core 23/23、buttons 1/1、ui 1/1。各组及全量零跳过、零超时。 | 发现 107 项，实际 107/107。配置 50/50、专项 4/4，core 23/23、buttons 1/1、ui 1/1。各组及全量零跳过、零超时。关闭测试及 Release 对照见下文。 |
+
+将两配置的 50 项配置测试逐项与源码测试表匹配，另在专用临时目录用 `ctest -R '^config[.]' --verbose --no-tests=error` 复跑，两轮均通过且临时目录残留 0。扫描两份详细输出与四份旧版子进程输出，合成标记、键、UUID 和配置原文命中均为 0。CMake 目标图、VS 生成目标和双配置实际链接命令表明只有专项测试目标编译替换分配的翻译单元，只有原配置测试与专项测试链接配置库。`dumpbin /dependents` 证实两种测试的 Qt 导入仅为对应配置的 Qt Core，原 core/按键目标及测试继续独立于 Qt。
+
+以空构建目录将修复版配置为 `BUILD_TESTING=OFF`，Release 构建成功，`ctest -C Release -N` 发现 0 项。生成目标和产物中均无专项测试、GoogleTest 或替换分配的测试翻译单元。用同选项在紧邻交付基线 `5105d46` 构建 Release 对照，另与修复版打开测试的 Release 清单复核。`dumpbin /dependents` 逐个确认 DLL 导入表一致，`bin/Release` 新增文件 0，四个程序合计 875,008 字节，增量 0。两份翻译文件名称和长度也一致。基线及修复版四个入口链接均出现既有 `qtmain.pdb` 缺失警告 `LNK4099`，构建均成功。
+
+| Release 文件 | `5105d46` 字节 | 修复后字节 | 差量 |
+| --- | ---: | ---: | ---: |
+| `MoteDeckWidget.exe` | 222,720 | 222,720 | 0 |
+| `MoteDeckService.exe` | 218,112 | 218,112 | 0 |
+| `MoteDeckReceiver.exe` | 217,088 | 217,088 | 0 |
+| `MoteDeckWatchdog.exe` | 217,088 | 217,088 | 0 |
+| `motedeck_config.lib`（独立库实测文件长度） | 3,682,640 | 3,684,824 | +2,184 |
+| `motedeck_config_entity_allocation_tests.exe`（测试开启） | 无 | 327,168 | +327,168 |
+
+原 C++ 基准 `3329a94` 的 Release 复现测试副本也产出 327,168 字节专项程序，DLL 导入清单与修复版相同。四个发布入口的链接清单均无配置库及专项测试。证据保存在独立目录 `.build/f05-8dbe1a/`，含四次旧版子进程退出记录、修复版双配置构建及 CTest、测试关闭发现、Release 文件与导入表以及目标图。F06 拆分交付与 012 A7 交接待执行。实机、实际系统资源耗尽和 Qt DLL 内部分配沿用各自范围。
