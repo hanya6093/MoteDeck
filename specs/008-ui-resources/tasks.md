@@ -1,6 +1,6 @@
 # 008 · 界面资源任务与验收记录
 
-对应[规格](spec.md)和[方案](plan.md)。承接 [002 T04a](../002-client-architecture/tasks.md) 与 [001 T03–T05](../001-client-conventions/tasks.md)。编号只属本清单。首轮 A、B、C 均为 `CHANGES_REQUIRED`。第二轮 A 方案通过独立复审后，A02 交付的首版代码在 A03 收到 `CHANGES_REQUIRED`。本轮 A01-R 已通过独立方案复审，A02-R 已交付。A03 复审与 A04 独立验证已在隔离副本通过，主仓同步和集成回归待执行。原 A01、A02 勾选保留为历史进度。 已验 A 记录不变。B01、B02 的勾选仅表示首版完成。B03 首轮为 `CHANGES_REQUIRED`，K、P 修订及其合版已通过 B03 复审和 B04 隔离验证。合入共用入口另按 X。
+对应[规格](spec.md)和[方案](plan.md)。承接 [002 T04a](../002-client-architecture/tasks.md) 与 [001 T03–T05](../001-client-conventions/tasks.md)。编号只属本清单。首轮 A、B、C 均为 `CHANGES_REQUIRED`。第二轮 A 方案通过独立复审后，A02 交付的首版代码在 A03 收到 `CHANGES_REQUIRED`。本轮 A01-R 已通过独立方案复审，A02-R 已交付。A03 复审与 A04 独立验证已在隔离副本通过，主仓同步和集成回归待执行。原 A01、A02 勾选保留为历史进度。 已验 A 记录不变。B01、B02 的勾选仅表示首版完成。B03 首轮为 `CHANGES_REQUIRED`，K、P 修订及其合版已通过 B03 复审和 B04 隔离验证。合入共用入口另按 X。 首版 C01、C02 的勾选保留为历史。C03 首轮要求修改，三项修订的方案已通过 C01-R 独立复审。历次实施、自查及 C03 复审意见见页末。R2、R3 已通过 C03 三审，R1 收起选择修正已交付，R1 和合版换版复审待执行。
 
 ## 分工与版本
 
@@ -35,10 +35,16 @@
 
 ### C · 001 T05 共享 QSS 与三种外观
 
-- [ ] C01 · AC-06、AC-07、AC-08、AC-09、AC-10 · 前置为三份文档及 A、B 的资源和入口契约。独立审查规格 C、方案 C/D、V0/V3/V4，逐项对照 Tokens、旧控件与测试。核对静态资源链接、系统色来源、切换与保留旧样式、禁用反馈及下游页面边界。记录独立意见，当前设计 `PASS` 才交 C02。
-- [ ] C02 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C01、B04。修改客户端和 `src/CMakeLists.txt`、资源编译所需 `cmake/`、`resources/motedeck_styles.qrc`、`resources/styles/`、`src/ui/`、`src/app/widget_main.cpp`、`tests/CMakeLists.txt` 和 UI 测试源。交付应用参数隔离、静态资源注册、受控读取、主题控制器、实例提示色、字体与控件状态及独立入口和离屏夹具。按 V3 对照各类控件及禁用状态，核对入口不增加产品样例和真实配置读写，提交独立版本清单。
-- [ ] C03 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C02。全新 Sol 独立审查 C02 全部接线及测试。核对静态库优化、字号和外框、QSS 状态优先级、调色板反馈、首次失败及恢复、无逐控件样式或语音路径。对照 V3/V4 给出本版结论，只有 `PASS` 才交 C04。
-- [ ] C04 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C03。另一位 Sol 同版执行 V0、V1、V2 回归和 V3，分别保留中英文、跟随系统两种底色、固定浅深、禁用控件和两配置的证据。通过且可单独提交后汇总 008 第一阶段结果，向 002 T04a 和 001 T03–T05 交回已验证范围。未实测的集成、异常、发布项继续单列。
+- [x] C01 · AC-06、AC-07、AC-08、AC-09、AC-10 · 前置为三份文档及 A、B 的资源和入口契约。独立审查规格 C、方案 C/D、V0/V3/V4，逐项对照 Tokens、旧控件与测试。核对静态资源链接、系统色来源、切换与保留旧样式、禁用反馈及下游页面边界。记录独立意见，当前设计 `PASS` 才交 C02。
+- [x] C02 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C01、B04。修改客户端和 `src/CMakeLists.txt`、资源编译所需 `cmake/`、`resources/motedeck_styles.qrc`、`resources/styles/`、`src/ui/`、`src/app/widget_main.cpp`、`tests/CMakeLists.txt` 和 UI 测试源。交付应用参数隔离、静态资源注册、受控读取、主题控制器、实例提示色、字体与控件状态及独立入口和离屏夹具。按 V3 对照各类控件及禁用状态，核对入口不增加产品样例和真实配置读写，提交独立版本清单。
+- [x] C01-R · AC-06、AC-07、AC-08、AC-09、AC-10 · 前置为 C03 首轮三组意见及当前三份设计文档。独立复审 C3.1 普通下拉、C3.2 按钮、V3 两用途与状态矩阵，以及 C1、C2 失败回退和依赖边界。对照原 QML、FluentWinUI3 和 Qt 5.13.2 的实际行为，逐组记录同版意见和结论。仅相应设计 `PASS` 后可修改。
+- [x] C02-R1 · AC-07、AC-08、AC-10 · 依赖 C02 与 C01-R 下拉项通过。修改 `src/ui/`、`src/CMakeLists.txt`、三份共享 QSS 和 UI 测试及必要测试接线。交付 C3.1 统一下拉、列表委托、弹出几何、箭头和 V3 下拉回归。以 V3.1 核对多选项定位、滚动、浏览、提交、取消、禁用、形状及首次样式失败。清单列明相对首版的文件和测试证据，不增加运行依赖。
+- [x] C02-R2 · AC-06、AC-07、AC-08、AC-10 · 依赖 C02 与 C01-R 按钮项通过。在 `src/ui/`、三份 QSS、UI 测试和必要的目标接线中交付 C3.2 的用途字重、键盘外环与安全清理。以 V3.2 核对正常内色、边线、环、按下、换肤、几何和焦点切换。独立列出改动及证据，保留已有输入框、导航与下拉状态。
+- [x] C02-R3 · AC-06、AC-07、AC-09、AC-10 · 依赖 C01-R 验证项通过及前两项交付的控件接口。仅修改 `tests/theme_tests.cpp`、必要的 UI 测试辅助、独立测试数据和 `tests/CMakeLists.txt`。按 V3.3 交付共同主夹具与独立弹窗、真实交互、状态保存与逐格证据。发现其他生产偏差先回对应规格和实现项，不能降低预期让测试通过。
+- [x] C03 · AC-06、AC-07、AC-08、AC-09、AC-10 · 首轮依赖 C02。复审逐项依赖 C02-R1、R2、R3，合版依赖三项交付。全新 Sol 按清单独立复核 C 全部改动及双配置接线，核对首轮三组问题、QSS 和辅助控件边界、几何与交互、真实渲染、旧行为依据、默认回退、通知及无额外依赖。分别记录三项与合版结论。只有相应代码 `PASS` 才交 C04。
+- [x] C04 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C03 对应版本通过。另一位 Sol 核对版本并独立执行对应 V3.1–V3.3，合版在新树执行 V0、V1、V2 回归和完整 V3。保留中英文、跟随两种实际底色、固定浅深、两用途和双配置的独立结果。三项和合版通过且各增量可单独提交后，向 002 T04a 和 001 T03–T05 交回已验范围。X、F03、I01–I03 仍由各自任务验收。
+
+C02-R1 至 R3 在同一副本串行维护共享文件。每项分别交付前后 SHA-256、独立可构建增量、定向自查命令和结果。最后交付合版清单及双语言双配置全量自查。共同文件按实际叠加顺序注明上一步摘要，测试与相应改动一起交审，设计单独交付。禁止把首版 C02 的自查继承为修订版验证。
 
 ### X · 与 009 A 共用入口，独立于 B04 的合入验收
 
@@ -154,7 +160,40 @@ git status --short --branch
 | `ui.Theme.InteractionAndDisabledVoice` | 投递鼠标进入、按下、抬起及键盘 Tab、反向 Tab、空格、快捷键，选列表项、勾选框、输入并选择文字、打开下拉、滚动。核对适用的视觉反馈和启用控件正向动作次数。语音样例可见、灰显、焦点跳过、动作计数始终 0。切换主题后已输入内容、当前项、焦点、勾选与禁用不变。 |
 | `ui.Theme.NoInlineStyles` | 以受审生产文件清单检查样式写入点仅应用级控制器，通用样式只来自三份表。核对普通目标无演示控件、额外 UI 工程或语音资源。可用静态检查步骤代替本条测试名，记录具体检查项与结果。 |
 
-保留合成界面在同一 DPI 的裁剪图或脱敏渲染记录，标明语言、模式、实际明暗、字体、状态及旧文件对应位置。主窗口、实际导航竖条、全部页面、应用编辑、真实麦克风热点和托盘没有在本夹具中验收。
+#### V3.1  普通下拉、箭头与多项操作
+
+用 `ui.Theme.ComboPopup` 和 `ui.Theme.SharedControls`，按 C3.1 对照 `SelectionComboBox.qml`、`SvgIcon.qml`、FluentWinUI3 的 `ComboBox.qml` 与 `Config.qml`。下列检查使用生产通用控件和真实显示的列表。
+
+1. 收起时核对 30 高、13 像素常规字、文字区两端实际留白 10 和 34。选用宽度接近可用文字区的合成短词，防止右端重复扣减。裁出距右 10 的 16 × 16 箭头区，与独立参考折线路径和底色比较。记录两个高端点、中央低点、两臂及中上部开口，检查开口底色、无实心填充且无第二枚原生箭头。圆端、笔宽和字形边缘以法线方向最多 1 个物理像素的抗锯齿过渡核对，不对整块放宽纯色容差。用闭合、展开、悬停、焦点、禁用状态的实际裁片确认方向和主题色，不能只数非底色像素。
+2. 以 3 项和超出窗口可视高度的多项模型分别展开。选项用短文本、字面 `&` 及可区分的合成编号。确认 `SH_ComboBox_Popup` 为假并实测普通列表几何。在空间足够处和靠近上下界处，记录窗口客户区、面板、视口、首中末行与文字区。以 C3.1 独立计算位置和高度，最终坐标允许取整差 1 逻辑像素。切换当前项再开时面板不能随当前行号漂移。逐行核对 28 高、左右 7、字号 12、已提交项字重和浏览行底色。以实际文本绘制区域或无额外缩进的独立文字参考裁片核对，不仅查看委托返回值。
+3. 用滚轮、方向键和竖向滚动条检查长列表能到首尾，越界行不出视口，无水平滚动。另在客户区高度足够的主夹具中用 12 个短项核对默认可见数不被 Qt 截为十项。再对空间充足的多项列表显式设 `maxVisibleItems=4`，核对四行可视且能滚动。记录切换前后选项位置、滚动范围和当前项。普通列表不预留推荐、勾号或菜单图标位。
+4. 按旧测试从距右 8 的区域点击打开，鼠标移到其他有效行，投递 Home、Down、End，记录每步浏览行、原提交项和渲染。打开后事件发给当前列表或其视口，走 Qt 正常快捷键与按键路径。先 Esc 取消，再开并用 Return 确认不同项。另测空格打开、鼠标点选、外部点击取消、收起方向键改项、禁用行和禁用整框、空模型。分别计 `activated(int)` 与 `currentIndexChanged(int)`，浏览或取消均为 0，确认不同项各增加 1。检查关闭、焦点、重开初始项、关闭后不残留弹层。不得只调 `showPopup()/hidePopup()` 或直接改索引代替操作。首次样式失败时核对仍走默认路径，恢复后再开正确。
+
+#### V3.2  按钮字重和键盘焦点环
+
+用 `ui.Theme.ButtonFocus` 和 `ui.Theme.InteractionAndDisabledVoice`。无用途、`outlined`、`flat`、`primary`、`inverse` 分别测正常、禁用和键盘状态。记录控件请求字体的像素大小和 `QFont::Weight`，按 C3.2 核对。分别记录 `QFontInfo` 的实际字体、字重及可用字形，平台替补与请求值分开核对。宽度检查使用实际字体，不能以样式表数字代替。
+
+1. 移走鼠标并确认离开，先取正常基线，通过 Tab 和反向 Tab 取得焦点。用宿主渲染连同按钮外至少 4 个逻辑像素一起比对。核对四边外扩 3、1 像素强调色环、中间 2 像素原底、圆角及内部原色与描边。记录聚焦前后布局槽位、外框、文字边界和邻居位置，均无位移。不得仅取按钮自身截图或检查 `mdKeyboardFocus`。
+2. 测键盘焦点叠加悬停、移开、空格按下和释放，再测鼠标按下与抬起。按 C3 比对填色、焦点环存留或消失及动作次数，不能把键盘焦点当悬停。切换主题后同一可见焦点外环更新颜色。跨控件与跨窗口转焦、移动、隐藏、禁用、销毁时无旧环和焦点劫持。首次加载失败不出现自定义环，恢复后生效。
+
+#### V3.3  主夹具与弹窗的状态矩阵
+
+`ui.Theme.SharedControls`、`ui.Theme.InteractionAndDisabledVoice` 与 V3.1、V3.2 合用以下矩阵。可拆成受 CTest 单独发现的用例，以实际名称记录覆盖关系。用布局管理器构造一个测试专属主窗口和另一个有独立窗口句柄的 `QDialog`，各含 C3 相同用途的控件，并在同一 DPI、可比尺寸和背景下依次激活。两个窗口用不同实例，弹窗在样式生效后创建。一个对话框或只含提示色的后建窗口不能同时证明两种用途。
+
+- 每种语言、每个配置在两个窗口分别跑四组。先请求 0，按 `SystemAndOverrides` 的真实信号路径依次送入亮、暗的活动窗口色。每次保持 `requestedMode == 0` 完成渲染和操作并留证，再进入下一组。随后分别请求 1、2，输入相反的系统色仍保持设定颜色。不得把先切固定模式才得到的图用于跟随。共 2 语言 × 2 配置 × 2 用途 × 4 组。对 V3.1、V3.2 的正常交互和下表所有适用状态逐组比对。仅参数剔除、首次失败等独立保护用例无需按窗口重复。
+- 按实际方向在跟随明暗往返、固定浅深往返及恢复跟随前后，记录同一实例的输入内容与选择范围、焦点、下拉已提交项、列表当前项与选中集、勾选、滚动值、启用和动作计数。每组都重新交互，不能只在浅色操作后于深色读值。关闭或切换窗口时按当时活动窗口核对焦点，不要求两个顶层同时拥有键盘焦点。
+
+| 对象 | 操作和必留的实际渲染证据 |
+| --- | --- |
+| 按钮、导航、外观和语音 | V3.2 的按钮状态。导航与外观选项分别测非当前、当前、悬停、按下、键盘焦点及禁用，核对可用动作次数。禁用语音保持可见、弱文、无选中或按压反馈，鼠标、Tab、反向 Tab、空格、快捷键均不触发。 |
+| 输入框 | 实测提示文字、正常内容、键盘焦点边线、输入、选择范围及选中底和反色字、禁用。确认禁用输入不改变原文。 |
+| 下拉与独立列表 | V3.1 的收起、真实展开、浏览、确认、取消和重开。独立列表分别对正常未选、悬停另一行、点击选中、失焦保留选中、悬停及点击禁用行取行和文字裁片，禁用行无高亮且不替换选择。 |
+| 复选框 | 比较同一指示区未勾选与勾选的实际图形，核对正常、悬停、按住、释放、键盘焦点、空格切换、禁用的文字、背景和边线。禁用输入不改变勾选或计数。不能只查 `isChecked()` 或调色板。 |
+| 横、竖滚动条 | 从样式子控件实际矩形取轨道和滑块位置，核对正常、悬停、按住、释放、滚动和禁用时的颜色与实际值变化。 |
+
+每格保留脱敏裁片或从当次渲染提取的记录，包含语言、配置、窗口用途、请求模式、活动色、有效主题、DPI 和设备像素比、字体、具体状态、实测颜色及采样区域、几何、操作前后值与次数。主题表常量、固定期待摘要和状态属性都不能单独作为渲染证据。同用途在两个窗口分别取证，再对照同一旧文件的对应位置与独立期望。透明度按实际承载面合成，文字和系统指示器比较使用独立参考区域并剔除光标、抗锯齿边缘。不得用全图相似度掩盖局部差异。
+
+以上仅为离屏通用控件验收。产品主窗口、实际导航竖条、全部页面、应用编辑、真实麦克风热点和托盘没有在本夹具中验收。
 
 ### VX · 008 与 009 共用入口
 
@@ -237,7 +276,11 @@ X02 自查和 X04 独立验证各用自己的干净构建树。按 V0 的选项�
 | B 合版 | K、P 同版 PASS | B02-RK/RP 合版及 P 测试数据修订 | code_review_008b，PASS | verify_008b，PASS | 见 B04 独立验证记录 |
 | X 首轮 · 008 和 009 | `review_008_009_entry`，2026-12-27，双方 `CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 | X-R1 至 X-R3 |
 | X 修订 · 008 和 009 | 待 X01 双方同版独立复审 | 待 X02 | 待 X03 | 待 X04 | 与 B04 分列 |
-| C 第二轮，C1–C3、D、V3、F03/I01 | 待复审 | 待实施 | 待交付 | 待验证 | 待填 |
+| C 第二轮，C1–C3、D、V3、F03/I01 | `review_008`，2026-12-27，`PASS`，二审摘要见下文。 | `implement_008c`，2026-12-27，[C02 实施交付清单](#c02-实施交付清单) | `code_review_008c`，2026-12-27，首版 `CHANGES_REQUIRED` | 未启动 | [C01 前置核对](#c01-前置核对) |
+| C 修订 1 · C3.1、V3.1 | `review_008`，`PASS` | [C02-R1 清单](#c02-r1-实施交付) | code_review_008c，四审 PASS | verify_008c，PASS | C-R1，最终 rc1 |
+| C 修订 2 · C3.2、V3.2 | `review_008`，`PASS` | [C02-R2 清单](#c02-r2-实施交付) | code_review_008c，三审 PASS | verify_008c，PASS | C-R2，rr2 |
+| C 修订 3 · V3.3 | `review_008`，`PASS` | [C02-R3 清单](#c02-r3-实施交付) | code_review_008c，三审 PASS | verify_008c，PASS | C-R3，rr3 |
+| C 修订合版 | C01-R 三项 PASS | [最终实施清单](#本轮-r1-增量与合版) | code_review_008c，四审 PASS | verify_008c，PASS | [C03 四审与 C04 独立验证](#c03-四审与-c04-独立验证) |
 
 首审版本为上表基准 `e2f511f`，本目录 `spec.md`、`plan.md`、`tasks.md` 的 SHA-256 前 12 位依次为 `0A4B8AF24299`、`A0594DB47216`、`29D20413A969`。第二轮由 `t04a_design` 于 2026-12-27 修订同目录三份文档，进入复审时的 SHA-256 前 12 位依次为 `2DC2B0F94442`、`C98C854F27D2`、`3206E4A8FAFE`。下表保留首轮意见和第二轮的设计处置。
 
@@ -271,11 +314,11 @@ X02 自查和 X04 独立验证各用自己的干净构建树。按 V0 的选项�
 | AC-03 | A04 V1/V1-R 隔离验证通过 | F01、I03 待验证 |
 | AC-04 | B04 V2、V2-R P 隔离验证通过 | X04、F02（含真实 UNC）、I01、I02 桌面待实测 |
 | AC-05 | B04 V2、V2-R K/P 隔离验证通过 | F02、I01 回退待验证，I02 桌面待实测 |
-| AC-06 | C04 V3 待验证 | F03、I01、I02 待验证 |
-| AC-07 | C04 V3 待验证 | F03、I02 桌面及遥控器待实测 |
-| AC-08 | C03 防护待审，C04 V3 完整样式待验证 | F03、I01 异常及恢复待验证 |
-| AC-09 | B04 V2、V2-R 记录器通过，C04 V3 待验证 | F02、F03、I01、I02 真实诊断待验证 |
-| AC-10 | A04、B04 隔离验证通过，C04 待验证 | F01、I03 体积和干净机待验证 |
+| AC-06 | C04 V3、V3.2–V3.3 离屏验证通过 | F03、I01、I02 待验证 |
+| AC-07 | C04 V3、V3.1–V3.3 离屏验证通过 | F03、I02 桌面及遥控器待实测 |
+| AC-08 | C03 防护审查与 C04 V3 初次回退、旧样式保留及恢复通过 | F03、I01 异常及恢复待验证 |
+| AC-09 | B04 V2、V2-R 与 C04 V3 记录器及隐藏入口通过 | F02、F03、I01、I02 真实诊断待验证 |
+| AC-10 | A04、B04、C04 独立构建、部署与依赖检查通过 | F01、I03 体积和干净机待验证 |
 | AC-11 | X01 首轮要求修改，X04 双语言双配置 VX 待验证 | 合入共用入口待确认 |
 
 ### A02 实施交付清单
@@ -509,3 +552,273 @@ Release 实测及与同工具链 A04、B02 证据的差值均为字节。共享�
 | X-R1 · 资源异常与交付失败可混淆 | AC-11、方案 X/D 和 VX 区分真实取值与代理交付，按两个条件准入。核对失败锁存、释放 promise、独立回收通知、三种次序、进程终态与日志。 |
 | X-R2 · 停止后可能迟收或两线程互等 | X 第 5、6 项和 VX 早停矩阵要求应用线程当场停止并响应独立事件。核对受理未启动、读取中、两条事件循环、通知交界、安装重入和安全析构。 |
 | X-R3 · 真实部署和消歧夹具混用，交付检查不全 | X 的链接工厂、X02 自查、X04 和双方 VX 指定真实 17 词与四份隔离译本的不同判据，分开核对资源信号和宿主准入。 |
+
+
+### C01 前置核对
+
+`review_008` 的独立二审对 C 给出 `PASS`，基准 `e2f511f`，受审 `spec.md`、`plan.md`、`tasks.md` 的 SHA-256 前 12 位依次为 `2DC2B0F94442`、`C98C854F27D2`、`3206E4A8FAFE`。R5 由 C1 的构造前参数处理覆盖，R6 由 C2 的活动调色板信号、实例提示色和平台实测边界覆盖，R7 通过将设计版本、实施清单和验证记录分列交付覆盖。D 保留受控结果及 I01 的真实接线前置。二审版本的 C 范围、C1–C3、V3 及 F03 契约适用于本轮。
+
+实施输入为 B04 独立验证通过的 41 份 A/B 实施文件和随后获审的 008 文档，三份文档输入摘要前 12 位为 `FA19DFB2F997`、`BDA9C5BB26E6`、`CC80530E227E`。在基准 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498` 的 `.build/work-008c` 中与 B 副本逐字节核对。已验 Widget 入口存在 B 就绪后才建隐藏窗的接点。既有 `ResourceObserver` 支持三个样式类别、开始和终态及所需错误枚举。Qt 工具前缀检查、静态 `motedeck_ui` 与离屏 `motedeck_ui_tests` 均可沿用。对照旧 Tokens、CompactButton、CompactTextField、SelectionComboBox、CompactSwitch、NavButton、ChipGroup 和原字体配置，确认 C02 可在现有接点独立推进。共用入口和资源日志接线仍按 X、I01 各自任务推进。
+
+### C02 实施交付清单
+
+`implement_008c` 于 2026-12-27 在 `.build/work-008c` 完成实施自查。基准为 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498`。源 B04 的 41 份实施文件及获批的 3 份文档已逐字节核对。本轮相对 B04 新增 13 份实施文件，更新 5 份共享实施文件和本页记录。其余 36 份 A/B 实施文件及 `spec.md`、`plan.md` 与输入摘要一致。共享文件增量为 rcc 检查及 UI 静态库接线、B 就绪后建窗前的主题初始化、离屏用例接线和测试入口。
+
+| 相对 B04 的路径 | B04 SHA-256 | C02 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/CMakeLists.txt` | 23B6087070BD633DB51614AFD33C5B0E5E6441B50D89B604BC1AFE9B83DEED39 | FF2A6557B7FEC4828490128DE787E2066C63199E37A496BD40F4F9A940F1EA72 |
+| `apps/windows/motedeck-cpp/cmake/Styles.cmake` | 新增 | BA509B71F8F12A447AA311978AF6829F33E7AA8B63B9A66CDFDC02B51BCC6317 |
+| `apps/windows/motedeck-cpp/cmake/style_digests.h.in` | 新增 | 8C64DA7A66836720ED00D399C97EF546D2AFA534F5FFE29E533FC5F8640E7437 |
+| `apps/windows/motedeck-cpp/resources/motedeck_styles.qrc` | 新增 | 7B2D7797E4FCDB2AB39A1A778DEA8691563697BA00CFE30E69BE00BD107C28B3 |
+| `apps/windows/motedeck-cpp/resources/styles/common.qss` | 新增 | 05841B3856785B8A0EDED2953303938EEC3D48FF093044B5F5305255EA2ED470 |
+| `apps/windows/motedeck-cpp/resources/styles/dark.qss` | 新增 | D2153F4A701D0A4053AE6328DFE2633BF1837C1CFE16F4B2DCDCC058DA270088 |
+| `apps/windows/motedeck-cpp/resources/styles/light.qss` | 新增 | 1AC93EDC27F33D6D725F38B16AA7C2A2C923A6C5A690FB59D0E29071DBE4B59B |
+| `apps/windows/motedeck-cpp/src/CMakeLists.txt` | 6553D39FD35DA93B821DEF18F0C51FCDE71CD44FC74E68518460E0196FF0307F | 588837B154A82842698C533E8806AEC4B910A2D977F06E3F39119BC98A47E833 |
+| `apps/windows/motedeck-cpp/src/app/widget_main.cpp` | 572244F942EE66EF360B35C852724617A8E216ADD31A8267CFF6F585A6DDF5AD | 35B50FA239E64D2142E3A2DC243D65439C33B6C43A4CD1E4971CE073FD40025D |
+| `apps/windows/motedeck-cpp/src/ui/style_source.cpp` | 新增 | 23FAA2032CB86A1D67E675D3FEEAD9F7D4044F6A3FAC52A1CC16B67C9CB2FF01 |
+| `apps/windows/motedeck-cpp/src/ui/style_source.h` | 新增 | C2D2DCE3F207CA57BBB96143C0577A6649475D627EB235621942BADBF58B8BC2 |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.cpp` | 新增 | BC7B33D0D63338E06B7BD858106C04D89345078597268A8C8CDFB55DA656132F |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.h` | 新增 | BAFC29F604B758FDEBD49EAC7061B94290883AA291B914035E729BAA76CA0660 |
+| `apps/windows/motedeck-cpp/src/ui/widget_arguments.cpp` | 新增 | 55F31C3EC0453DECD80F5DAF7ACB85D6D8DE3A94BBF2046A8A535D32E9DF5C39 |
+| `apps/windows/motedeck-cpp/src/ui/widget_arguments.h` | 新增 | 677E7C9872A0DE66BF8E734C0C6D4F3657DCEB52FD201298AFAA2DAF26D38A10 |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | C94C91EA2AF9C0FE2059C0B2847EF332A64697F7A29911E80DE000EE3E3ED6BE | FE77C07FF2113578E24763932452E8CFAC10D8B3DF92ADB6DA31A5F83E4E356A |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 新增 | 4115B1AED93BD2241E1FE12503358DC2823F80C259D2C36DB19E7A8FB9C7D6B4 |
+| `apps/windows/motedeck-cpp/tests/ui_tests.cpp` | 90F6C85F594466DA31B3A524A518D4E218A4408553962DD53A965922FCA18A4F | B722C65F5133361E44B58C268125A9AD6F1D132933106ED20C8FB61DA94CD564 |
+
+#### 实施自查记录
+
+| AC | 方法与实际结果 |
+| --- | --- |
+| AC-06 | `ui.Theme.SystemAndOverrides` 通过。由真实应用信号模拟活动 Window 黑白色，验证阈值、缺省、0/1/2、非法值、显式模式记忆及重复幂等。已有与后建输入框提示色均随切换，焦点、选择文本及其他调色板角色保留，`AA_SetPalette` 保持未设置。 |
+| AC-07 | `ui.Theme.ResourcesLinked`、`SharedControls`、`InteractionAndDisabledVoice` 通过。四组在 100 逻辑 DPI 的离屏记录均为 Segoe UI 正文字体和标题字体。中文实际核对已安装 YaHei 系列回退及有效字形。按 C3 核对窗体与控件填色、外框、下拉 28 px 选项、焦点、按下、选中、两向滚动条及禁用态。Tab、反向 Tab、鼠标、空格及快捷键覆盖禁用语音样例，动作计数 0，普通按钮正向动作计数 2。Qt 5.13.2 菜单委托的行高由共同 QSS 明确设置，离屏测试从 Windows Fonts 目录读取已安装系统字体。 |
+| AC-08 | `ui.Theme.WidgetArguments`、`ResourcesLinked`、`KeepsCompleteStyleAndRetries` 通过。独立子进程在创建 QApplication 前验证四种参数形式、缺值、重复项及空格路径，外部诱饵样式未应用。首读缺失保持 Qt 默认，改动主题字节保持上一组完整样式和字体，同一请求恢复。三个内嵌别名可从离开源码目录的 Debug 和 Release 成品读取。逐文件搜索生产写入点，应用级 QSS 只由主题控制器设置，提示色只写 QLineEdit 实例。 |
+| AC-09 | `SystemAndOverrides` 与 `KeepsCompleteStyleAndRetries` 的应用线程值记录验证三类别、起止顺序、资源错误、降级、单次恢复和重复请求无通知。无观察者时真实 Widget 和离屏样例均完成启动及清理。 |
+| AC-10 | 在 `.build/c02-zh`、`.build/c02-en` 使用与 B04 一致的 CMake/CTest 3.24.2、VS 2022 v143 x64、MSVC 19.44.35214.0、SDK 10.0.26100.0、Qt 5.13.2 MSVC x64 及固定 GoogleTest v1.14.0。每配置运行 `cmake --build $build --config $mode --parallel 5`、单独 `--target motedeck_check_translations`、`ctest --test-dir $build -C $mode -N`、四组 CTest 和 `ctest --test-dir $build -C $mode --output-on-failure --no-tests=error`。中英文 Debug、Release 各发现并通过 22/22 项，core、buttons、resources、ui 分别为 3、1、9、9 项，四次显式核对 17 条译文。TS 摘要及 UTC 修改时间与 B04 一致。单独配置时令 `CMAKE_AUTORCC_EXECUTABLE` 指向同前缀 moc，配置拒绝该值，正常构建的 AUTORCC 元数据均指向受核对的同前缀 rcc。三份 QSS 均登记为 CMake 重配依赖。 |
+
+V3 渲染和运行证据见两组构建目录的 `theme-<配置>.xml`、`ctest-<配置>*.log`、`translations-<配置>.log`，资源编译器拒绝记录见 `.build/c02-rcc-mismatch.log`。四个实际角色以 Windows 平台插件从隔离目录启动，中英文双配置共 16 次退出 0，最长 438 ms。导入、程序和 PDB 字节、外置 QM 及启动记录见 `.build/c02-artifacts/startup-dependents.tsv`。
+
+Release 字节增量以同工具链 B04 的实测二进制为基准。Widget 导入 Qt Core、Gui、Widgets，Service、Receiver、Watchdog 各自直接导入 Qt Core。样式源文件共 11,657 字节，两语言的 rcc 资源数据、名称及目录数组共 2,393 字节，编入 Widget。开发工具、测试及 PDB 分列，动态 Qt 及其许可沿用 004/A04。
+
+| 语言 | Widget 实测（相对 B04） | Service 实测（相对 B04） | Receiver、Watchdog 实测（相对 B04） | 共享外置 QM（相对 B04） |
+| --- | ---: | ---: | ---: | ---: |
+| zh_CN | 143,872（+38,912） | 98,816（+0） | 各 14,336（+0） | 118,418（+0） |
+| en | 135,168（+39,424） | 90,624（+0） | 各 14,336（+0） | 0（+0） |
+
+Release 首次链接沿用 Qt `qtmain.pdb` 的 LNK4099 警告。当前结论限 C02 实施自查。C03 独立代码审查和 C04 独立验证待执行。F03 的故障矩阵及系统实测、I01 真实日志、I02 桌面及遥控器、I03 发布分别待所属任务验收。
+
+### C03 首轮代码审查与本轮设计处置
+
+`code_review_008c` 于 2026-12-27 在 `.build/work-008c` 对首版 C02 静态审查，结论 `CHANGES_REQUIRED`。基准为 `e2f511f`，受审三份文档 SHA-256 前 12 位依次为 `FA19DFB2F997`、`BDA9C5BB26E6`、`C24AFB29AC15`。首版 18 项交付清单、B04 和 X 记录保留。上面的菜单委托及 22/22 结果只代表 C02 的实施自查。`t04a_design` 本轮仅修订 C 契约、任务和验证方法，当前代码未修订。下次独立复审需核对修订后的同版清单。
+
+| 意见 | 首版差异 | 处置与待验项 |
+| --- | --- | --- |
+| C-R1 · AC-07 | `common.qss` 强制菜单弹出，改变滚动、定位、行内缩进与导航。实心三角取代原开口图形，三项初始高亮和有色像素不足以识别差异。 | C3.1、C02-R1、V3.1。普通列表委托、窗口内定位、实际滚动与浏览、提交取消及独立箭头对照。 |
+| C-R2 · AC-07 | 两份主题把主按钮和反色按钮的焦点并入悬停或内部描边，默认描边、反色字重与原件不符。 | C3.2、C02-R2、V3.2。核对实际请求字重、外环、内部填色与几何、焦点及销毁。 |
+| C-R3 · AC-06、AC-07 | `theme_tests.cpp` 仅一组完整对话框，跟随后先切固定才渲染，缺弹层操作、列表和复选框状态、深色主动交互证据。 | C02-R3、V3.3 及 V3.1–V3.2。两种用途与四组模式分别记录实测画面、交互和切换前后值。 |
+
+C01-R 复审与 C02-R1 至 R3 实施记录见下方。C03 分项与合版复审、C04 同版验证待执行。F03 系统和 DPI 实测、I02 原页面及设备、X 共用入口不由本轮关闭。
+
+### C01-R 独立复审记录
+
+`review_008` 于 2026-12-27 对 C3.1、C3.2 和 V3.3 三项分别给出 `PASS`。获批 `spec.md`、`plan.md`、`tasks.md` 的 SHA-256 前 12 位依次为 `E3FB7AE97A88`、`F04CBFBB5A75`、`9CCAAB4074A7`。基准为 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498`。首版 C02 的 18 项实施文件在原交付清单下逐字节核对。分项均留在 `.build/work-008c`，以下清单以前一实际叠加版本为起点。
+
+### C02-R1 实施交付
+
+实施者 `implement_008c`。分项文件快照及摘要在 `.build/c02r-versions/r1/`。
+
+交付 `SelectionComboBox`、普通列表委托、窗口客户区内弹出几何及 16 px 开口箭头。默认样式失败保留首次原生委托，恢复后的首次打开启用专用路径。独立构建 UI 测试，中英文 Debug、Release 分别运行 `ctest -R '^ui.Theme.(ComboPopup|SharedControls)$' --output-on-failure --no-tests=error`，各 2/2。3、12、30 项及显式四行验证行高、窗口边界和滚动。浏览、Esc、外部点击取消及点击禁用行的两种信号增量均为 0。Return 与鼠标确认不同有效项分别使两种计数各增加 1。实测无原生叠加箭头，包含字面 & 的选项文字裁片通过独立参考。记录见 `.build/c02-{zh,en}/r1-ctest-<配置>.log`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/resources/styles/common.qss` | 05841B3856785B8A0EDED2953303938EEC3D48FF093044B5F5305255EA2ED470 | 3DD9EC68916303A97DA9FC7FD5796920518FF85B8C49985B1F10E86B0C896EBA |
+| `apps/windows/motedeck-cpp/resources/styles/dark.qss` | D2153F4A701D0A4053AE6328DFE2633BF1837C1CFE16F4B2DCDCC058DA270088 | 98F2ABA6BFE201B12E1CD23B37D0521C3DD7D983532E2C168112E0ADDE493ACB |
+| `apps/windows/motedeck-cpp/resources/styles/light.qss` | 1AC93EDC27F33D6D725F38B16AA7C2A2C923A6C5A690FB59D0E29071DBE4B59B | 2D2C2CBB68535F7E14788A96E034D5DC7B6094D07026D12708CD59EFA7E3AF54 |
+| `apps/windows/motedeck-cpp/src/CMakeLists.txt` | 588837B154A82842698C533E8806AEC4B910A2D977F06E3F39119BC98A47E833 | EB7F172A48F37E8204D7E0F03BAD0D496A50D18DC09B617A43DAAD8A68EB455E |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.cpp` | 新增 | 66992B0DCEC954C7CCB7E3F0A67B02F6543E7A1593C09679671B2296F2B88F99 |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.h` | 新增 | 1253970329E67B78D3372119D82867D5C455EC3F8BD2319C9E7D42468DD96C27 |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 4115B1AED93BD2241E1FE12503358DC2823F80C259D2C36DB19E7A8FB9C7D6B4 | 91424996C44B2237F78E88FCEB5F8872A1599A8E1E695C787CDB0E1FB0496C95 |
+
+### C02-R2 实施交付
+
+实施者 `implement_008c`。分项文件快照及摘要在 `.build/c02r-versions/r2-corrected/`。
+
+按用途修复 Qt 5 字重并以共享 QFrame 显示独立外环。V3.3 首轮发现普通零内距布局容器截掉外环，按 C3.2 回到 R2，保留顶层客户区、实际滚动视口与祖先显式蒙版裁切，并在本分项增加普通容器和滚动视口回归。独立构建 UI 测试，中英文 Debug、Release 分别运行 `ctest -R '^ui.Theme.(ButtonFocus|InteractionAndDisabledVoice)$' --output-on-failure --no-tests=error`，各 2/2。实际取样核对四边外环、正常填色和边线、焦点叠加悬停及键盘按下、焦点或窗口迁移、滚动后复现和销毁清理。记录见 `.build/c02-{zh,en}/r2-ctest-<配置>.log`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/resources/styles/common.qss` | 3DD9EC68916303A97DA9FC7FD5796920518FF85B8C49985B1F10E86B0C896EBA | 995822CD68BF8E5B2DEDDF7E63201508D8F64D3019AC1B3E8503245C5113EE21 |
+| `apps/windows/motedeck-cpp/resources/styles/dark.qss` | 98F2ABA6BFE201B12E1CD23B37D0521C3DD7D983532E2C168112E0ADDE493ACB | 60B2351EA0794118B499F8BD895DC5B60D8BF927F63D693EDAF963B505685BC9 |
+| `apps/windows/motedeck-cpp/resources/styles/light.qss` | 2D2C2CBB68535F7E14788A96E034D5DC7B6094D07026D12708CD59EFA7E3AF54 | 6CF6A61EAC29019EE534E0897793D28A9A37F4D8EBD2C825A334ACB68B4C225F |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.cpp` | BC7B33D0D63338E06B7BD858106C04D89345078597268A8C8CDFB55DA656132F | A3E2736B88E261FFD8DD184050B6A7980DF0C5B322873AE819A24CB894A71CA1 |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.h` | BAFC29F604B758FDEBD49EAC7061B94290883AA291B914035E729BAA76CA0660 | FBF05FB354C4794AFEC5BA71C249E494A9B83C8CA2AC6AD4DC208DA6273EEFCB |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 91424996C44B2237F78E88FCEB5F8872A1599A8E1E695C787CDB0E1FB0496C95 | 3E9B89774D45E0A6349216E891956530DE5CA0279886CC7D9B3B31C0F3A49C55 |
+
+### C02-R3 实施交付
+
+实施者 `implement_008c`。分项文件快照及摘要在 `.build/c02r-versions/r3/`。
+
+主夹具为 QMainWindow，独立 QDialog 在样式生效后建立，两者复用相同用途控件。各语言、配置和用途独立验证跟随浅、跟随深、固定浅、固定深。每格使用真实信号、鼠标及键盘，留存实际渲染颜色和采样区域、边界、平台字重、下拉浏览提交、列表选中与禁用、复选框指示器、两向滚动条、输入选择和语音动作计数。主题往返及恢复跟随前后核对同一实例状态及持续动作计数。运行全量中的 `ui.Theme.SharedControls`、`ui.Theme.InteractionAndDisabledVoice`，同时用 `--gtest_filter=Theme.* --gtest_output=xml:<路径>` 留存 32 格结果。证据为 `.build/c02-{zh,en}/r-theme-<配置>.xml` 和 `.build/c02r-artifacts/render-matrix.tsv`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | FE77C07FF2113578E24763932452E8CFAC10D8B3DF92ADB6DA31A5F83E4E356A | 9616E9265031100E72A3DAF4012CDC16D1FA59BD08EA162F1182C58DCA97F429 |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 3E9B89774D45E0A6349216E891956530DE5CA0279886CC7D9B3B31C0F3A49C55 | 556630819B64190F7B9C0E8DB0E300EEB87607D34E58CCD0B3B0D2E50E581117 |
+
+
+### C02-R 合版交付
+
+相对首版 C02 共 10 份实施增量，整项 C 相对 B04 共 20 份。以下为相对首版的逐文件摘要，包含三个分项的合版结果。首版及 B04 实施文件的完整对照随 `.build/c02r-artifacts/delivery.json` 交付。各分项保留自己的源快照和构建证据。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/resources/styles/common.qss` | 05841B3856785B8A0EDED2953303938EEC3D48FF093044B5F5305255EA2ED470 | 995822CD68BF8E5B2DEDDF7E63201508D8F64D3019AC1B3E8503245C5113EE21 |
+| `apps/windows/motedeck-cpp/resources/styles/dark.qss` | D2153F4A701D0A4053AE6328DFE2633BF1837C1CFE16F4B2DCDCC058DA270088 | 60B2351EA0794118B499F8BD895DC5B60D8BF927F63D693EDAF963B505685BC9 |
+| `apps/windows/motedeck-cpp/resources/styles/light.qss` | 1AC93EDC27F33D6D725F38B16AA7C2A2C923A6C5A690FB59D0E29071DBE4B59B | 6CF6A61EAC29019EE534E0897793D28A9A37F4D8EBD2C825A334ACB68B4C225F |
+| `apps/windows/motedeck-cpp/src/CMakeLists.txt` | 588837B154A82842698C533E8806AEC4B910A2D977F06E3F39119BC98A47E833 | EB7F172A48F37E8204D7E0F03BAD0D496A50D18DC09B617A43DAAD8A68EB455E |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.cpp` | 新增 | 66992B0DCEC954C7CCB7E3F0A67B02F6543E7A1593C09679671B2296F2B88F99 |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.h` | 新增 | 1253970329E67B78D3372119D82867D5C455EC3F8BD2319C9E7D42468DD96C27 |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.cpp` | BC7B33D0D63338E06B7BD858106C04D89345078597268A8C8CDFB55DA656132F | A3E2736B88E261FFD8DD184050B6A7980DF0C5B322873AE819A24CB894A71CA1 |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.h` | BAFC29F604B758FDEBD49EAC7061B94290883AA291B914035E729BAA76CA0660 | FBF05FB354C4794AFEC5BA71C249E494A9B83C8CA2AC6AD4DC208DA6273EEFCB |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | FE77C07FF2113578E24763932452E8CFAC10D8B3DF92ADB6DA31A5F83E4E356A | 9616E9265031100E72A3DAF4012CDC16D1FA59BD08EA162F1182C58DCA97F429 |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 4115B1AED93BD2241E1FE12503358DC2823F80C259D2C36DB19E7A8FB9C7D6B4 | 556630819B64190F7B9C0E8DB0E300EEB87607D34E58CCD0B3B0D2E50E581117 |
+
+合版用 `.build/c02r-selfcheck.ps1 -Language zh` 及 `-Language en`，中英文 Debug、Release 分别运行全量构建、显式译文检查、CTest 发现和四分组及全量 CTest。各组通过 24/24 项，core、buttons、resources、ui 分别为 3、1、9、11 项。四次译文完整性核对均为 17 项，TS 文件摘要和时间与 B04 同版。正常构建使用既有 Qt 5.13.2、VS 2022 v143 x64 和固定 GoogleTest，工具、许可与运行时依赖沿用首版。生产样式的写入点仍为 ThemeController 的应用级 QSS，控件专用绘制仅用于准许的箭头及选项文字。四程序共 16 次 Windows 隔离启动退出 0，导入及 Release 文件记录见 `.build/c02r-artifacts/startup-dependents.tsv`。
+
+| 语言 | Widget Release | 相对 B04 | 相对首版 C02 | Service / Receiver / Watchdog | 外置 QM |
+| --- | ---: | ---: | ---: | --- | ---: |
+| zh_CN | 151,552 | +46,592 | +7,680 | 98,816 / 14,336 / 14,336 | 118,418 |
+| en | 141,824 | +46,080 | +6,656 | 90,624 / 14,336 / 14,336 | 0 |
+
+Widget 直接导入 Qt Core、Gui、Widgets，三个后台程序只直接导入 Qt Core。三份 QSS 源共 11,977 字节，两语言 Release 内嵌资源数据、名称和目录数组共 2,526 字节，外置文件清单见上表。首轮 Qt `qtmain.pdb` 的 LNK4099 属工具链符号警告。C03 与 C04 的独立结论仍待执行。
+
+### C03 分项与合版复审意见
+
+`code_review_008c` 对中间交审版本 `E3FB7AE97A88 / F04CBFBB5A75 / 56FB447DC9D7` 的 R1、R2、R3 及合版给出 `CHANGES_REQUIRED`。该版机器清单摘要前 12 位为 `DBA7F5B7E789`。本次复审意见和修正如下。
+
+| 项目 | 复审意见 | 本轮归属 |
+| --- | --- | --- |
+| R1 · AC-07 | 首次适配丢失根、列及标准高亮信号。仅保留 ItemIsEnabled 的不可选行可能被 Return 提交。 | C3.1.1、C3.1.2、C3.1.6 |
+| R2 · AC-07 | 同窗口较高的遮挡面板会被外环透出，显隐和层级改变未触发相应裁切。 | C3.2 |
+| R3 · AC-06、AC-07 | 独立列表文字、复选框文字和图形差分不足，各格外部点击取消未测试。 | V3.3 |
+
+### C02-R 换版实施清单
+
+`implement_008c` 在 `.build/work-008c` 依次验证下列三份增量，基准仍为 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498`。复审旧版及其三个分项的历史记录保留。每份实现清单从实际前一步叠加，方案及验收标准沿用已通过的 C01-R 版本。
+
+#### R1 换版增量
+
+保留原生选中模型及 Qt 自身的 highlighted 信号，切换 QListView 时恢复根节点和可见列。模型含树根、两列、不可选和禁用行，实际显示、鼠标和键盘浏览、模式切换、有效提交及模型重换均有回归。不可选行的鼠标浏览和点击无高亮或提交，方向键跳过；正在浏览的行失去可选标记后，Return 不产生激活或值变更。各配置单建 UI 目标后运行 `ctest -R "^ui.Theme.Combo"`，2/2。证据见 `.build/c02-{zh,en}/rr1-<配置>.log`。
+
+对应快照与摘要位于 `.build/c02r-versions/rr1/`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.cpp` | 66992B0DCEC954C7CCB7E3F0A67B02F6543E7A1593C09679671B2296F2B88F99 | D5B0E0B362D29D7F1F57B49D979ABECBD81246759425F9380B2C3899BE0BDC74 |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 556630819B64190F7B9C0E8DB0E300EEB87607D34E58CCD0B3B0D2E50E581117 | C7E02144CCF8ADBC217F8B60A6BF18CB43B8C49B5543C443EF9E4E07CF401CEB |
+
+#### R2 换版增量
+
+焦点框仍是顶层客户区内的透明 QFrame。窗口内较高分支按原堆叠覆盖，嵌套分支按几何和蒙版裁切。遮盖面板显示、隐藏、移动、缩放、降层和升层经过像素验证，同一按钮保持焦点。原先的普通零内距容器外扩、滚动视口裁切和跨窗口销毁回归继续通过。各配置单建 UI 目标后运行 `ctest -R "^ui.Theme.ButtonFocus"`，2/2。证据见 `.build/c02-{zh,en}/rr2-<配置>.log`。
+
+对应快照与摘要位于 `.build/c02r-versions/rr2/`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.cpp` | A3E2736B88E261FFD8DD184050B6A7980DF0C5B322873AE819A24CB894A71CA1 | 68CAC1692C951FB253008873CC8CD00FEB08534B99F331A48A1B8F9374162F56 |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | C7E02144CCF8ADBC217F8B60A6BF18CB43B8C49B5543C443EF9E4E07CF401CEB | 5BE5BC602A984279E71FA8A8C5C073F262D9C2F6F30E8675D2EFE6A248C53D17 |
+
+#### R3 换版增量
+
+在两用途四模式逐格记录独立列表正常、悬停、选中失焦、禁用的文字区域。用独立绘制的字形和主题墨色作参考，剔除焦点轮廓及纯背景。逐格取复选框六种文字样本，并保留未勾选到勾选、勾选到禁用的指示区像素差。展开浏览后，经实际弹层收到外部点击而取消，两种提交信号增量均为 0，重开保持已提交项。每种配置的合版 UI 分组和 `--gtest_filter=Theme.* --gtest_output=xml:<路径>` 形成 32 格证据，见 `.build/c02r-review2/render-matrix.tsv`。
+
+对应快照与摘要位于 `.build/c02r-versions/rr3/`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 5BE5BC602A984279E71FA8A8C5C073F262D9C2F6F30E8675D2EFE6A248C53D17 | 45B092651D60E49402538000E20F18A6F9E6514F6F3251345EE84A1D55FF7ADB |
+
+#### 换版合版与自查
+
+相对 C03 上一交审版修改 3 份实施文件。整项 C 相对 B04 的 20 份文件和全部分项摘要见 `.build/c02r-review2/delivery.json`。
+
+| 路径 | 上一步 SHA-256 | 本步 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.cpp` | 66992B0DCEC954C7CCB7E3F0A67B02F6543E7A1593C09679671B2296F2B88F99 | D5B0E0B362D29D7F1F57B49D979ABECBD81246759425F9380B2C3899BE0BDC74 |
+| `apps/windows/motedeck-cpp/src/ui/theme_controller.cpp` | A3E2736B88E261FFD8DD184050B6A7980DF0C5B322873AE819A24CB894A71CA1 | 68CAC1692C951FB253008873CC8CD00FEB08534B99F331A48A1B8F9374162F56 |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 556630819B64190F7B9C0E8DB0E300EEB87607D34E58CCD0B3B0D2E50E581117 | 45B092651D60E49402538000E20F18A6F9E6514F6F3251345EE84A1D55FF7ADB |
+
+合版在原隔离构建目录执行 `.build/c02rr-selfcheck.ps1 -Language zh` 及 `-Language en`。中英文 Debug、Release 四组分别完成全量构建、翻译完整性、CTest 发现、四分组及全量检查，各组 26/26。core、buttons、resources、ui 分别为 3、1、9、13。显式译文各核对 17 项，TS 摘要与修改时间和 B04 一致。日志与逐格 GTest XML 在 `.build/c02-{zh,en}/rr-*`。
+
+四程序 Windows 隔离启动共 16 次退出 0，最长 287 ms。Widget 导入 Qt Core、Gui、Widgets，三个后台程序仅直接导入 Qt Core。实测体积以同工具链为准，后台程序字节、外置 QM、PDB 和导入详情见 `.build/c02r-review2/startup-dependents.tsv`。三份 QSS 共 11,977 字节，Release 内嵌资源数据、名称和目录数组合计 2,526 字节。
+
+| 语言 | Widget Release 字节 | 相对 B04 | 相对上一 C03 交审版 | 外置 QM 字节 |
+| --- | ---: | ---: | ---: | ---: |
+| zh_CN | 153,600 | +48,640 | +2,048 | 118,418 |
+| en | 144,896 | +49,152 | +3,072 | 0 |
+
+本节为实施自查及交审版本记录。C03 分项与合版复审、C04 独立验证待执行。
+
+### C03 三审与 R1 收起选择修正
+
+`code_review_008c` 三审版本为 `E3FB7AE97A88 / F04CBFBB5A75 / 7B94D88DF292`，原机器清单摘要前 12 位为 `E01C4EB5C4CD`。R2、R3 结论为 `PASS`，R1 及合版为 `CHANGES_REQUIRED`。展开态可选性、模型根列和浏览信号已通过该轮检查。R1 的剩余问题是 Qt 5.13.2 在收起状态下仅凭 ItemIsEnabled 即可经方向键、Home、End、允许滚动时的滚轮和键入查找提交行。
+
+`implement_008c` 按 C3.1 在已启用共享主题的普通下拉中收紧用户输入的提交条件。方向、Home、End、PageUp、PageDown 和平台允许的滚轮按原方向跳过不可选或禁用行。键入前缀和输入法提交在模型根及可见列内查找可选项。没有候选时保留当前值，激活和值变更均为零。Qt 仍负责原生展开、Qt 视图浏览信号及配置更新产生的值变更信号。首次样式失败仍按 Qt 原生路径。R2 实施和 R3 矩阵断言以三审通过版作为基准。
+
+#### 本轮 R1 增量与合版
+
+相对三审输入仅更新以下 3 项。分项快照在 `.build/c02r-versions/rc1/`。整项 C 相对 B04 仍为 20 项，完整换版清单见 `.build/c02r-review3/delivery.json`。
+
+| 路径 | 三审输入 SHA-256 | 本轮实施 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.cpp` | D5B0E0B362D29D7F1F57B49D979ABECBD81246759425F9380B2C3899BE0BDC74 | A80DF5B655387DF8341D2E93FCF60BE3280364B59643323EC0F37709AC0FA243 |
+| `apps/windows/motedeck-cpp/src/ui/selection_combo_box.h` | 1253970329E67B78D3372119D82867D5C455EC3F8BD2319C9E7D42468DD96C27 | 9AFCFBE6B1CEC52170384C94AEE23E1952C24F023122AAFFCD031562ECD7A7AF |
+| `apps/windows/motedeck-cpp/tests/theme_tests.cpp` | 45B092651D60E49402538000E20F18A6F9E6514F6F3251345EE84A1D55FF7ADB | CB7AB7206C689F4845E55D9D2DA0C552B4C295273187E20798099D452AFDF94B |
+
+`ComboClosedSelection` 在中文 Debug 复现收起后 Down 误选中仅启用而不可选的行，原始结果见 `.build/c02r-review3/repro.log`。修正后检查正反向键、一页切换、两端、滚轮开关及方向、展开后的键入浏览、收起前缀匹配、输入法提交、无可选项和首次主题回退。有效提交恰有一次激活和值变更，负向路径无提交信号。保留 Qt 5 的激活索引和文本两种载荷。中英文 Debug、Release 的 `ctest -R '^ui.Theme.Combo'` 各通过 3/3。
+
+用 `.build/c02rc-selfcheck.ps1 -Language zh` 及 `-Language en` 完成四组构建、译文完整性、CTest 分组和全量测试，各组通过 27/27 项。core、buttons、resources、ui 分别为 3、1、9、14 项，四次显式检查均核对 17 条译文。TS 内容和修改时间沿用 B04。32 格渲染和操作证据见 `.build/c02r-review3/render-matrix.tsv`，原始日志和 XML 位于 `.build/c02-{zh,en}/rc-*`。
+
+四程序 Windows 隔离启动共 16 次退出 0，最长 425 ms。直接 Qt 导入、后台程序、外置 QM、PDB 及启动证据见 `.build/c02r-review3/startup-dependents.tsv`。以下体积以同工具链 B04 及三审输入为基准。
+
+| 语言 | Widget Release 字节 | 相对 B04 | 相对三审输入 | 外置 QM 字节 |
+| --- | ---: | ---: | ---: | ---: |
+| zh_CN | 153,600 | +48,640 | +0 | 118,418 |
+| en | 144,896 | +49,152 | +0 | 0 |
+
+本节为 R1 实施自查记录。R1 和合版 C03 换版复审及 C04 独立验证待执行。
+
+### C03 四审与 C04 独立验证
+
+2026-12-27，基准为 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498`。最终交审的 `spec.md`、`plan.md`、`tasks.md` SHA-256 前 12 位为 `E3FB7AE97A88 / F04CBFBB5A75 / 21C8F505F577`，机器交付清单 SHA-256 前 12 位为 `A7384978EBD5`。按 `code_review_008c` 四审交接，R2 与 R3 三审均为 `PASS`。四审核对 R1 的三份改动，确认收起态各导航路径及无有效候选时的保护，R1 与合版均为 `PASS`，可进入 C04。
+
+`verify_008c` 逐字节复核交付清单中的 B04 41 份实施输入、相对 B04 的 C 20 份增量及 `rr1 → rr2 → rr3 → rc1` 各步的变更归属和摘要。R1 用最终 `rc1` 快照，R2 用三审通过的 `rr2`，R3 用三审通过的 `rr3`，合版从四审通过的副本另取同摘要源码。每项使用自己的源副本及两棵全新构建树。最后另建 B04 的两个 Release 基准，供逐程序体积比对。四项独立验证均为 `PASS`。主仓集成回归另行验收。[交付机器清单](../../.build/c02r-review3/delivery.json) · [输入复核](../../.build/vc/preflight.txt) · [独立快照清单](../../.build/vc/snapshots.json)
+
+使用 CMake/CTest 3.24.2、VS 2022 x64 v143（MSVC 19.44.35214.0）、Windows SDK 10.0.26100.0、同一前缀的 Qt MSVC x64 和 moc、rcc、lupdate、lrelease 5.13.2，以及 SHA-256 匹配的 GoogleTest v1.14.0 本地归档。Windows 宿主为 11 中文版 Build 22631。每种组合运行 `cmake --build $build --config $mode --parallel 3 --verbose`、显式 `--target motedeck_check_translations --verbose`、`ctest --test-dir $build -C $mode -N`、四分组和全量 CTest，执行命令均用 `--output-on-failure --no-tests=error`。中文树用默认值，英文树显式指定 `en`。以下各数量为每语言、每配置单独执行结果，显式译文检查各通过 17 项，无跳过或超时。普通构建与校验、测试前后，受审 TS 的摘要和 UTC 修改时间一致。
+
+| 版本与范围 | CTest 专项筛选 | 中文 Debug / Release | 英文 Debug / Release |
+| --- | --- | --- | --- |
+| R1 · V3.1 | `^ui[.]Theme[.]Combo` | 专项 3/3，全量 27/27 | 专项 3/3，全量 27/27 |
+| R2 · V3.2 | `^ui[.]Theme[.](ButtonFocus\|InteractionAndDisabledVoice)` | 专项 3/3，全量 26/26 | 专项 3/3，全量 26/26 |
+| R3 · V3.3 | `^ui[.]Theme[.](SharedControls\|InteractionAndDisabledVoice)$` | 专项 2/2，全量 26/26 | 专项 2/2，全量 26/26 |
+| 合版 · V0、V1、V2、V3 | 分组 core / buttons / resources / ui | 分组 3 / 1 / 9 / 14，全量 27/27 | 分组 3 / 1 / 9 / 14，全量 27/27 |
+
+分项和合版的命令、构建图、配置日志、分组、全量 CTest XML 及渲染原始 XML 位于 `.build/vc/{r1,r2,r3,all}/{z,e}-logs/`。V1 另在两棵全新中文树分别单独构建 Widget、Service，两者均确认另一可执行程序尚未生成、共享 QM 单一生成规则及重复构建字节一致。中文 bin、tests 部署的两份 QM 与各自原件逐字节相同，英文运行目录无中文 QM。维护副本的显式更新保持原 17 项，合成头文件、C++ 和 UI 各独立提取一条，补译后 Debug、Release 均校验通过 20 项。V2/V2-R 在合版重跑资源会话、诊断、真实标准取消按钮、消歧词、长目录子进程测试，在进程区域模拟下均通过。[V1 单目标和维护证据](../../.build/vc/v1) · [合版中文日志](../../.build/vc/all/z-logs) · [合版英文日志](../../.build/vc/all/e-logs)
+
+| AC | C04 实际结果 |
+| --- | --- |
+| AC-06 | `SystemAndOverrides` 经实际 `paletteChanged` 信号接线验证阈值、缺省及非法输入、显式模式和恢复跟随。每个夹具在请求 0 下分别以白、黑活动色实际渲染，随后在请求 1、2 下输入相反活动色并渲染。切换保持同实例的输入、选择、焦点、下拉、列表、勾选、滚动和启用状态，既有及新建输入的提示色更新。 |
+| AC-07 | `ComboPopup`、`ComboModelAndHighlights`、`ComboClosedSelection` 检查开口箭头和实际行、正反向浏览、弹层定位、显式行数、滚动、根列、收起态输入和禁用/不可选项；浏览及取消零提交，确认各产生一次激活与值变更。通过 `ButtonFocus`、`ButtonFocusOcclusion` 核对字重、焦点外扩及空隙、按钮内部几何与边色、视口、遮挡和清理。R3 与合版均用 `Theme.*` 重跑，分别收集 32 格实际像素、采样区、文字图形、状态和计数。逐格比对原版 Tokens、按钮和下拉的样式依据，复核 100 逻辑 DPI、DPR 1、Segoe UI 字体及中文回退字形、主窗与独立弹窗、两向滚动条、下拉外点取消、禁用语音动作数 0。 |
+| AC-08 | `WidgetArguments` 子进程、`ResourcesLinked`、`KeepsCompleteStyleAndRetries` 验证参数保留/剔除、三资源别名、首次公共表缺失保留 Qt 默认、深色表损坏时保留完整浅色与字体、同一请求恢复。源树样式写入点为 `ThemeController` 的应用级 QSS，调色板写入仅限 QLineEdit 实例。独立树将 rcc 指定为同前缀 moc 时配置明确拒绝，退出 1。正常树的 AUTORCC 元数据指向同前缀 rcc。 |
+| AC-09 | `SystemAndOverrides`、`KeepsCompleteStyleAndRetries` 记录器在应用线程捕获三类样式的开始与单条终态。缺失、损坏、降级、恢复均可从资源和错误码识别，重复成功模式无新增通知。真实 Widget 无观察者的正常启动和清理通过。I01 验收接入 005 的实际日志及导出隐私。 |
+| AC-10 | 全部 16 组构建和 CTest 通过。各阶段四个程序在两语言双配置中于隔离目录隐藏启动并退出 0，共 64 次，最长 333 ms。Widget 实际加载 Windows QPA 插件，直接导入 Qt Core、Gui、Widgets；三后台程序仅直接导入 Qt Core。目标图和文件清单仅 Widget 链接 UI，Receiver、Watchdog 无资源接入，GoogleTest、开发工具、外置 QSS、Python、QML、语音库均不进入四程序。四个 Release 程序均生成 PDB。三份 QSS 源 11,977 字节，两语言 Release 的 rcc 资源数据、名称和目录数组各合计 2,526 字节。 |
+
+32 格证据各含两语言 × 双配置 × 两个独立窗口 × 跟随浅、跟随深、固定浅、固定深。记录取自本轮新树实际渲染，每格独立操作。按压、勾选、选中、取消、回到已提交值和滚动均有状态及像素证据，离屏夹具和隐藏启动分别留证。[R3 离屏矩阵](../../.build/vc/r3-render-matrix.tsv) · [合版离屏矩阵](../../.build/vc/all-render-matrix.tsv) · [rcc 误配拒绝](../../.build/vc/rcc-reject.log)
+
+| 语言 | Widget Release 字节 | 相对本轮 B04 增量 | Service / Receiver / Watchdog 字节 | 共享 QM 字节 |
+| --- | ---: | ---: | --- | ---: |
+| zh_CN | 153,600 | +48,640 | 98,816 / 14,336 / 14,336 | 118,418 |
+| en | 144,896 | +49,152 | 90,624 / 14,336 / 14,336 | 0 |
+
+三后台程序和共享 QM 相对 B04 无体积增量，PDB 与检查器不计入运行体积。Release 链接记录 B04 同样出现的 Qt `qtmain.pdb` LNK4099，UI 测试编译记录 MSVC 标准库迭代器 C4996。各构建均退出 0。[合版启动、依赖和字节](../../.build/vc/all-startup-dependents.tsv) · [R1 启动](../../.build/vc/r1-startup-dependents.tsv) · [R2 启动](../../.build/vc/r2-startup-dependents.tsv) · [R3 启动](../../.build/vc/r3-startup-dependents.tsv)
+
+V4 第二阶段集中故障和 Windows 真实主题切换、100%/125%/150% 多 DPI 桌面验证待 F03。用户桌面的原版同状态对照、托盘、真实页面和遥控器按键或断连为 I02 待实测。X/009 共用入口、I01 真实日志、I03 关闭测试与发布干净机由所属任务验收。C04 验证范围为阶段一离屏通用控件与真实 Windows 隐藏骨架入口。
