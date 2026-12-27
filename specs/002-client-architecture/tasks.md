@@ -26,7 +26,7 @@
 
 ### T05–T08 · 设备、接收与动作
 
-- [ ] T05a · AC-06、AC-21 · 依赖 T03a。设备模块和 Windows 枚举适配按容器关联两种候选名，对照[选择用例](../../apps/windows/motedeck/tests/test_remote_selection.py)。模拟去重及同名分离，实机重查选定实体的配对和接口，分别记录修订。
+- [ ] T05a · AC-06、AC-21 · 依赖 T03a。设备模块和 Windows 枚举适配按容器关联两种候选名，对照[选择用例](../../apps/windows/motedeck/tests/test_remote_selection.py)。模拟去重及同名分离，实机重查选定实体的配对和接口，分别记录修订。[012 A 的 T05](../012-device-discovery/tasks.md#a--t05-独立验收) 已通过合成候选、当前轮次、已选复核与清理验证。Windows 配对源、HID 归属和首台实机待验收。
 - [ ] T05b · AC-06、AC-13、AC-21 · 依赖 T02c、T05a。Receiver 分别细化共享只读、Raw Input 备用与描述解码。模拟合法完整快照，普通权限实机检查确认键按下、松开各一次，无重复投递。
 - [ ] T05c · AC-05、AC-06、AC-11、AC-13 · 依赖 T04f、T05b。Service 接入选定实体、清理、切换、重连和电量。正常切换验证原会话先停、保存后回读、停收状态不自启，实机与模拟分录。
 - [ ] T06 · AC-06、AC-17、AC-21、AC-22 · 依赖 T02b、T05b 的快照契约。按键解析库完成集合差分、取消、时效和基线。用解码替身顺序回放[三轮报告](motedeck-remote-replay.json)，逐帧核对 63 帧、64 次变化及末帧清空。切分试验留 T15。
@@ -54,6 +54,7 @@
 | [T02c / 009 A](../009-process-integration/tasks.md#t05-a-独立验收) · `3329a94` 及 27 项实施文件，清单 SHA-256 前 12 位 `9F5F403CD037` | `review_009` 对 A 的 T02R `PASS` | `code_review_009a` T04 三审 `PASS`，A-R1 至 A-R5 均关闭 | `verify_009a` T05 `PASS`。Debug、Release 各通过入口 8/8、全量 103/103、同版 005 B3 5/5。四角色使用与正式目标共用入口对象的隔离映像，验证保护、日志脱敏及异步退出。 | 009 B、C 验收进程间查询、关联和接收停收。X 验收共用资源入口。第二阶段、生产启动器、实际桌面、包体和实机另验。 |
 | [T03a / 007](../007-config-compatibility/tasks.md#t08--主工作区正式验收) · `d3df302`，交审 `tasks.md 9AF7E936ED54` 与 33 项文件摘要 | `review_007` 第四轮 `PASS` | `code_review_007` 四审及主工作区同步后独立复核 `PASS` | `verify_007` 主工作区 `PASS`，007 AC-01 至 AC-09 通过。两配置各通过配置 46/46 和全量 93/93，旧版对照 178/178。四个 Release 入口的文件名、大小和 DLL 导入列表一致。 | T03b 事务接入、界面和设备接线、第二阶段故障注入及第三阶段语音分别验收。 |
 | [T04a / 008 A](../008-ui-resources/tasks.md#a04--主工作区正式集成回归) · `710c92a`，交审 `tasks.md BF938B965742` 和 15 项实施文件 | `review_008` 复审 `PASS` | `code_review_008a` A02-R 和主工作区同步版 `PASS` | `verify_008a` A04 `PASS`。008 AC-01、AC-02、AC-03 及 A 的 AC-10 通过，中英文 Debug、Release 各 95/95。 | B04、C04 仍待验证。真实加载、托盘、主题、第二阶段集中异常及发布验收随各自任务执行。 |
+| [T05a / 012 A](../012-device-discovery/tasks.md#a--t05-独立验收) · `6922fe4`，受审 `tasks.md CB0D6C9F73AB` 和 22 项实施文件摘要前 12 位 `CDF0B3E2C3EC` | `review_012` 对 A 的第 2 版 `PASS` | `code_review_012a` T04 二审 `PASS`，首审四项关闭 | `verify_012a` T05 `PASS`。Debug、Release 各通过发现 10/10、配置 50/50 和全量 117/117。两配置均通过 007 的 A7 交接复跑，发布文件及 DLL 导入一致。 | B 的 Windows 配对源、C 的 HID 归属和实机检查继续待验收。 |
 
 ## 第二阶段 · 边界测试、修复与回归
 
