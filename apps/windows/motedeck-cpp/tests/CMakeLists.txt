@@ -179,3 +179,17 @@ motedeck_add_process_images(watchdog MoteDeckWatchdog)
 
 motedeck_add_test(motedeck_config_entity_allocation_tests config/entity_key_allocation_tests.cpp config.)
 target_link_libraries(motedeck_config_entity_allocation_tests PRIVATE GTest::gtest_main motedeck_config Qt5::Core)
+
+motedeck_add_test(motedeck_device_discovery_tests device/discovery/catalog_tests.cpp discovery.)
+target_sources(motedeck_device_discovery_tests PRIVATE
+    device/discovery/allocation.cpp
+    device/discovery/allocation.h
+    device/discovery/fixtures.h
+    device/discovery/privacy_process.cpp
+    device/discovery/privacy_process.h
+    device/discovery/privacy_tests.cpp
+    device/discovery/query_tests.cpp
+)
+target_link_libraries(motedeck_device_discovery_tests PRIVATE
+    GTest::gtest_main motedeck_device_discovery Qt5::Core
+)

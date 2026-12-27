@@ -66,6 +66,23 @@ add_library(motedeck_config STATIC
 motedeck_configure_library(motedeck_config)
 target_link_libraries(motedeck_config PRIVATE motedeck_core motedeck_buttons Qt5::Core)
 
+add_library(motedeck_device_discovery STATIC
+    device/discovery/catalog.cpp
+    device/discovery/catalog.h
+    device/discovery/failure.h
+    device/discovery/identity.cpp
+    device/discovery/identity.h
+    device/discovery/paired.cpp
+    device/discovery/paired.h
+    device/discovery/query_control.cpp
+    device/discovery/query_control.h
+    device/discovery/query_slot.h
+    device/discovery/worker.cpp
+    device/discovery/worker.h
+)
+motedeck_configure_library(motedeck_device_discovery)
+target_link_libraries(motedeck_device_discovery PUBLIC motedeck_config PRIVATE motedeck_core)
+
 add_library(motedeck_services STATIC
     services/profile_support.cpp
     services/profile_support.h
