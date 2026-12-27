@@ -1,0 +1,179 @@
+# 012 · 设备发现实施方案
+
+对应[需求](spec.md)和[任务及验收记录](tasks.md)。下文接口为拟交付的 C++17 进程内契约，代码路径相对 `apps/windows/motedeck-cpp/`。A、B、C 的独立交付边界见第 7 节。任何一项均不接入程序入口。
+
+## 1. 调用方和数据边界
+
+| 调用目的 | 本次交付 | 调用方仍需核对 |
+| --- | --- | --- |
+| Service 刷新配对表 | A 的 `device::Catalog` 使用 B 的 `PairedSource`。成功返回只读 `CatalogView`。失败时返回状态和最后一次成功的展示副本。 | T04d 承接原对话框和标签。T05c 仅在当前 Service 的请求、连接、配置及编辑归属仍匹配时使用该轮。 |
+| Service 核对候选 | `Catalog::checkChoice(round, profileId, key)` 证明该行仍在当前成功表中。只在进程内即时使用。 | T05c 对 Select 先核对本轮目标，再沿用 007 的登记归属检查和 T03b 的事务步骤。授权前再次核对同一轮和目标。Remove 不要求在线。 |
+| Receiver 准备核对已选实体 | C 的 `inspectSelected` 在本进程内用 B 重取配对表，按 A 的已选规则复核后再枚举 HID。返回具有明确归属的一组本地接口。 | T05b 必须持有当前有效绑定，在打开、重开或换源前重查并复核实际源、描述和唯一集合。未确认时暂停。T05c 单独管理连接及重试。 |
+
+按 [002 的进程职责](../002-client-architecture/plan.md)和 [006 的绑定约定](../006-local-ipc/plan.md)，只由调用方从合法上下文取得目标。不能把扫描代次当成配置版本、接收会话、认证凭据或通道序号。不能把扫描结果当作 `Bound`、清理确认、保存确认或启动命令。没有新增线上数据类型。服务端看到的 `EntityKey` 及内部轮次不直接充当 Settings 消息，接口路径只在 Receiver 本地的 Windows 适配内使用。独立实机检查程序充当本地只读调用者。
+
+本步不链接配置事务。对接[事务的选择裁决](../010-config-transactions/plan.md)时，在进入受限的授权等待前就完成用户刷新和候选查询，裁决中仅复核现有轮次。T05c 把轮次、目标和请求一一绑定，发布前失效须撤回未生效许可。检查成功后仍可能出现异步硬件变化，只在下次重新枚举时确认。配置拒绝、清理失败、停收状态均不能由本层覆盖。
+
+## 2. A · 配对表和已选实体的两种判断
+
+### 值类型和输入
+
+`src/device/discovery/` 使用 `motedeck::device`。公开头使用标准库与 [007](../007-config-compatibility/plan.md) 的 `config/entity_key.h`。不引入 WinRT、Qt GUI、IPC 或诊断实现。所有异步结果拥有数据，不借用调用者的视图。工厂不接受路径、蓝牙地址或待探测的任意名称。
+
+| 类型或接口 | 具体契约 |
+| --- | --- |
+| `PairedSource::read(control)` | 工作线程同步接口。一次返回完整的 `PairedBatch` 或 `Failure`，不向调用方逐行发布。A 使用替身，B 实现实际适配。 |
+| `PairedRecord` | 仅限工作线程。含配对布尔、可缺的容器 UUID 文本、两个 `NameClass` 值（candidate、selected，取值均为 Chromecast、GoogleTV、Blank、Other）、`Link`（Connected、Disconnected、Unknown）和当轮端点分组号及 BLE 标志。分组号只在本批内按端点 ID 精确相等分配，0 表示缺 ID。无地址、端点 ID 原文、HID 路径或原始名称。 |
+| `classifyName(u16string_view)` | B 将带长度的 Windows 名称交给 A 的纯函数。按下述两种旧版规则分别返回分类。缺名等同空串。 |
+| `CatalogView` | 阶段 `Never / Refreshing / Ready / Failed / Cancelled / Closed`、可空的 `Failure`、只读有序候选和仅 Ready 持有的 `Round`。每行仅含 `EntityKey`、固定档案、两种名称的出现位和连接观察值。不可外部构造有效 Round。 |
+| `checkChoice` | 成功只返回 `Eligible`，失败返回原因。每次复核调用者传入的完整键、档案和轮次，不能依据可修改行、下标或短标签。 |
+| `matchSelected(batch, profileId, key)` | 在已明确选定目标的前提下，给 B 的实机复核和 C 的接口核对返回 `SelectedObservation{key, nameMask, link, endpointCount}` 或 `Failure`。没有反向生成候选或可复用授权的接口。 |
+
+**名称。** 沿用 [identity.normalize_name](../../apps/windows/motedeck/src/motedeck/identity.py) 和 [007 的字符约定](../007-config-compatibility/plan.md)。两端空白为 U+0009–000D、001C–0020、0085、00A0、1680、2000–200A、2028、2029、202F、205F、3000。先去两端空白，空串记 Blank。沿用 007 对照的 UCD 15.0.0。候选按 `strip().lower()`，只需将 A–Z 转小写，两名称均无字母 k。已选复核按 [旧版 _candidate_records](../../apps/windows/motedeck/src/motedeck/chromecast_device_windows.py) 的 `strip().casefold()`。除 A–Z 外，为命中这两个固定词，另将 U+017F 转为 s、U+FB05 和 U+FB06 均展开为 st。其他非 ASCII 映射无法组成这两个完整名称。逐码元与两个常量比较，折叠后必须完整相等，不需要引入新的字符表或引用 007 私有实现。两条路径对内嵌零、孤立代理项、全宽字符、内部多余空白均判 Other，不按零截断，不做规范化。以 `Chromecaſt Remote` 为例，候选为 Other，已选为 Chromecast。原名称不外传。
+
+**身份。** 档案先精确比较 `motedeck::kRemoteProfileId`。外部目标即使包在可公开构造的 `config::EntityKey` 中，也用 `parseEntityKey(key.text)` 验证，拒绝旧模拟键（[007 B2](../007-config-compatibility/tasks.md) 的固定值）。从 Windows 来的两类容器都转为分组 UUID 文本，再调用 `entityKeyFromContainer`。不得自行重算摘要、改用 GUID 的内存字节或把接口字符串当容器。以规范化的 16 字节 UUID 值核实容器相等，跨源还须核对完整实体键。若同一键在本轮对应不同容器，按身份冲突处理。仅在当前工作内保留 UUID，完成前释放。007 返回 `Capacity` 整轮失败。非法键和档案在查询前拒绝。
+
+### 配对候选
+
+1. 仅处理已配对记录。容器属性缺失、错型或 007 判定非法（含整数 0、1）跳过该行。配对查询失败与成功返回缺少容器属性分别处理。与旧版一致，列表不要求端点 ID、在线、单蓝牙适配器、HID 或已知修订。单条支持记录不自动选择。
+2. 以下检查只看已配对且有有效容器的行。先核对总量，再核对端点与容器，最后判断档案。相同非零端点号不得指向不同容器，即使一行名称不支持也返回 `Match/IdentityConflict`。号为 0 不参与端点判重和矛盾检查。相同非零端点号、同一容器下，BLE 标志不一致或**按本路径**的名称大类（支持、Blank、Other 三类）不一致也属 IdentityConflict。两个支持名算同类，合并两位名称、连接状态，只计一个端点。所有冲突均拒绝整批，撤销旧资格，不能保留先到的行。
+3. 对每个有效容器用 candidate 分类。两个候选名均为同一目标档案，合并名称位。Blank 和 Other 同属无档案。两类同时落在一个容器，整轮 `ProfileConflict`，不依顺序选胜者。其他名称不分类为旧机型，无须移植它们之间的冲突判定。不支持项只参与去重、冲突与容量检查。
+4. 全部不同有效容器超过 128 个为 `Capacity`，重复记录不另占名额。先检查总量，再检查归类冲突。成功表只发布目标档案行，按完整小写实体键字典升序。各行仅在所合并记录全为真或全为假时给出相应连接状态，其余为 Unknown。
+5. `checkChoice` 依次检查档案、目标键、当前阶段及轮次对象、完整键在表中的存在性，错误依次为 `InvalidProfile / InvalidKey / Stale / NotFound`。同一表允许核对多个不同目标，不签发可跨刷新复用的许可。已登记列表不能补足本次缺失。成功候选也可能与旧档案冲突。007 的 `SnapshotView.available` 只含可用登记，不能推断某个缺失项从未登记。T04d、T05c 在给出 `canUse` 前必须从 Service 取得当前轮次、当前基准的明确无冲突事实。由 Service 依据 007 当前快照对目标作只读 `prepare`（匹配 `expectedActive` 的单独 Select 批次），只在 Prepared 或 NoChange 时确认该条件，舍弃预检候选，不建事务。同键异档案为 `Settings/Merge/ProfileMismatch`。其他错误或未取得事实保持不可用，不显示为已证实冲突。保存仍由 T03b 独立核查，012 不实现界面或配置预检。
+
+按[旧版控制器](../../apps/windows/motedeck/src/motedeck/qt_settings_controller.py)，调用方保留已存当前项、有效标记和独立待选键。缺失项只显示，刷新未完成或失败时全表不可确认。候选短标签使用当前可见和已存的键作比较，从前 6 位开始冲突时每次加 2 位至 64 位，标签只在原界面展示。该交互及“设备信息不一致”等翻译由 T04d 和接线项验收。
+
+### 已选实体
+
+沿用[旧版已选记录的过滤次序](../../apps/windows/motedeck/src/motedeck/chromecast_device_windows.py)。首次选择、切换目标仍须经过上面的配对候选检查。以下判断仅限已经明确选定且来源经调用方核准的完整键，不向弹窗提供行。
+
+1. 在**新取**的批次中，跳过未配对和不可辨认行。保留指定容器内有端点 ID 的记录。无该容器为 `NotFound`，有该容器但均无 ID 为 `Unconfirmed`。不套用候选列表的展示容量或其他容器的名称冲突。
+2. 只对出现在目标容器内的非零端点号执行上文第 2 条的一致性检查。核对其跨容器归属时必须看整批有效行。名称按 selected 的大类和出现位判断。合法双别名合并，与另一条路径一样不将它们判为矛盾。先检查冲突，再按端点合并连接观察。同一容器有多个 ID 不构成多台。
+3. 若有 BLE 标志，只取带此标志的记录，否则沿用该容器全部有效记录。再排除 Other，剩余两种合法名及 Blank 均可使用。其他派生名不能掩盖同一容器中的无名记录。若全部被排除为 `Unconfirmed`。不因 BLE 记录名称有误改用已被排除的经典蓝牙记录。汇总剩余记录的数量、名称位和三态连接值。仅 Blank 不能被实机验收记成特定别名。
+4. 此结果只证明配对记录归属。离线或连接未知不凭此断定 HID 能否工作。C 可以继续只读核对系统节点。业务是否在线由 T05c 核对，能否接收由 T05b 判断。
+
+## 3. A · 请求、取消、超时和释放
+
+采用一个所有者一个在途槽的 `QuerySlot<Result>`。A 的 Catalog 使用候选结果，B 的单次已选复核和 C 的接口检查复用相同机制。注入单调 `Clock` 和 `Worker`。默认使用 `steady_clock`、单个可回收的 C++ 工作线程、条件变量和具名任务函数。角色所有者串行调用非等待接口，工作线程不引用窗口、不回调所有者。测试替身可手工推进时钟、启动、阻塞和完成任务。
+
+**所有权。** 每个槽只允许一名控制者串行调用 start、poll、cancel、close，另一个清理线程只能在收到 close 已执行的信号后调用 waitClosed。任务按值持有源、控制状态和只读请求。控制块、完成槽、展示指针、失败值、清理位从构造起即有固定存储。接受刷新先撤销 Round，保留上次成功行作为展示副本，阶段为 Refreshing。每轮先分配其私有 Round 和工作材料。结果及所有变长结构在工作线程先完整构造。锁内仅交换预置的智能指针、移动不可抛出的句柄或写固定值，使用 `noexcept` 和静态断言核对。分配失败按第 6 节返回 Capacity，无部分行。最后一次释放和可能阻塞的析构放在锁外。只有本轮 poll 消费成功时才同时发布行、Round 及 Ready。Round 比较所属实例和私有对象身份，旧对象仍被持有时不得复用。
+
+**时间。** 从受理时按[旧扫描上限](../../apps/windows/motedeck/src/motedeck/windows_diagnostics.py)加 10 秒，取与可选调用方绝对期限的较早值。C 的 BLE 和 HID 共享一个期限。工作线程、poll、cancel、close 在同一短锁内采样单调钟，仅在尚无终态时决定。优先级依次为到期（含等号）→ 撤销 → 工作结果。到期为 `Request/Timeout`，撤销为 `Request/Cancelled`。不回写已结算状态。工作线程正常先释放全部系统对象再结算。到期或撤销可先结算。工作线程检测到到期须主动结算再开始取消系统操作。工作线程的迟到负载一律丢弃，但必须交代清理结果。
+
+**状态与返回。** start 包含 `startRefresh` 和 `startSelected`。所有操作一并返回当前清理快照。失败终态含固定 step、reason 及可选系统码。start 失败报告本次错误，保留上次工作清理快照。下表的 Done 表示尚未消费的一份终态，含 Success 或 Failure。Consumed 表示终态已交付或作废但工作尚未收尾。即便工作已经收尾，Done 也要等控制者消费。先检查关闭，再判断已生效的清理封锁，再检查忙态。控制者取完结果后如已收尾且清理无误，直接回 Idle。
+
+| 槽状态 | start | poll | cancel | close |
+| --- | --- | --- | --- | --- |
+| Idle | 校验并尝试启动 | Idle | NoRequest | Closing(NoRequest) |
+| Pending | Busy | 未到期 Pending。到期结算并交付一次 Failure | 到期则 Retired(Timeout)，否则 Retired(Cancelled) | Closing 包含同一撤回结果 |
+| Done | Busy | 交付一次 Success 和负载或 Failure 和首错 | 成功为 Retired(Success)，失败为 Retired(原 Failure)，均无成功负载 | Closing 包含同一撤回结果 |
+| Consumed | Busy | Draining | AlreadyConsumed | Closing(AlreadyConsumed) |
+| Sealed · 清理失败且无未消费终态 | CleanupFailed | Sealed | NoRequest | Closing(NoRequest) |
+| Closing 或 Closed | Closed | Closed | Closed | AlreadyClosing 或 AlreadyClosed |
+
+- Idle 先检查档案和目标键，非法则返回 InvalidProfile、InvalidKey，保留当前视图。可受理时先撤销刷新资格，依次核对期限计算、分配和启动。溢出或分配失败、已到期或创建工作线程失败，直接返回 Capacity、Timeout 或 StartFailed，视图为 Failed，无 poll 结果，槽为 Idle。成功交接返回 Started。Busy 和 Closed 均不改当前任务。
+- poll 交付失败刷新时，展示副本仍在，视图为 Failed。成功空表清除展示行。已选查询不进入 Catalog。cancel 总是撤销已发布的 Ready 资格。撤回成功或首次主动取消时保留展示副本，视图改 Cancelled。撤回已失败的请求时保留其首错与 Failed，包含 Timeout。NoRequest 只将 Ready 改为 Cancelled，其他阶段和重复调用不变。AlreadyConsumed 无重复结果。Retired 只返回固定大小的原结算摘要，标记已消费，之后不能 poll 出负载。close 使视图 Closed，清空副本，停止受理，通知工作线程收尾并结束。它不等待。
+- 清理快照为 None、Pending、Confirmed 或 Unconfirmed，另有固定 `cleanupFailed` 位和可选的首个清理错误。工作线程最后在同一锁登记清理结果并标记本地工作结束。Pending 清理中不能复用。发生 Cancel 异常但仍在等待系统终态时，只锁存清理错误，工作线程完成本地收尾后才将 Unconfirmed 和封锁状态一起发布。若系统终态或释放未确认，清理为 Unconfirmed，实例永久封锁。Done 尚待消费时仍须允许一次 poll 或撤回，附清理错误，start 从发现清理失败起即返回 CleanupFailed。消费后转 Sealed。若清理错误迟于消费，原首错和已交付值不改，后续 poll 返回 Sealed 和清理快照，close 与 waitClosed 也可见，不生成第二次失败。清理成功则消耗完毕后可复用。空闲时保留最近快照至下次受理。
+- `waitClosed` 在 close 前返回 NotClosing，不等待。close 后由清理线程等待本地工作结束、执行一次 join，返回 ClosedConfirmed 或 ClosedUnconfirmed 和清理快照。重复等待直接返回相同结果。ClosedUnconfirmed 只证明本地线程已结束，系统工作或资源未证实排空。同步调用仍未返回时不能谎报任一关闭终态。所有权转移至清理线程，析构兜底走相同流程。不得在 GUI、角色调度、输入回调或工作线程析构可能等待的对象。
+
+Worker 首次需要时启动，空闲在条件变量上等待，最多一项工作，不排队，不分离、不强制终止。消费者按不超过 50 ms 的计划间隔 poll，系统调用前后、逐行和发布前检查期限和撤销。10 秒限制接纳结果，不保证 Windows 同步调用已返回。角色级故障判定留 T10。
+
+## 4. B · Windows 配对表
+
+`src/platform/windows/device/paired/` 中的 `makeWindowsPairedSource` 只创建 B 的生产适配。内部 `BleApi` 隔开 SDK 调用与检查逻辑。替身能观察请求的选择器参数、属性、异步状态、取消次数和对象释放，能返回类型化属性、HRESULT 及带长度的合成文本。真实工厂不从配置、环境变量或输入参数加载替身。不开窗口、设备、无线电 watcher 或 GATT。
+
+1. 仅于工作线程用 [C++/WinRT](https://learn.microsoft.com/en-us/windows/apps/develop/cpp-winrt/get-started) 建立 MTA。成功初始化后用作用域对象配对反初始化，准备失败不调用反初始化。按调用逆序在同一线程释放端点及属性、集合、操作对象，最后退出 MTA。用具名函数处理错误与清理。无静态 WinRT 对象或跨线程裸接口。
+2. 调用 [BluetoothLEDevice.GetDeviceSelectorFromPairingState(true)](https://learn.microsoft.com/en-us/uwp/api/windows.devices.bluetooth.bluetoothledevice.getdeviceselectorfrompairingstate)，原样交给 [DeviceInformation.FindAllAsync](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformation.findallasync) 的选择器和附加属性双参数重载，对齐旧查询。请求 [System.Devices.Aep.ContainerId](https://learn.microsoft.com/en-us/windows/win32/properties/props-system-devices-aep-containerid) 和 [System.Devices.Aep.IsConnected](https://learn.microsoft.com/en-us/windows/win32/properties/props-system-devices-aep-isconnected)。限定已配对快照。Windows 的[异步枚举](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/enumerate-devices)可能超过本轮期限，超时拒绝半表。不主动发现未配对设备。
+3. 工作线程在创建操作后查询 `Status`。Started 时在可唤醒条件变量上等 25 ms 或剩余时间中的较小值，到期或取消立即转清理。仅 Completed 且仍有效时调用一次 `GetResults`，Error 只取一次 ErrorCode，自行 Canceled 为 Interrupted。调用异常按第 6 节记录。结果过期或撤销后只等终态，不再调用 GetResults 或读取错误正文。没有完成委托或跨线程等待对象。
+4. [IAsyncInfo::Cancel](https://learn.microsoft.com/en-us/windows/win32/api/asyncinfo/nf-asyncinfo-iasyncinfo-cancel) 只发请求。操作存在且尚未确认终态时一旦需要撤销，在调用前置已尝试标志，最多调用一次。取消后每轮等满 25 ms 再查状态，使用与已过期期限及撤销标志无关的独立等待，避免空转。即使 Cancel 抛错，也记录首次清理错误，继续等真实终态，实例最终封锁。若持续 Started，保持清理 Pending 和槽不可复用，不能完成 waitClosed。若任一次 Status 本身抛错或给出未知枚举，无法证明终态，记录主错（先前已结算则不覆盖）及清理未确认，若尚未尝试则尽力取消一次。此时不再取结果、不调用 Close，释放本地投影引用并退出 MTA，按 ClosedUnconfirmed 处理，不能复用或假定系统工作已停止。
+5. 已知终态时，无论成功、错误、取消或取结果抛错，依次释放属性、端点与集合，再调用一次 [IAsyncInfo::Close](https://learn.microsoft.com/en-us/windows/win32/api/asyncinfo/nf-asyncinfo-iasyncinfo-close)，释放操作投影，最后退出 MTA。Close 失败不重试，记录清理错误并封锁。未取得操作对象不得 Cancel 或 Close，Started 时绝不 Close。ErrorCode 或 GetResults 失败但终态已知且上述清理成功，实例可复用。所有权由具名作用域对象兜底，未初始化成功不反初始化。
+6. 逐项核查 [Pairing.IsPaired](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformationpairing.ispaired)，明确为假跳过。容器要求可拆箱 GUID，或旧层兼容的严格 UUID 字符串。GUID 的 Data1、Data2、Data3 按字段数值转 8、4、4 位十六进制，Data4 原顺序分 2 和 6 字节，不做指针重解释。字符串形态先在 SDK 返回的带长度视图上检查码元数。只允许 32、34、36、38，再用至多 38 字节的固定缓冲核对 ASCII、成对花括号及 007 的 UUID 语法。超长、嵌零、非 ASCII 或不合语法就跳过该行，不按返回长度复制，不构造无界字符串。A 私有层将两类有效值还原为规范 UUID 作同轮一致性检查，最终键只取自 007。连接属性仅布尔可用，缺项、空或错型为 Unknown。属性缺失用存在性检查区分，访问失败、配对取值异常或对象失效均为整轮错误。
+7. 名称按显式长度调用 A，保留 candidate 和 selected 两项分类。端点 ID 作为不透明值，只在工作线程内按旧规则检查不区分 ASCII 大小写的 `BluetoothLE#` 前缀并按原码元精确判重。不同 ID 分配从 1 开始的本批编号，空 ID 或内有零字符视为缺 ID。B 不把 ID 或原名传给 A，不拼接设备地址。完成批次即释放临时索引。
+8. 合成源与真实源遵守同一内存上限。配对原始行最多 4096，单个 ID 或名称最多 32768 个 UTF-16 码元，索引内持有的不同 ID 合计至多 4 Mi 个码元。分配前检查数量、累加与字节乘法。超限或分配失败为 Capacity。此为新增异常输入保护，正常候选容量仍按去重后 128 个容器判断，不按原始行截断。
+
+B 加入 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。C 复用同一工作线程内的 `read` 与 `matchSelected`，无需在已有槽内再启动槽。匹配成功的内部值额外持有规范容器供同一工作内比较，B 对外结果仅含第 2 节的观察值。任何外部输入不得直接构造“已匹配”的容器证据交给 C。
+
+## 5. C · 已选容器和 HID 节点
+
+`src/platform/windows/device/hid/` 的 `SelectedInterfaces` 复用请求槽，每轮只接收明确档案和完整目标键。内部 `inspectSelected` 先调用 B 取得新批次，使用 A 在工作线程生成本轮容器证据。失败立即停止，HID 枚举次数为零。成功才通过可注入的 `HidInventoryApi` 枚举当前本机接口。由 `associateInterfaces` 执行下面的去重、比对和拒绝逻辑，输入为归一化记录，不依赖系统窗口、按键报告或配置文件。
+
+### 只查元数据
+
+1. 依照 [Windows 查找 HID 集合](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/finding-and-opening-a-hid-collection)，用 `HidD_GetHidGuid` 获得 HID 类标识，`SetupDiGetClassDevsW` 指定 `DIGCF_PRESENT | DIGCF_DEVICEINTERFACE`。本轮独占设备信息集，退出所有路径以 RAII 执行一次 [SetupDiDestroyDeviceInfoList](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdidestroydeviceinfolist)。创建失败不销毁无效句柄。成功结果交付前显式核对销毁结果，失败按 Cleanup 报错。
+2. 逐项 [SetupDiEnumDeviceInterfaces](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdienumdeviceinterfaces)，只有 `ERROR_NO_MORE_ITEMS` 为正常结束。仅考虑置 `SPINT_ACTIVE` 且无 `SPINT_REMOVED` 的项。用 [SetupDiGetDeviceInterfaceDetailW](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetdeviceinterfacedetailw) 在同一次成功调用取接口路径和 `SP_DEVINFO_DATA`。各结构按 SDK 的 `sizeof` 设置 cbSize，缓冲对齐。只把路径当不透明定位符，不从符号链接截取 VID、PID、修订或地址。
+3. 通过同一信息集、同一个节点及 [SetupDiGetDevicePropertyW](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdigetdevicepropertyw) 查 [DEVPKEY_Device_ContainerId](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-containerid)，仅接受 `DEVPROP_TYPE_GUID` 和 16 字节。与 BLE 使用同一转换及 007 算法。独立有效的其他容器排除，不读取它的硬件 ID 或状态。UUID 整数 0（NULL）等同归属未知，按 Container/Unconfirmed 拒绝整轮。整数 1 为已辨认的系统根，保留为独立的 Root 归属，只参与一致性检查，不进入候选。两个保留值均不可产生实体键。
+4. 对同容器节点查 [DEVPKEY_Device_HardwareIds](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-hardwareids)，只接受 `DEVPROP_TYPE_STRING_LIST`。对属于目标系列的节点调用 [CM_Get_DevNode_Status](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_get_devnode_status)。返回 `CR_SUCCESS`、有 `DN_STARTED`、无 `DN_HAS_PROBLEM` 才记录正常，不以没有错误提示推断设备正常。配置管理器失败保留 CONFIGRET，其他系统调用失败立即保存 Win32 错误，分域报告。
+5. 变长属性和路径先探长度。仅 `ERROR_INSUFFICIENT_BUFFER` 且需要正长度时分配。长度变化最多再完整探取一次，仍不稳定拒绝。按**字节**检查固定头偏移、返回长度、分配长度、UTF-16 对齐及边界内终止，路径须非空且无内嵌零，字符串列表必须完整双零结尾且中间无空项。允许的尾部仅为零填充。不得先调用无界字符串函数。枚举计数包括非活动项，最多成功枚举 4096 项。索引 4096 仍需再查一次，正常结束才符合上限，成功读出第 4097 项立即 Capacity，其他错误仍按系统失败处理。每次探取或实取需要的缓冲最多 1,048,576 字节，含固定头和终止符。对每次活动项的完整路径长度（不含终止符）累加，含重复项与其他容器，最多 4,194,304 个 UTF-16 码元。长度比较先于复制和累加，字节上限加一即使同时对齐错误也优先 Capacity。
+
+### 型号、重复和不确定性
+
+**路径与节点先核对。** 在同一设备信息集内以 `SP_DEVINFO_DATA.DevInst` 为节点键。先登记每个有效活动项的路径、节点键及规范容器（含 Root 和全部非目标容器）。只有归属核对全部通过，再处理目标节点的型号和状态。枚举过程的 NULL 或读取失败立即终止。任何路径只能指向一个节点，同一节点只能对应一个容器。逐项先比较路径，再检查节点，路径复用而节点变化为 Interface/IdentityConflict，同一节点在同路径或不同路径上指向不同容器为 Container/IdentityConflict。即使两条都不属于目标也检查。Root 以外各独立容器须核对 007 键，若同键不同 UUID 也按 Container/IdentityConflict 处理。
+
+路径用带显式码元数的 [CompareStringOrdinal](https://learn.microsoft.com/en-us/windows/win32/api/stringapiset/nf-stringapiset-comparestringordinal) 忽略大小写。仅 CSTR_EQUAL 合并，CSTR_LESS_THAN 或 CSTR_GREATER_THAN 才代表不同。返回 0 立即保存 GetLastError，按 Interface/System 报 Win32 原码并拒绝整轮，不继续排序或查节点。不得把可能失败的比较直接用作只能返回布尔的有序容器比较器。对已登记项做有界逐项比较即可。每个目标节点只查一次型号和状态，避免不同路径得到不同元数据。同路径同节点同容器合为一条。不同路径即使同节点也保留，计入去重后的接口数。
+
+**硬件 ID 整串规则。** 对照 [HID 硬件 ID 形式](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/hidclass-hardware-ids-for-top-level-collections)及[旧版 BLE 系列测试](../../apps/windows/motedeck/tests/test_chromecast_recovery.py)。下列语法只用于硬件属性的单条 ID，不用于路径。ASCII 大小写不敏感，必须从头到尾匹配，不去空白。H2、H4、H8 分别表示恰好 2、4、8 个十六进制位。方括号表示可选，出现次序及次数固定。
+
+| 类别 | 整串语法及处理 |
+| --- | --- |
+| HID 型号 | `HID\VID_H4&PID_H4[&REV_H4][&MI_H2][&ColH2]`。 |
+| BLE 型号 | 前缀仅 `BTHLEDEVICE\{00001812-0000-1000-8000-00805f9b34fb}_` 或 `HID\{00001812-0000-1000-8000-00805f9b34fb}_`，紧跟 `DEV_VID&H2H4_PID&H4[_REV&H4][_CH8][&ColH2]`。来源 H2 不属于 VID。 |
+| 纯类别 | 仅 `HID_DEVICE`、`HID_DEVICE_UP:H4_U:H4`、`HID_DEVICE_SYSTEM_` 加 MOUSE、GAME、KEYBOARD、CONTROL、CONSUMER 之一。无型号证据，单独忽略。 |
+| 其余 | 不接受无前缀的片段、任意前后缀、尾部字段重复、混搭分隔符或跨行拼接。错构和未知整串均按下列第 1 条处理。 |
+
+1. 目标容器中任一节点有未通过整串语法的条目，即使同时有合法三元组仍为 Hardware/Unconfirmed。只有纯类别或空列表也为 Hardware/Unconfirmed，列表本身编码损坏则按第 6 节 Malformed。不可从简写和另一条目的修订拼出完整型号。
+2. 合法型号无 REV 时记为简写。节点内先比较全部型号的 VID/PID 和所有完整 REV，不同则 Hardware/IdentityConflict。重复三元组及同型号简写合并。只有确定为其他 VID 或其他 PID 的一致节点可排除，只有目标简写为 Hardware/Unconfirmed。仅 `18D1:9450` 和 `18D1:9451` 有完整修订时可入选，不限定 REV 取值。
+3. 按首次枚举到节点的顺序逐个处理。各入选节点的三元组必须一致，否则 Hardware/IdentityConflict。查状态未启动或有问题则 Node/Unconfirmed。全部接口被排除为 EnumerateHid/NoInterface。任何不可恢复错误丢弃整组，下一次显式请求从配对重新开始。不得依据多个接口的先后次序选取消费控制集合。
+
+### 结果的寿命
+
+成功返回仅限 Receiver 工作侧的可移动、不可复制 `LocalInterfaces`，包含所选观察值、各节点的 `vid/pid/revision`、状态及本轮可用的私有路径列表。只有本地适配层可在同一处理步骤中通过受限访问器逐个取得路径视图，禁止交给业务结果、日志、测试宿主输出或 IPC。公开汇总仅含名称分类、连接三态、型号、修订、节点正常标志和数量。没有打开句柄、预解析数据或原始输入。C 的 poll 只交给接收工作侧，不向 GUI 投递此类型。
+
+一组结果只供当前请求使用，结束、取消、绑定变化即销毁。新请求永不使用旧路径。系统枚举无法保证随后的打开仍是同一节点。T05b 对实际共享读句柄或 Raw Input 来源重新核对归属及唯一消费集合，旧结果无法授权继续接收。这里无需模拟打开成功。
+
+## 6. 失败、诊断与隐私
+
+主错 `Failure{step, reason, optional<SystemError>}` 和清理快照独立。系统错误只含 `domain, uint32Code`，按实际 HRESULT、Win32、CONFIGRET 的原码位模式保留，不取异常文本。成功码、无原码及本地校验错误不带系统码。捕获分配异常优先 Capacity，未识别异常为当前步骤 Unexpected。下表无特别说明的 API 失败中，E_ACCESSDENIED、ERROR_ACCESS_DENIED、CR_ACCESS_DENIED 为 Access，其余为 System。Windows 返回值和错误域不得错配。
+
+| 操作或证据 | 固定 step / reason 与系统码 |
+| --- | --- |
+| start、checkChoice | Closed、Busy、InvalidProfile、InvalidKey、Stale、Timeout、Cancelled、StartFailed、期限溢出、准备分配和目标 `parseEntityKey` 的 Capacity 均为 Request，均不带码。封锁后尚未关闭的 start 直接给 Cleanup/CleanupFailed 及首个清理码。 |
+| MTA、选择器、FindAllAsync | 初始化失败用 Apartment，其余用 EnumeratePaired，按 HRESULT 域。未启动线程用 Request/StartFailed。 |
+| Status、ErrorCode、GetResults | EnumeratePaired，保留调用失败或 Error 状态返回的 HRESULT。Error 状态却没有失败码、未知 Status 为 Malformed。自行 Canceled 为 Interrupted。Status 无法确认同时记清理未确认。 |
+| BLE 集合、条目、属性 | ReadPaired。访问抛错按 HRESULT，缺配对对象或无法确定配对类型为 Malformed。未配对、缺失或错型容器按第 4 节跳过，错型或缺失连接仍为 Unknown。行、名称或端点索引越限为 Capacity。 |
+| 工作线程外部源 | A 的 PairedSource::read 未转换的普通异常为 ReadPaired/Unexpected，分配失败为 ReadPaired/Capacity。已明确返回的 Failure 原样传递。 |
+| 完整批次归类与成员核对 | Match。配对容器转换的 007 Capacity、构造表及发布前分配失败、超过 128 个容器均为 Capacity。其余为 ProfileConflict、IdentityConflict、NotFound、Unconfirmed，无系统码。 |
+| 信息集创建、枚举、节点详情 | 创建、枚举错误和原始行超限为 EnumerateHid。详情、路径、路径累计量及路径比较为 Interface。长度与数量超限为 Capacity，探长不合理或返回畸形为 Malformed。比较返回 0 固定为 System。API 失败用 Win32 域。 |
+| 容器和硬件 ID 属性 | Container 或 Hardware。缺属性（ERROR_NOT_FOUND）为 Unconfirmed 并保留 Win32 码。错型、非法长度、无界终止为 Malformed。007 容器转换分配失败为 Container/Capacity。归属、型号的冲突或不足按第 5 节。 |
+| 变长缓冲及节点 | 第二次实取仍要扩容则按原步骤 System 加 Win32 ERROR_INSUFFICIENT_BUFFER，超过上限优先 Capacity。节点状态查询失败为 Node 加 CONFIGRET，调用成功而状态不正常为 Node/Unconfirmed，不把问题号当作 CONFIGRET。 |
+| 清理 | 固定 Cleanup/CleanupFailed。Status 无法确认、Cancel 或 Close 抛错保留首个清理 HRESULT，信息集销毁失败取 Win32 原码。其他清理不明无系统码。 |
+
+读取中最先发生的不可恢复错误优先，保留至结算。已到期或主动撤回的主错优先级及清理可见性按第 3 节。未结算且只有清理失败，主错取清理错。主错在前、清理失败在后则两者独立保存。清理失败锁存至关闭，禁止通过另建实例宣称旧实例已清理。错误不能逃出线程或析构。
+
+映射到 [005](../005-process-logging/plan.md) 的 reason 时，InvalidProfile → unsupported，InvalidKey、ProfileConflict、IdentityConflict → identity，Closed、Stale → stale，Busy → busy，StartFailed、NotFound、NoInterface → unavailable，Capacity → capacity，Unconfirmed → unconfirmed，Access → access，System、CleanupFailed → io，Malformed → format，Timeout → timeout，Interrupted → interrupted，Unexpected → unknown。主动 Cancelled 无原因。
+
+本库无日志文件和直接写日志依赖。调用方在 [005](../005-process-logging/plan.md) 可用的操作边界上接入。Service 的选择操作用 `DeviceSelect`，Receiver 的连接操作用 `DeviceConnect`。操作开始、正常取消、拒绝继续、实际失败分别用 Begin、Cancelled、Skipped、Failed，后两者附上表原因及适用系统码。只有完整操作成功才用 Ok，不把一次枚举当成选定或连接成功。不传 stage、count、请求或其他可选字段。保留固定状态供调用者和验证替身观察，记录失败不得改写业务结果。T05b、T05c 和 002 T11 单独验证角色日志、轮转及导出。
+
+源、结果及异常对象不能提供通用字符串化或调试输出。除专用本地数据结构外，不保存端点 ID、设备实例、UUID、实体键及片段、蓝牙地址、HID 路径、名称原文或任何可逆形式。不输出报告、账号、令牌、用户数据或声音。合成输入只在隔离进程中构造，失败断言仅输出场景编号、布尔、枚举和差异计数。真实检查入口只输出第 7 节允许的固定字段。
+
+## 7. 目标、交付增量和验证
+
+按 [004](../004-build-skeleton/plan.md) 复用根工程、x64、VS 2022 v143、CMake 3.24.2、C++17、动态运行库、Qt 5.13.2 MSVC x64 及测试专用 GoogleTest v1.14.0。在 `src/CMakeLists.txt`、`tests/CMakeLists.txt` 按顺序局部追加，每次先复核当前清单。每项独立生成一个静态库、一个离线测试目标，不更改四程序或已有 `motedeck_windows` 的传递依赖。
+
+| 范围 | 生产目标和依赖 | 测试增量 |
+| --- | --- | --- |
+| A | `motedeck_device_discovery` 在 `src/device/discovery/`。公开链接 `motedeck_config` 的实体类型，私有 `motedeck_core` 取目标档案。只用 007 实体 API，不引入配置读写、私有头或第二份摘要实现。 | `motedeck_device_discovery_tests`，`tests/device/discovery/`，前缀 `discovery.`。可用合成快照核对 007 的冲突保护。 |
+| B | `motedeck_windows_paired` 在 `src/platform/windows/device/paired/`。公开链接 A，私有 `windowsapp` 用于 C++/WinRT。Windows SDK 提供头和导入库，不引入 NuGet 或 Python WinRT。 | `motedeck_windows_paired_tests`，`tests/device/paired/`，前缀 `paired.`。增加只查配对的手工宿主。 |
+| C | `motedeck_windows_hid_inventory` 在 `src/platform/windows/device/hid/`。公开链接 A，私有链接 B、`setupapi`、`cfgmgr32`、`hid`。 | `motedeck_windows_hid_inventory_tests`，`tests/device/hid/`，前缀 `inventory.`。只给同一手工宿主补充 HID 复核模式。 |
+
+所有静态库使用 `motedeck_configure_library`，新增自动测试在现有测试分支用 `motedeck_add_test`、私有链接对应库和 `GTest::gtest_main`。需跨进程断言输出时测试夹具由本组负责，不能在产品入口增加探针。沿用 PRE_TEST、发现和用例各 30 秒，GoogleTest 关闭时所有测试及实机宿主均不存在。原 core、buttons 独立测试无 Qt 依赖。007 已有 Qt Core 供实体键使用。Windows SDK 的导入库只在对应平台静态库声明，首次链接后核对实际导入。SetupAPI 使接口和节点来自同一查询，避免解析路径。仅按设备名称、硬件 ID 或使用快照外部工具不能确定容器归属。无需额外蓝牙服务、HID 读权限、驱动、第三方包或许可。若现有 SDK 无法提供所需头库，记录编译阻塞，另审构建变更。
+
+### 独立实机宿主与离线控制测试
+
+`tests/device/manual/` 仅在 BUILD_TESTING 下以 `add_executable(motedeck_device_probe EXCLUDE_FROM_ALL ...)` 和 `motedeck_configure_target` 生成控制台程序，输出到 `tests/$<CONFIG>/`，不登记 CTest，不自动执行。宿主内的具名 `runProbe` 由手工目标和 B、C 各自的测试目标以相同实现文件构建。注入权限及交互环境、输入、输出、源工厂和复核器。仅手工目标链接实际控制台与工厂组装，离线用合成替身和调用计数。权限核查使用进程令牌 TokenElevation（宿主私有链接 advapi32），核对本进程未提升、TokenSessionId 非零、TokenUser 非 LocalSystem、LocalService、NetworkService，查询返回的身份值用完立即释放，不输出。对无法判断、提升令牌、系统服务身份或非交互会话拒绝。用 GetConsoleMode 核对标准输入、输出和错误均为控制台，不回显用户输入。生产程序无任何测试参数。
+
+1. B 只接受一个 `--paired`，C 另允许一个 `--interfaces`。参数、权限或控制台不合格退出 2。用户选定一种固定名称分类并明确首次同意只读检查后才创建源和刷新。取消、EOF 或无效选择退出 3，零次设备查询。
+2. 首轮只查配对。按候选名称位过滤，目标数量非一、第二次确认拒绝或丢失交互条件立即停止。前两者退出 3，交互环境失效退出 2。均无第二轮及 HID 调用。不得用其他设备信息或短键帮助猜测。
+3. 确认后用同一 Catalog、Round、固定档案及完整键检查资格，失效退出 4。通过才调用一次 B 或 C 的已选查询，新读配对表一次。手工模式由同一查询的工作线程在匹配完成与查 HID 之间执行额外的只读条件检查。用本次新批次的 candidate 规则重新确认该分类仍只有一个且是原键，selected 结果也含该名称位。任一不符为 Match/Unconfirmed，退出 4。此条件仅限测试宿主，不限制普通已选复核。B 的 SelectedQuery 和 C 的 SelectedInterfaces 提供可缺的值参数 `requiredUniqueName`，仅取两种名称分类之一。普通调用不传。由 A 在工作线程用同一批次重建临时表，按名称位统计后销毁，不能把该表写入 Catalog。重建本身失败时保留首错。该参数只能缩小资格，不能替换目标或绕过 A。HID 枚举只在 `--interfaces` 且全部通过后发生一次。
+4. 成功取得观察退出 0，任何查询失败或到期退出 4。所有出口均先关闭已建所有者并等待本地工作结束，清理未确认优先退出 5。操作仍未返回的阶段不得提前退出。允许输出操作种类、固定名称分类、目标数量、配对布尔、连接三态、同容器核对布尔、节点正常布尔、去重前后接口数、VID/PID/REV、阶段、原因、系统错误域与码、清理结果。不能输出其他设备详情、输入原文、地址、键或路径。实际命令和逐项判据见[任务清单](tasks.md)。
+
+**体积。** 不向发行目录添加静态库、测试或宿主。各项在相同工具链、相同其他提交的 Release 目录前后列出四个入口、符号、依赖、静态库和测试文件大小。预期新增分发文件及四个入口的链接增量为零，异常差异逐一归因。T05b、T05c 链接后重新实测 Receiver 与 Service 的代码及导入增量。安装包、许可与干净机交 [001 T08](../001-client-conventions/tasks.md)。本项无翻译或 QSS 变化。英文标识、注释、具名线程函数及 RAII 遵守 001。
