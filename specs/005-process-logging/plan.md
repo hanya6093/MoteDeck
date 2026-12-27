@@ -51,6 +51,7 @@ T02c 在 [006 的 onDiagnostic](../006-local-ipc/plan.md) 外按本地连接上�
 | 通道 | 请求方向及允许类型 |
 | --- | --- |
 | Settings | Widget → Service，GetStatus |
+| Settings · 仅后续 [013 配置扩展](../013-settings-protocol/plan.md) | Widget → Service，ConfigBegin、ConfigRead、ConfigReadEnd、ConfigWrite、ConfigCheck、ConfigApply、ConfigResult、ConfigAbort。配对应答和生效条件见第 6 节。 |
 | Management | Widget → Watchdog，QueryService |
 | ServiceHealth | Service → Watchdog，RegisterReceiver、UnregisterReceiver |
 | ReceiverControl | Service → Receiver，BindStream、StopStream |
@@ -239,3 +240,34 @@ T02c 在 [006 的 onDiagnostic](../006-local-ipc/plan.md) 外按本地连接上�
 `tests/CMakeLists.txt` 仅在原测试分支增加 `motedeck_diagnostics_tests`，私有链接 `GTest::gtest`、common、windows 和 `Qt5::Core` 对应目标。沿用 004 的发现模式、超时、输出目录和运行库，前缀 `diagnostics.`。自定义测试入口只在明确的测试子进程参数下执行单个角色夹具，需要 Qt 的路径均先启用进程期保护再创建 `QCoreApplication`，各独立桥或致命事件使用单独子进程。其余路径交 GoogleTest，发现阶段不碰文件。子进程由本组测试启动和回收，使用唯一临时根目录、测试专用互斥前缀和合成会话，不接触用户日志，不在生产入口加入测试参数。无需实际设备或 UI。正常四角色进程证据、模拟异常、真实入口、界面和实机分别按[清单](tasks.md)留证。
 
 隔离 Qt 隐私子进程在专用 Windows 测试环境用 [WaitForDebugEventEx](https://learn.microsoft.com/en-us/windows/win32/api/debugapi/nf-debugapi-waitfordebugeventex) 观察本次自建子进程的 ANSI、Unicode 调试字符串事件，命令行只传用例种类。由创建线程处理事件直到退出，仅检查该子进程的调试字符串和终止状态，不查看其他进程。子进程标准流独立捕获至 EOF。CRT 仅在 Debug 设置已知的后继观察点及无交互报告模式，分别检查窄、宽报告的阳性对照和受保护时的零转发。测试自身输出只保留脱敏计数，不能依赖手工查看调试窗口。上述观察能力不链接到发行入口。
+
+## 6. 后续增补 · Settings 配置通信 · AC-10 至 AC-12
+
+本节与第 2 节单列的 013 行共同构成后续增量。依据 [013 方案第 2、3、5–7 节](../013-settings-protocol/plan.md)，只在本次联审通过后按其 A–D 分段启用。原 005、[006](../006-local-ipc/plan.md)、[009](../009-process-integration/plan.md) 和 [010](../010-config-transactions/plan.md) 的原始交付、测试基数和验收结论保持独立。
+
+### 6.1 请求方向和可见证据
+
+下表只供实现与检查消息分派。所有请求由 Widget 发起，Service 用原入站句柄答复。原 `GetStatus → Status` 不变，沿用原 Management 及 Settings 状态查询次序。配置协议不增加其他通道、单向事件、父子交接或日志字段。类型码为十六进制，不随日志输出。
+
+| 请求 | 原柄答复 | 可核实的界限 |
+| --- | --- | --- |
+| 0110 ConfigBegin | 0111 ConfigBegun | 本轮传输应答，不代表已读或已写。 |
+| 0112 ConfigRead | 0113 ConfigPart | 每次等待或取片独立成对。 |
+| 0114 ConfigReadEnd | 0115 ConfigReadDone | 读完确认，与 010 的可写许可分开。 |
+| 0116 ConfigWrite | 0117 ConfigWritten | 每片一次往返，不能记作提交。 |
+| 0118 ConfigCheck | 0119 ConfigChecked | 每次查解析进度均是新请求。 |
+| 011A ConfigApply | 011B ConfigApplied | 首次和显式重复各有独立传输引用，Queued 只表示本次受理。 |
+| 011C ConfigResult | 011D ConfigOutcome | 每次查结果均独立，Pending、Final 和合法否定都不替代 Apply。 |
+| 011E ConfigAbort | 011F ConfigAborted | 只涉及未提交传输，不能据此记录事务回滚。 |
+
+1. **只记实际收发。** A 的 006 沿用 v2 的身份、类型、长度、请求归属、回显和时序校验。每一条新请求独立分配请求号及诊断扩展。006 发出方整帧写成功、受理方校验受理时各通知一次请求，答复整帧写成功及发起方匹配 Replied 时各通知一次答复。答复早于写完成时沿用原顺序保证。009 的 `IpcLogAdapter` 只从 `onDiagnostic` 生成 `ipc.request/ok` 和 `ipc.reply/ok`。业务回调、入队、查询缓存及结果通知都不补发这两种事件。
+2. **沿用完整引用。** 009 将 006 的有效 `ValidatedRequest` 与该端点本次就绪取得的本地 span 组合，按名称映射为 `RequestRef{Settings, Widget, requestId, span, traceId}`。四条协议记录按第 2 节检查两个唯一有序段及同一非零编号，不能假定两端 span 相等。应用层合法否定（含 Denied）属于协议往返，`ok` 仅表示该次收发成功。协议拒绝仅用无关联 `ipc.reject`。错回显不产生成功答复，后续是否能匹配原请求由 006 在原期限内裁决。未知、短写、已封段、同号多段、编号冲突及实际丢失均不得按时间或票据补链。
+3. **编号不可用。** 随机取值耗尽或无可用占位时，006 在线上回显全零扩展，仍按原传输规则使用有效请求号。009 在上述两个请求触发点各转交一次 `CorrelationUnavailable`，005 只记 `diagnostics.correlation/failed` 和 `unavailable`。未到触发点不补记，回复阶段不重复。整次无 `ipc.request`、`ipc.reply` 或关联字段。旧端不支持扩展、协议错误及无号降级分别裁决。无号不撤销授权、不改变业务判重或触发重发。
+
+### 6.2 首次提交与隐私
+
+- C 中 009 的 Service 所有者仅在当前 ConfigApply 的真实回调内，核对由 006 一次领取的 `ApplyEvidence`、本端连接及打开代。对首次新提交，取该证据中已验证的可选关联，与同一端点本地 span 合成完整引用，作为值随 010 首次处理项传递。无号、无法核实来源或未取得完整组时省略。决策只用原始业务证据，不读取诊断队列或等待落盘。禁止按句柄序号、业务缓存、片段、票据、后到回调或其他请求重算引用。005 的字段校验只知道方向和完整性，消息类型与首次资格须在接线处验证。
+- 仅该首次处理的 `config.commit/begin` 和结算行可用同一份已固定引用。按 010 第 6 节，已核实提交或无变化为 ok，拒绝、取消、回滚或未确认为 failed，清理异常另报 `config.verify/degraded`。即拒不伪造已处理。新传输的 Replay、Conflict 和重复取结果不再记录首次提交。`config.load`、`config.verify`、`config.rollback` 均不带组。提交行不计入四条协议记录，不能凭它补齐缺失回复。断开后已受理的工作按 010 结算，只能使用原已固定值，旧段不复开、不借新段。D 的 Widget 只根据实际结果、回读和当前编辑事实裁决，不能用日志确认或清稿。
+- 沿用第 2 节白名单。协议值仅允许在完整引用的指定列出现。即使首次票据中的 id 数值与合法传输 requestId 相同，也只允许从受信传输引用取值，不能另存业务号、重复关系或票据。禁止输出 peer、连接、句柄、flow、ticket、repeatOf、代次、版本、许可、草稿、分片位置或长度、文本、问题数组、业务结果对象、实体、动作、备注及任何片段、摘要或编码。仅沿用既有封闭原因与适用系统错误码。禁止把片段或业务号改作统计值，禁止给这些往返增加 `detail.frames`、映射或心跳计数。
+- 分片请求仍走正常协议诊断，不另记分片内容或整轮索引。保留队列、限流、丢弃、轮转、屏障和导出上限。带引用的协议事件不合并，缺证据时仅报未确认。Service 管理者仅按 010 已确认发布的设置更新本进程详细开关，不从未确认的传输、草稿或其他角色推断。开关关闭不撤销基础诊断。失联时撤下当前资格，已受理业务、通信与编解码按各自所有者排空，日志接收端保留到最后清理通知结束，再按 009 解绑和关闭。禁止等待诊断来决定文件发布、回收或退出。
+- 复用 `event.h`、`event_codec.cpp`、`request_correlation.cpp` 的现有类型和判据。本次不要求 005 修改代码、构建、运行库、存储格式或 ZIP 成员。协议分派在 006，真实接线与首次判定在 009、010 及 013。按 [013 M 与 A–D](../013-settings-protocol/tasks.md) 分段核对依赖、体积、隐私及新旧回归。若实物不支持该契约，先更新受影响规格并独立复审。
