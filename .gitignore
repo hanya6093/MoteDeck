@@ -1,4 +1,5 @@
 .build/
+/packages/
 dist/
 .venv/
 __pycache__/
