@@ -169,7 +169,7 @@ B 加入 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。C �
 
 ### 独立实机宿主与离线控制测试
 
-`tests/device/manual/` 仅在 BUILD_TESTING 下以 `add_executable(motedeck_device_probe EXCLUDE_FROM_ALL ...)` 和 `motedeck_configure_target` 生成控制台程序，输出到 `tests/$<CONFIG>/`，不登记 CTest，不自动执行。宿主内的具名 `runProbe` 由手工目标和 B、C 各自的测试目标以相同实现文件构建。注入权限及交互环境、输入、输出、源工厂和复核器。仅手工目标链接实际控制台与工厂组装，离线用合成替身和调用计数。权限核查使用进程令牌 TokenElevation（宿主私有链接 advapi32），核对本进程未提升、TokenSessionId 非零、TokenUser 非 LocalSystem、LocalService、NetworkService，查询返回的身份值用完立即释放，不输出。对无法判断、提升令牌、系统服务身份或非交互会话拒绝。用 GetConsoleMode 核对标准输入、输出和错误均为控制台，不回显用户输入。生产程序无任何测试参数。
+`tests/device/manual/` 仅在 BUILD_TESTING 下以 `add_executable(motedeck_device_probe EXCLUDE_FROM_ALL ...)` 和 `motedeck_configure_target` 生成控制台程序，输出到 `tests/$<CONFIG>/`，不登记 CTest，不自动执行。宿主内的具名 `runProbe` 由手工目标和 B、C 各自的测试目标以相同实现文件构建。注入权限及交互环境、输入、输出、源工厂和复核器。仅手工目标包含实际控制台与设备工厂的入口组装。B 的隔离子进程复用同一控制台输入适配，权限和配对源用合成替身，其余离线检查继续使用替身和调用计数。权限核查使用进程令牌 TokenElevation（宿主私有链接 advapi32），核对本进程未提升、TokenSessionId 非零、TokenUser 非 LocalSystem、LocalService、NetworkService，查询返回的身份值用完立即释放，不输出。对无法判断、提升令牌、系统服务身份或非交互会话拒绝。用 GetConsoleMode 核对标准输入、输出和错误均为控制台，不回显用户输入。生产程序无任何测试参数。
 
 1. B 只接受一个 `--paired`，C 另允许一个 `--interfaces`。参数、权限或控制台不合格退出 2。用户选定一种固定名称分类并明确首次同意只读检查后才创建源和刷新。取消、EOF 或无效选择退出 3，零次设备查询。
 2. 首轮只查配对。按候选名称位过滤，目标数量非一、第二次确认拒绝或丢失交互条件立即停止。前两者退出 3，交互环境失效退出 2。均无第二轮及 HID 调用。不得用其他设备信息或短键帮助猜测。
@@ -177,3 +177,75 @@ B 加入 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。C �
 4. 成功取得观察退出 0，任何查询失败或到期退出 4。所有出口均先关闭已建所有者并等待本地工作结束，清理未确认优先退出 5。操作仍未返回的阶段不得提前退出。允许输出操作种类、固定名称分类、目标数量、配对布尔、连接三态、同容器核对布尔、节点正常布尔、去重前后接口数、VID/PID/REV、阶段、原因、系统错误域与码、清理结果。不能输出其他设备详情、输入原文、地址、键或路径。实际命令和逐项判据见[任务清单](tasks.md)。
 
 **体积。** 不向发行目录添加静态库、测试或宿主。各项在相同工具链、相同其他提交的 Release 目录前后列出四个入口、符号、依赖、静态库和测试文件大小。预期新增分发文件及四个入口的链接增量为零，异常差异逐一归因。T05b、T05c 链接后重新实测 Receiver 与 Service 的代码及导入增量。安装包、许可与干净机交 [001 T08](../001-client-conventions/tasks.md)。本项无翻译或 QSS 变化。英文标识、注释、具名线程函数及 RAII 遵守 001。
+
+## 8. B-R2 · 临时输入模式与在途取消（第 3 版）
+
+本节仅细化第 7 节手工宿主及 B 的隔离测试，覆盖 AC-06、AC-09 至 AC-12。保留 A 的请求槽、B 的 WinRT 操作、两次同意、退出码、普通权限门槛及 C 的接口。后续 C 宿主复用相同的控制台入口。没有新增设备能力、配置项、启动参数或线上协议。
+
+### 为什么需要临时模式
+
+Windows 的 [Ctrl+C 和 Ctrl+Break](https://learn.microsoft.com/en-us/windows/console/ctrl-c-and-ctrl-break-signals) 在常规模式下由进程处理器接收。关闭 `ENABLE_PROCESSED_INPUT` 时，Ctrl+C 改为进入[输入缓冲区](https://learn.microsoft.com/en-us/windows/console/console-input-buffer)的按键记录。首轮和复核等待期间没有提示读入，只有标志轮询。额外读取按键可能消耗用户留给后续提示或命令行的内容。拒绝全部原关控制台又会缩小可用范围。选择在手工宿主生命周期内按需启用处理位，保持原有处理器和控制者撤销路径。
+
+### 进入、执行、退出
+
+1. **处理器。** 沿用 [SetConsoleCtrlHandler](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler) 装上本进程具名处理器并解除继承的忽略 Ctrl+C 状态。仅对 CTRL_C_EVENT、CTRL_BREAK_EVENT 原子锁存取消并返回已处理。只访问具有进程寿命的标志，不触碰请求、控制台、日志或栈对象，不在回调中等待。不得清除已到达的中断或在复核时重置。注册或启用失败不查询。控制者在全部查询及模式收尾后才移除已安装的处理器。进程退出不产生依赖此属性的后续子进程。
+2. **先核对环境。** 参数、普通权限、交互会话及三个标准流按第 7 节核实。未通过不改模式。首次提示前在同一进程用 [DuplicateHandle](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-duplicatehandle) 创建不可继承、同访问权的 stdin 副本，原句柄由宿主环境保留。复制失败、读不到原始模式或实际非控制台输入均停止。不得用 `CONIN$` 重新打开、重定向标准流或绕过权限。副本只解决收尾时原句柄失效的问题，[模式仍属于同一输入缓冲区](https://learn.microsoft.com/en-us/windows/console/console-modes)。
+3. **临时启用。** 输入适配在控制者线程独占本次副本与清理责任。通过 [GetConsoleMode](https://learn.microsoft.com/en-us/windows/console/getconsolemode) 读取 `initial`。若处理位原开，不调用 SetConsoleMode，也不在退出时重写。原关则先记录“已尝试修改”，用 [SetConsoleMode](https://learn.microsoft.com/en-us/windows/console/setconsolemode) 写入 `initial | ENABLE_PROCESSED_INPUT`。成功后复读，确认该位已开。设置失败、复读失败或位未开启都不发起查询，仍走第 5 步。此时已经明确读到的中断按原取消路径处理。准备输入模式不代表用户同意查询。
+4. **沿用一次结算。** 提示期间以有界等待配合中断标志，保留提示读入时对已有 `0x03` 记录的处理。每次提示读入后先核对当前三个标准流，再判断中断、EOF 或同意。进入首轮、进入复核、轮询等待及使用成功观察前检查标志。等待期间只检查标志和查询结果，不读取、扫描、清空或重放输入队列。控制者观察到中断时按第 3 节撤回在途工作，不再启动下一步。已结算的首错或到期保持原判，迟到成功不再交付。先收尾复核所有者，再收尾 Catalog，均经 close、waitClosed。重复中断不缩短等待，也不触发第二次清理。
+5. **显式还原。** 所有正常及异常出口都经过同一具名收尾函数，返回清理结果再决定退出码。若尝试开启过，使用原副本重读 `current`。处理位已关可直接确认。若仍开，只写 `current & ~ENABLE_PROCESSED_INPUT` 并复读确认目标位已关。禁止整字回写启动快照。还原前读取失败不得盲写。原来已开的情形无还原责任，外部关闭它也不主动重新开启。所有路径都继续关闭自有副本并注销处理器，原 stdin、stdout、stderr 不关闭。RAII 在未显式收尾时兜底，已完成的操作不重复。保留最早的清理失败，其他清理仍尽力完成。
+6. **错误优先级。** 适配准备失败或交互条件失效为 2，交互仍有效的拒绝、EOF 或用户主动中断为 3。查询已经结算失败或到期保留 4。成功观察且清理确认才为 0。任何查询清理未确认，或还原读写、核验、自有副本释放、已装处理器注销失败，优先为 5。启动设置失败但清理已确认仍为 2。不得提前报告整体清理成功。单次查询与最终清理应能区分。受控输出只使用固定状态和适用错误码，无模式值、句柄或输入记录。输出通道不可用时仍以退出码判定。
+
+该保护限于常规前台使用期间的受控退出。设置和复读是分开的系统调用，没有原子跨进程位更新。尽力保留恢复前读取到的其他位，无法辨认外部程序对同一处理位的竞争写入，也不能保证宿主被强制结束时执行收尾。不得用全局钩子、写注册表、读取无关输入或常驻监视绕开此限制。
+
+### 离线测试和目标边界
+
+- 将具名处理器、临时模式管理和 Win32 提示读入放在 `tests/device/manual/` 中可复用的测试专用实现，由手工宿主和 `motedeck_windows_paired_tests` 私有编译相同源。提供窄的模式读写、复制及清理替身，验证不了解真实控制台也可断言的失败顺序。实际设备工厂的入口组装和 `wmain` 只在 `motedeck_device_probe`，无自动测试参数。私有控制台驱动仅放在 `tests/device/paired/`，仅在 `tests/CMakeLists.txt` 登记这些测试源及必要的目标私有设置。不改变生产目标或 004 的测试发现方式。
+- 使用 Windows SDK 的 Win32 控制台 API 和 Kernel32。Windows 自带的 [ConPTY](https://learn.microsoft.com/en-us/windows/console/createpseudoconsole) 只供本轮 GoogleTest 验证真实输入事件。桌面系统需 Windows 10 1809 或更新版本及具备对应声明的 SDK。测试环境缺少所需能力时该项记录阻塞，不能跳过或转用用户控制台。仅用替身修改标志不能证实系统在输入模式原关时会送达信号。在同一测试程序的独立子进程内组合真实控制台输入、共用控制器与合成源，避免访问设备和更改父进程的输入模式。无需新测试框架、第三方运行库或驱动。手工宿主无需 ConPTY，四个发布入口的系统要求不改变。依第 7 节与 M2 核对导入和实际字节增量。
+- 父测试按 [Windows 伪控制台创建流程](https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session) 建立两对私有同步管道和独立无窗口伪控制台，不继承光标。使用扩展启动属性 `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE` 只启动自身的单个隔离用例，防止递归。父进程不附着子控制台，不转发用户输入。子进程只用合成工作、固定测试标记和受控输出，不能走设备工厂。真实输入验证只从本次私有管道送入 `0x03`，禁止向共享控制台广播或用直接置标志代替。Ctrl+Break 已有独立处理器分支，保留合成控制回归，不将 `0x03` 结果冒认为真实 Ctrl+Break 实测。
+- 分开处理输入、持续排空输出和进程等待，启动后及时释放父侧多余端点。按[关闭语义](https://learn.microsoft.com/en-us/windows/console/closepseudoconsole)，不得在唯一的排空线程上阻塞关闭。正常路径先核对目标查询已撤销、宿主返回、模式恢复和子进程退出，再关闭伪控制台并等输出结束。禁止把关闭伪控制台引发的退出当作取消成功。失败路径只回收本例创建的进程及资源，有界等待、继续排空，不能遗留后台任务或影响其他会话。详细反例及时间预算见[任务清单](tasks.md)。
+
+## 9. B-D1 · 零候选的受限对照
+
+### 9.1 现有证据能定位到哪一步
+
+[旧版配对选择](../../apps/windows/motedeck/src/motedeck/remote_selection.py) 的 `candidate_key`、候选循环及[旧版已选查询](../../apps/windows/motedeck/src/motedeck/chromecast_device_windows.py) 都从配对状态为真的 BLE 选择器开始，使用有筛选器和附加属性的重载，请求 AEP 容器。候选先读容器，再按名称判断。旧版候选循环没有先用 `Pairing.IsPaired` 丢弃行。按第 2 节保留名称筛选与 007 容器规则。
+
+已审 B 的 `windows_paired.cpp` 同样使用双参数重载，额外请求 AEP 连接位。`paired_source.cpp` 的 `appendRow` 先排除配对位为假的行，再跳过不可用容器，之后才投影名称、端点及连接。缺配对对象、读取抛错或归属冲突应是失败，不能正常输出候选数。连接为假、未知或缺端点 ID 本身都不会把合法候选变成零。`probe_control.cpp` 只在 Catalog 成功后按所选名称位计数。两次首读只把范围缩小到本次集合、行筛选、名称归类及计数，无法从零反推是哪一项。
+
+微软的[设备选择器说明](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/build-a-device-selector)列出未指定种类时的一般默认值 DeviceInterface。[属性表](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/device-information-properties)将 `System.Devices.Aep.ContainerId`、`IsConnected`、`IsPaired` 列在 AssociationEndpoint 下，其中配对状态供 `DeviceInformationPairing.IsPaired` 使用。[配对状态选择器](https://learn.microsoft.com/en-us/uwp/api/windows.devices.bluetooth.bluetoothledevice.getdeviceselectorfrompairingstate)传 true 只要求配对对象，[FindAllAsync](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.deviceinformation.findallasync)可显式指定种类。优先核对返回对象的实际 Kind 和配对门槛。静态接口说明不能证明这台机器的双参数重载实际返回了哪种对象，也不能证明旧版在同一时刻成功。不得据此直接删去配对检查、增加猜测性回退或改用另一种容器属性。
+
+### 9.2 一次对照与目标约束
+
+单独的 `motedeck_paired_contrast --chromecast` 仅作测试，不给封存的 `motedeck_device_probe` 增加模式。拒绝额外参数、自由名称和外来键。沿用第 7、8 节普通权限、交互条件、三个控制台句柄、控制事件和输入模式清理。现场验证者先确认可见前台会话、唯一获准的 Chromecast Remote 及当前允许只读检查。无可信现场确认不启动。程序用英文固定提示明确指定目标、每步只读范围和取消方式，不回显输入。
+
+1. 第一次单独输入 `YES` 才创建源并发起 `ExplicitAep`。调用 `BluetoothLEDevice::GetDeviceSelectorFromPairingState(true)`，非空原样传给 `FindAllAsync(selector, names, DeviceInformationKind::AssociationEndpoint)`。只请求 B 原有两项属性，沿用其顺序和 `makePropertyNames`。本轮只认第 2 节的 Chromecast 候选分类，不能改选另一别名。显式查询失败、返回的目标 Kind 不符、同名原始行多于一条或无法确认唯一有效候选时就此停止，记录具体阶段。重复行即使可归并也不用于本次逐行对照，不改变正式候选规则。
+2. 只有上述目标唯一、配对位为真、容器和完整键一致、查询完成且已确认清理时，才显示第二个独立提示。操作者核对仍是同一台、状态稳定后再次输入 `YES`。同一会话发起 `Original`，重取配对选择器，用 B 的 `FindAllAsync(selector, names)`。不手写 AQS，不改变附加属性、名称规则或行顺序。两次均只准一次 FindAllAsync，不根据结果重试、切换分类或扩大到未配对设备。不调用已选复核、HID、连接、配对、监听器、GATT、设置或用户配置。没有第三次枚举。
+3. 原始配对集合与 B 一样可能包含其他设备。只在各条目本次返回的数据内判别固定名称和校验归属，不向系统索取清单以外的信息。只有指定分类的阶段可出工作侧，禁止输出其他设备、名称类别分布、枚举总数及任何可对应到别的实体的字段。对非目标不做额外属性查找、身份定位或持久化。消息、输入及最终输出不作日志。
+
+### 9.3 复用边界与数据流
+
+**工程。** 在独立的 B-D1 开发副本从 T07-R3 的 23 项源和受审基准开始。封存 B、C 的副本不动。改动限 `tests/device/paired_contrast/`、两处 CMake 清单、B 的 `windows_paired.cpp` 及同目录新增私有 `windows_item_p.h`。将原 `WindowsResults::item` 的空值检查和 `WindowsItem` 包装提为共用的 `paired_detail::makeWindowsItem(DeviceInformation)`，保留原有投影、HRESULT、文本和寿命。此私有头仅在 B 平台实现及对照适配内包含，不添加生产入口、模式或运行时选择。原查询的重载、源接口、B 其他实现和 A、007 均不改。若无法满足此边界先回到方案审查。
+
+**真实适配。** 在测试专用源中实现 `ContrastApi`，满足 B 私有 `BleApi` 接口。把两个调用形态封在单一具名函数中，除是否传第三参外共用 MTA、选择器、两项属性、SDK 操作及结果访问。用可注入的窄调用接口逐项断言重载、参数和次数。操作逐一转发 Status、Cancel、ErrorCode、GetResults、Close，未知状态保持 Unknown。使用 B 已有 `makePairedSource`、`OperationLifetime`、`appendRow` 执行真实的取消、清理、属性提取和行筛选。不得自建另一套等待、配对资格或候选算法。每个 SDK 行以同一个 DeviceInformation 经上述工厂交还 B。
+
+**工作内观察。** 结果适配在交回行前对已有的 Name 做一次带长度的 `classifyName(...).candidate`，仅作定位。沿用 32768 码元上限、空名及嵌零规则。仅命中 Chromecast 时观察此行 Kind，记为 Aep、Interface 或 Other。用行及属性的转发替身观察 B 实际调用及返回值，不改返回、顺序或跳过条件。记录 `isPaired`、请求容器时无可用属性、属性种类、通过容器后进入 `name()` 的事实。未命中者只做原投影。额外观察抛错按 ReadPaired 映射，不冒充原查询的筛除证据。禁止直接保存 Name、Id、GUID、原始属性、SDK 对象或它们的视图作观察日志。
+
+**同一实体。** `ContrastSession` 使用 A 的一个 `QuerySlot`，每一步在同一工作线程执行一次 `PairedSource::read`，成功后将完整批次交 `buildCandidates`。共用只读的名称位计数函数对照原 `runPaired` 计数条件。对照器只保存一个指定目标的私有引用值，取自唯一通过的显式查询行。以 007 验证过的 UUID 文本去成对括号与分隔符、按文本高低位还原 16 字节，完整键由 `entityKeyFromContainer` 取得并与候选全键核对。仅在本次工作会话内比较，控制者只持有会话及固定摘要值。拒绝跨会话、跨进程或由外部输入构造引用值。首轮结束释放批次和 SDK 对象，第二轮在已通过原来源配对和容器检查的行中按此引用比对。两侧全键和 UUID 均相同才称 Same。任一方向矛盾按 Match/IdentityConflict 拒绝。没有有效容器时不得按名称推定身份。同名新实体不能借用前次证据。工作结束或放弃第二次时先关闭、等待排空，再销毁会话私有值，所有出口不得残留。
+
+**结算。** 每步独立使用第 3 节的 10 秒预算，提示等待不占用查询期。首步完成并获 Confirmed 后才受理第二步。交互失效、拒绝、中断、到期、清理失败后禁止后继查询。按第 3、4、6、8 节执行一次结算，轮询只取一次，异常、未确认清理或撤销不发布该步摘要。分配异常归当前步骤 Capacity，批次与候选判据不一致为 Match/Unconfirmed，不得降为零。控制台条件失效退出 2，拒绝、取消、缺少唯一目标或无法确认同一实体退出 3，调用失败、矛盾或到期退出 4，任一清理不明优先退出 5。两次唯一目标均可确认 Same 且清理完成才退出 0，与 H1 通过无关。
+
+### 9.4 摘要与解释
+
+仅允许输出固定目标标签、ExplicitAep 或 Original、下表状态、目标候选数分档 Zero/One/Many、已确认目标的连接三态、Same/Unknown/Different、步骤、原因、系统错误域与码、两类清理状态及退出码。各轮在完整成功且清理确认后输出。原始同名多行只输出 Ambiguous，不输出各行事实。对照期间操作者报告状态变化时，记录为时序不确定，不能判定根因。
+
+| 阶段 | 确定条件及判读 |
+| --- | --- |
+| NoNamedRow | 本轮未见匹配固定分类的行。若第二轮在有效行中找到了同一实体但分类不匹配，单列 NameFiltered，不输出原名。否则无法区分未返回与名称不匹配，禁止推断未配对。 |
+| PairingFiltered | 唯一同名行的 IsPaired 为假，未取其容器。证明当前实现的行过滤位置，不能证明被排除的就是获准实体，更不能直接绕开检查。 |
+| ContainerAbsent / ContainerType / ContainerRejected | 唯一同名行配对为真，分别为 WindowsItem 返回空属性、非 Guid/Text、是 Guid/Text 但未进入 B 的名称投影。空属性含无法投影，不猜测底层实际类型。三者均无已核对身份。 |
+| Candidate | 唯一同名行完成投影，候选名称位计数为 One。Original 与 ExplicitAep 都成功且身份相同，说明本次未复现，不能把先前两次归因为连接状态。两值均不同则为 Different，停止并视为实体变化。 |
+| Ambiguous / Error | 多行、同批身份不唯一或状态不可核实不得选第一行。真实错误按第 6 节保留，优先于阶段归类。 |
+
+两轮基于不同时间，差异只为后续修复提供线索。明确记录实际 Kind、丢失阶段和能否比对身份。若显式 AEP 成功而原查询出现过滤，可据对应字段为单一缺陷另起修订。若仍无法定位，先列缺少的具体证据，不自动再查。两项属性与旧版单属性的差异此次未单独验证。
+
+**依赖。** 只在 BUILD_TESTING 下增加 `motedeck_paired_contrast_tests` 和显式手工目标 `motedeck_paired_contrast`。前者按 004 注册 `contrast.`，使用合成 SDK 和权限输入，不链接可启动实测的入口。后者沿用现有探针的 EXCLUDE_FROM_ALL、EXCLUDE_FROM_DEFAULT_BUILD、普通权限和测试输出目录。复用 `console_input.cpp`、`motedeck_windows_paired`、已有的 Windows SDK、windowsapp、advapi32 和测试专用 GoogleTest。手工目标不链接 GoogleTest。无新增第三方、驱动、发布文件或四程序依赖。M2 比较 B 库、测试、手工目标和发布字节变化，M3 检查脱敏。现场只用新对照目标，正式 H1 仍使用原封存版。

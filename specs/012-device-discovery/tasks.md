@@ -2,6 +2,8 @@
 
 对应[需求](spec.md)、[实施方案](plan.md)和 [002 T05a](../002-client-architecture/tasks.md)。以下 T、AC 为 012 局部编号。第 1 版方案初审要求修改。A 的第 2 版独立复审、前置核对和实施交接见文末。
 
+第 3 版补 B-R2 的输入模式、受控中断及隔离验证，新增 AC-12 和文末 P-R2。独立方案复审、代码复审及离线验收已通过，B 的 H1 待实测。A 的验收证据及已关闭的 B-R1、B-R3 保留。
+
 ## 版本与准入
 
 本轮起点 `feature/client-architecture`，HEAD `00570d50a8fcac3d2e4b5eef072a47ad39030772`。以下读取版本为 `spec.md`、`plan.md` 的 SHA-256 前 12 位。独立工作树仅作对照，链接为整合位置，未交付部分不从中引用头文件构建。
@@ -35,9 +37,9 @@ A 的 T01 已获独立复审 `PASS`，T02 已在主工作区核对。两项的 A
 
 ### B · Windows 配对源
 
-- [ ] T06 · AC-01 至 AC-06、AC-09 至 AC-11 · 依赖 B 的 T01、T02、T05。仅在 `src/platform/windows/device/paired/`、`tests/device/paired/`、`tests/device/manual/` 和两处 CMake 清单交付 WinRT 工厂、SDK 替身、配对复核、只读手工入口。按 M、B1–B5、H0–H1 静态核对调用和隔离，不在自动测试触发设备。交付独立 B 待审版本。
-- [ ] T07 · AC 同 T06 · 依赖 T06。全新 Sol 在本页记录 B 代码和变更清单审查。按 M、B1–B5 和 H0–H1 跟踪实际工厂和替身共用的验证路径、配对限定、及时撤销、MTA 生命周期及探针授权，B 当前版本 `PASS` 方可验证。
-- [ ] T08a · AC 同 T06 的离线部分 · 依赖 T07 的 `PASS`。另一位 Sol 按 M、B1–B5 做双配置离线验证和 H0 构建。记录本轮源、生成配置、B 的独立目录、B 宿主与加载依赖的文件清单及摘要，封存完整的可复现实机检查版本。离线通过且能独立重取 B 版本才可勾选，仅放行 C 的离线开发。
+- [x] T06 · AC-01 至 AC-06、AC-09 至 AC-12 · 依赖 B 的 T01、T02、T05。仅在 `src/platform/windows/device/paired/`、`tests/device/paired/`、`tests/device/manual/` 和两处 CMake 清单交付 WinRT 工厂、SDK 替身、配对复核、只读手工入口。按 M、B1–B5、H0–H1 静态核对调用和隔离，不在自动测试触发设备。交付独立 B 待审版本。B5 的 P 另含文末 P-R2，T06 至 T08a 增量按文末同编号子项执行。
+- [x] T07 · AC 同 T06 · 依赖 T06。全新 Sol 在本页记录 B 代码和变更清单审查。按 M、B1–B5 和 H0–H1 跟踪实际工厂和替身共用的验证路径、配对限定、及时撤销、MTA 生命周期及探针授权，B 当前版本 `PASS` 方可验证。
+- [x] T08a · AC 同 T06 的离线部分 · 依赖 T07 的 `PASS`。另一位 Sol 按 M、B1–B5 做双配置离线验证和 H0 构建。记录本轮源、生成配置、B 的独立目录、B 宿主与加载依赖的文件清单及摘要，封存完整的可复现实机检查版本。离线通过且能独立重取 B 版本才可勾选，仅放行 C 的离线开发。
 - [ ] T08b · AC-09、AC-11 · 依赖 T08a。由 T08a 验证者核对 B 的受审版本及摘要，在 B 隔离目录按 H0–H1 实测。两轮首台必需条件均满足、无副作用才验收 B。不得用 C 版宿主、C 的观测或未复审的文件代签。B 快照丢失时按受审源和同配置重建并重新核验 T08a。任何实际改动重走受影响的 T06–T08a。
 
 ### C · 当前实体的 HID 归属
@@ -45,7 +47,7 @@ A 的 T01 已获独立复审 `PASS`，T02 已在主工作区核对。两项的 A
 - [ ] T09 · AC-06 至 AC-11 · 依赖 C 的 T01、T02、T05 及 T08a。仅在 `src/platform/windows/device/hid/`、`tests/device/hid/`、原手工宿主和两处 CMake 清单交付枚举、属性与状态核验、本地接口集合、合成测试和宿主复核模式。按 M、C1–C7、H0–H2 核对用同一请求重查配对及节点，无打开输入操作。交付 C 待审版本。B 实机记录未完成时保留该阻塞，不能代签。
 - [ ] T10 · AC 同 T09 · 依赖 T09。全新 Sol 在本页记录 C 独立代码审查。按 M、C1–C7、H0–H2 复核路径不透明、所有权、错误传播、节点三元组与集合边界、宿主无业务副作用和构建隔离。C 当前版本 `PASS` 方可验证。
 - [ ] T11 · AC 同 T09 · 依赖 T10 的 `PASS`。另一位 Sol 按 M、C1–C7 及 A、B 回归进行双配置离线验证，按 H0、H2 重查首台样机，逐 AC 记录实际证据。宿主本轮后查不能复用 B 的旧结果。两类必需项都通过才验收 C。
-- [ ] T12 · AC-01 至 AC-11 · 依赖 T05、T08a、T08b、T11。汇总本页已独立核实的版本、逐条 AC 和 H 各机型记录，向 002 T05a 交付对照。缺少首台实测或任何必需项不勾选。T05b 的输入源与描述、T05c 的切换和重连、T11 联调、第二阶段补测保持各自状态。
+- [ ] T12 · AC-01 至 AC-12 · 依赖 T05、T08a、T08b、T11。汇总本页已独立核实的版本、逐条 AC 和 H 各机型记录，向 002 T05a 交付对照。缺少首台实测或任何必需项不勾选。T05b 的输入源与描述、T05c 的切换和重连、T11 联调、第二阶段补测保持各自状态。
 
 ## M · 每项共用的构建及隔离检查
 
@@ -172,22 +174,23 @@ $probe = Join-Path $build 'tests/Release/motedeck_device_probe.exe'
 
 | AC | 任务及验证 | 当前结果 |
 | --- | --- | --- |
-| AC-01 | T03–T08a · A1、B1、B2 | A 独立验收通过。B 待实施。 |
-| AC-02 | T03–T08a · A2、B2 | A 独立验收通过。B 待实施。 |
-| AC-03 | T03–T08a · A3、A4、B2、B5 | A 独立验收通过。B 待实施。 |
-| AC-04 | T03–T08a · A5、B2 | A 独立验收通过。B 待实施。 |
-| AC-05 | T06–T08a · B1–B4 | 待实施 |
-| AC-06 | T03–T11 · A6、A7、B3、B4、C5、C6 | A 独立验收通过。B、C 待实施。 |
+| AC-01 | T03–T08a · A1、B1、B2 | A、B 离线独立验收通过。 |
+| AC-02 | T03–T08a · A2、B2 | A、B 离线独立验收通过。 |
+| AC-03 | T03–T08a · A3、A4、B2、B5 | A、B 离线独立验收通过。 |
+| AC-04 | T03–T08a · A5、B2 | A、B 离线独立验收通过。 |
+| AC-05 | T06–T08a · B1–B4 | B 离线独立验收通过。真实枚举见 H1。 |
+| AC-06 | T03–T11 · A6、A7、B3、B4、C5、C6 | A、B 离线独立验收通过。C 待实施。 |
 | AC-07 | T09–T11 · C1–C3、C6 | 待实施 |
 | AC-08 | T09–T11 · C3–C6 | 待实施 |
-| AC-09 | T03–T11 · M3、A7、B3、B5、C5、C6、C7、H0 | A 独立验收通过。B、C 待实施。 |
-| AC-10 | T02–T11 · M1、M2、H0 | A 双配置构建、回归及发布对照独立验收通过。B、C 待实施。 |
-| AC-11 | T06–T12 · P、H0–H2 | 待实测 |
+| AC-09 | T03–T11 · M3、A7、B3、B5、C5、C6、C7、H0 | A、B 离线独立验收通过。H1 待实测，C 待实施。 |
+| AC-10 | T02–T11 · M1、M2、H0 | A、B 双配置构建、回归及发布对照独立验收通过。C 待实施。 |
+| AC-11 | T06–T12 · P、H0–H2 | B 的 P 与 H0 通过。H1、H2 待实测。 |
+| AC-12 | T01-R2、T06-R2、T07-R2、T08a-R2、T12 · P-R2 | 第 3 版方案复审和 B 离线独立验收通过。 |
 
 | 范围 | 原设计 | 独立方案审查 | 实施 | 独立代码审查 | 独立验证 |
 | --- | --- | --- | --- | --- | --- |
 | A | 第 2 版 | 第 2 版 `PASS` | 主仓 `6922fe4` 上的 22 项返工文件 | 首审 `CHANGES_REQUIRED`，二审 `PASS` | T05 `PASS`，两配置各 117/117 |
-| B | 第 2 版 | 首轮要求修改，待复审 | 待 A | 待实施 | 离线待验证，实机待实测 |
+| B | 第 3 版仅 B-R2 | T01-R2 `PASS` | T06-R3 的 23 项实施文件 | T07-R3 `PASS` | T08a-R3 `PASS`，H1 待实测 |
 | C | 第 2 版 | 首轮要求修改，待复审 | 待 B 离线验证 | 待实施 | 离线待验证，实机待实测 |
 
 2026-12-27 · 原设计 `/root/t05a_design`。第 1 版交审范围为 `specs/012-device-discovery/spec.md`、`specs/012-device-discovery/plan.md`、`specs/012-device-discovery/tasks.md`。逐文件摘要随本轮交付给调度方，由独立审查人在本页追加审前版本，避免自引用。未改代码、未执行测试、未读取实机或用户数据。实施前须完成 T01、T02。
@@ -383,3 +386,186 @@ Release 生成四份非空符号。三个 PDB 的候选与基准大小一致。`
 旧版对照补跑 10 个合成用例，覆盖选择、身份及多端点，全部通过。由于默认 Python 缺 PySide6 和 WinRT 投影包，用 `python -B -X utf8 -` 在内存单独加载 `SelectionContractTests` 的旧源码和 `DeviceRecordSelectionTests`，给旧代码的字符串路径提供导入替身并断言未调用 `unbox_guid`。采用原用例的配对源替身，真实 WinRT 调用为零，旧版临时目录无残留。
 
 证据保存在两个独立构建目录的 `configure.txt`、`build-<配置>.txt`、`discover-<配置>.txt`、`tests-<配置>.json`、`discovery-<配置>.txt`、`config-<配置>.txt`、`ctest-<配置>.txt`、`comparison-<配置>.json`、`a7-m3-<配置>.xml`、`reviewed-files.tsv`、`targets.dot`、`release-link-comparison.txt`、`release-manifest.json`、`watchdog-pdb-comparison.json` 和 `legacy-isolated-replay.txt`。B、C、H0–H2、002 T05b/T05c、角色日志与 ZIP 及首台实机另有验收。002 T05a 整体继续待 B、C 和实机。
+
+### B · T07 首审与返工准入
+
+T07 首审由 `/root/code_review_012b` 在隔离基准 `6fb75497b16c15ca98a7dd071d7ca4571afab0fa` 核对。15 个实施文件和 3 个规格引用的交审清单 SHA-256 为 `FC647EB6C5C337E6833F14351532C37E248413A2D6C6AE647DF2F4B26F42BE28`。结论为 `CHANGES_REQUIRED`。首审未运行构建、测试或硬件。方案作者核对第 2 版原契约后，允许在 T06 范围内补齐以下保护。
+
+| 反例 | 最小复现和预期 | 验收 |
+| --- | --- | --- |
+| B-R1 · 分配保护 | 在 MSVC v143 Debug 注入 `PairedBatch` 默认构造的迭代器代理分配，以及 WinRT 两项附加属性的向量移动代理分配。首版静态检查存在 noexcept 终止路径。改用可抛的构造。配对批次必须返回 ReadPaired/Capacity，无部分批次，已取得的操作 Close 一次，释放本地引用和 MTA 并可重试。准备附加属性失败属于 EnumeratePaired/Capacity，未创建异步操作。双配置离线验证两条路径。 | AC-05、AC-06、B1、B3 |
+| B-R2 · 控制台中断 | 在首轮或二次复核已读源且请求在途时发出可控的 Ctrl+C 或 Ctrl+Break。首版的系统默认处理可直接退出。共用控制器必须撤销在途请求并执行 close/waitClosed，停止后续查询，正常主动取消退出 3。先结算的错误或到期保留并退出 4，清理未确认优先退出 5。强制结束进程不在该场景内。 | AC-06、AC-11、B5 |
+| B-R3 · 首次交互失效 | 首次分类或同意读入期间断开任一标准流，并使读入返回空或 EOF。首版短路为退出 3。每次读入后先复核标准流，失效退出 2，零工厂、零设备查询。交互正常的 EOF 或拒绝仍为 3。 | AC-11、B5 |
+
+#### T06 · 首审返工交接
+
+隔离工作树 `.build/work-012b` 维持基准 `6fb75497b16c15ca98a7dd071d7ca4571afab0fa`。复审候选含下列 18 个实施文件，逐文件清单位于该工作树的 `.build/b/rework-source-sha256.tsv`，清单 SHA-256 为 `FA449DD0E1CE2F3B0F1D57912EF6EA97A5C4B609FD41E1DBBC256570730FCE5E`。含三份规格引用的完整清单为 `.build/b/rework-implementation-sha256.tsv`，首审清单保存在 `.build/b/t07-first-review-sha256.tsv`。
+
+| 位置（相对 C++ 工程） | 复审文件 |
+| --- | --- |
+| 目标登记 | `src/CMakeLists.txt`、`tests/CMakeLists.txt` |
+| `src/platform/windows/device/paired/` | `ble_api.h`、`paired_source.cpp`、`property_names.cpp`、`property_names.h`、`selected_query.cpp`、`selected_query.h`、`windows_paired.cpp`、`windows_paired.h` |
+| `tests/device/manual/` | `probe_control.cpp`、`probe_control.h`、`probe_main.cpp` |
+| `tests/device/paired/` | `allocation_tests.cpp`、`ble_fixture.h`、`enumeration_tests.cpp`、`privacy_tests.cpp`、`probe_tests.cpp` |
+
+- B-R1 · 配对批次使用可抛的定长零元素构造。WinRT 附加属性通过持有两个字符串的 iterable 与迭代器提供给原 FindAllAsync。复用 A 的 AllocationProbe，以合成调用历史核对 Capacity、无半表、持有对象清理及成功重试。Debug／Release 配对源分别注入 37／25 个分配点，其中 ReadPaired 为 25／17，007 转换 Match 为 8／4。附加属性路径双配置各注入 3 点，均为 EnumeratePaired/Capacity，异步操作创建为零。
+- B-R2 · 控制台处理器只设置本进程的中断标志。共用控制器处理首轮和复核的主动撤销、等待和退出码。合成测试核对读入中断、两轮各自在途的取消、保留已结算 Access 和 Timeout，以及清理未确认时退出 5。
+- B-R3 · 首次分类和首次同意读入后都复核三个标准流。合成测试将流失效与有效控制台上的空输入或 EOF 对照，均没有工厂调用。
+- Debug、Release 的 12 项 B 用例及全量 129 项各遍通过，独立 BUILD_TESTING=OFF Release 构建通过。定向与隐私结果见 `rework-focused-<配置>.xml` 和 `rework-paired-<配置>.txt`。手工目标仅显式编译，普通目标、发现和测试未启动手工入口或查询真实设备。T07 独立复审、T08a 离线独验和 T08b 仍待执行。
+
+#### T07 · 返工复审意见
+
+`/root/code_review_012b` 核对返工源清单 `FA449DD0E1CE2F3B0F1D57912EF6EA97A5C4B609FD41E1DBBC256570730FCE5E` 和完整清单 `3413CCF2F1C3BAA33D386E643A5BCCD2010220EFA5FBC49339486440CDC37AFB`。结论 `CHANGES_REQUIRED`，B-R1 和 B-R3 已关闭。B-R2 剩余 Win32 输入适配反例。启动时使用未启用 `ENABLE_PROCESSED_INPUT` 的控制台，令合成首轮或复核进入在途，再从该控制台输入 Ctrl+C。原适配只在提示读入时处理键记录，在途中不能收到控制事件。预期两轮分别撤销并确认回收，退出 3。无关输入保留，控制台模式退出时恢复。反例在自建无窗口伪控制台内运行，设备和用户桌面不参与。
+
+### B · 第 3 版输入模式修订与交接
+
+2026-12-27 · `/root/t05a_design` · 基准仍为 `6fb7549`。修订前本副本的 spec、plan、tasks 摘要依次为 `2A36FA54C6AC`、`E5AAD2E879B4`、`C060CDD32A08`。第 2 版规定受控中断和退出码，未规定宿主如何在输入处理位原关时接收信号、还原共享状态和验证实际输入路径。第 3 版仅补此项。以上两次 T07 及各自实施文件清单仍对应当时版本。现有试作不作准入或验收证据。
+
+- [x] T01-R2 · AC-06、AC-09 至 AC-12 · 依赖前述 T07 返工复审意见。由独立 Astra 复审三份修订文档，逐条核对方案第 7、8 节与下表的输入所有权、回收、隔离、构建边界和可复现性。记录三份摘要、范围及裁决。第 3 版明确 `PASS` 后才放行 B-R2 返工。
+- [x] T06-R2 · AC 同 T01-R2 · 依赖 T01-R2 通过及原 T02、T05。由 B 的 Sol 实施者先交付 P-R2 反例，再修正输入适配和组合。增量限 C++ 工程的 `tests/device/manual/`、`tests/device/paired/`、`tests/CMakeLists.txt` 和本页记录。复用相同控制台实现，核对未引入生产改动。按 P-R2 自查后交付完整 B 源清单、与上次逐项差异、三份规格摘要及待审版本，计入新增文件。
+- [x] T07-R2 · AC 同 T06 · 依赖 T06-R2。由独立 Sol 复审本轮完整 B 候选，按 M、B1–B5、P-R2、H0–H1 静态核对两种输入模式、真实处理器、清理顺序、错误优先级和仅测试依赖。复查 B-R1、B-R3 未回退，记录清单摘要及逐项裁决。完整 T07 通过才可交验证。
+- [x] T08a-R2 · AC 同 T08a · 依赖 T07-R2 通过。由第三位 Sol 对同一版本执行 T08a 全部项目，双配置逐行记录下表及 B-R1、B-R3 回归，包含目标和用例名、命令、结果、清理与依赖证据。依 M2 对照测试开关、发布导入及体积，确认 ConPTY 仅进测试，H0 仅构建和封存。全部离线证据通过方可合入 T08a 结论。T08b 的 H1 仍另行实测，H2 留给 C。
+
+#### P-R2 · B5 追加的离线反例
+
+沿用 P 的授权、输入、输出及数据源替身和调用计数。涉及模式时只操作替身或本例新建的私有伪控制台。每例均断言实际设备工厂、HID 调用、用户控制台访问为零。下表的返回码指共用宿主控制器及其显式收尾后的最终结果。用例名可按测试套件拆分，验收须对应每一行。
+
+| 检查点 | 方法和通过条件 |
+| --- | --- |
+| P-R2.1 · 进入条件 | 分别模拟参数无效、非普通权限、任一流重定向、处理器注册或解除忽略失败，均不改输入模式。另在初始模式读取、复制输入句柄时失败。全部为 2、零查询，已取得的自有资源各释放一次，原标准流不关闭。读入遇 EOF 且流失效时仍为 2，流有效的拒绝或 EOF 为 3。 |
+| P-R2.2 · 模式所有权 | 原开与原关各走首次拒绝、复核拒绝、两轮成功、首轮查询异常、复核查询异常，分别查询 0、1、2、1、2 次，退出 3、3、0、4、4。原开写模式零次。原关只在首次提示前开启并复读一次，两个提示和两轮共用。退出前模拟另一位变化及原句柄被替换，断言只用副本按当前模式清除处理位，其他位保留。已被清除时不再写。 |
+| P-R2.3 · 准备失败 | 原关时分别模拟设置报错且未生效、报错却已生效、核验读取失败和核验仍关。均不提示、不查询，按当前模式收尾，恢复确认后退出 2。对设置报错却已生效的反例，必须观察到一次还原和复读。 |
+| P-R2.4 · 清理失败 | 逐次注入还原前读取失败、还原写失败、复读失败、复读仍开、关闭副本失败、注销处理器失败。读取失败不盲写。任一步失败保留首清理错且继续其他清理，覆盖原结果 0、2、3、4 为 5。以延迟清理替身确认查询未排空期间处理器和临时模式仍在，查询 close、waitClosed 后才还原、关闭副本、注销。每项仅按取得的责任执行一次。 |
+| P-R2.5 · 中断与结算 | 用处理器分支和合成工作分别覆盖 Ctrl+C、Ctrl+Break，含提示正等输入、首轮或复核在途、重复中断、已到期或失败、迟到成功、清理未确认。提示读入另测已有的 `0x03` 记录。中断后无新查询，对仍在途的请求主动撤销一次，等待全部已建所有者关闭。交互有效时普通中断为 3，先结算的到期或失败仍为 4，清理不明为 5。在途时在替身队列放入无关普通键。收尾后该键仍在，等待期间输入适配的按键读取、扫描、清空和重放次数均为零。 |
+| P-R2.6 · 真实控制台输入 | 按下述步骤在两个独立伪控制台内分别取消首轮、复核。两次均须确认原关、在途已开、结束恢复。合成配对查询分别为 1、2，主动取消目标轮各一次、退出 3。仅核实 Ctrl+C 的实际输入链路。 |
+| P-R2.7 · 隔离和回收 | 注入子进程启动失败、未收到就绪标记、子进程异常退出。父测试必须拒绝成功判定，继续排空并在预算内回收本例资源。按 M3 核对失败时仅固定标签或错误码，无原始控制台内容、控制序列转储、路径、句柄或身份。 |
+
+**P-R2.6 操作次序。** 两例都以合成普通权限、有效交互流和显式同意进入。实际控制台处理器、模式管理和输入适配与手工入口同源。子进程在私有控制台先清除处理位并读回确认。提示答案用固定合成输入。复核例先放行首轮唯一匹配。目标轮的合成源进入工作后保持未完成，确认处理位已开并发出一次固定就绪标记。父进程收到该标记后才向私有输入管道写入一个 Ctrl+C 字节 `0x03`，不追加回车。子进程不得直接置中断标志或主动放行成功。观察到撤销才放行收尾，在宿主返回后核对处理位已还原和目标轮关闭。由子例断言宿主结果为 3 并回送一次固定通过标记。父侧要求就绪与通过标记顺序正确、子测试正常退出 0，不能把超时、断管、控制台关闭或默认事件终止当作成功。
+
+**隔离预算。** 每个原生场景独立执行，从创建至子进程正常退出总计最多 8 秒，另留 3 秒清理，均在原单例 30 秒外限内。进入失败收尾后停止写入、释放多余端点，仍并行排空输出，仅在必要时终止本例未退出的子进程并等待。释放伪控制台及管道、线程、进程、启动属性等自有资源。标记匹配采用有界缓冲，超限记失败且继续丢弃排空。超时、未确认回收、无法创建隔离环境均不能判通过。禁止为本项操作用户控制台、广播信号或运行手工宿主。
+
+#### T06-R2 · 第 3 版实施交接
+
+调度方转录的 T01-R2 独立复审由 `/root/review_012` 完成。基准 `6fb7549` 的第 3 版 spec、plan、tasks 摘要前 12 位依次为 `831F027B8B7E`、`733A0492A849`、`21E9AC4BBD39`，裁决 `PASS`。按原 T02 复核本副本基线中的 007 公开实体转换、`6922fe4` 修正和 A 的 T05 交付记录。两配置继续使用同一 Qt、MSVC、SDK 和固定 GoogleTest 归档。
+
+- 本轮 B 的完整 23 个实施文件逐项列在隔离副本 `.build/b/r2-source-sha256.tsv`，清单 SHA-256 为 `5F14AF0A0C8F172FC6C92402E1757FDC481AC056D476332F8B37A5B94DCFE7D9`。与上轮 18 文件相比，变更 `tests/CMakeLists.txt`、`tests/device/manual/{probe_control.cpp,probe_control.h,probe_main.cpp}`、`tests/device/paired/probe_tests.cpp`，新增 `tests/device/manual/console_input.{cpp,h}`、`tests/device/paired/console_input_tests.cpp`、`tests/device/paired/private_console_process.{cpp,h}`。逐项差异见 `.build/b/r2-source-delta.tsv`，连同三份规格的总清单为 `.build/b/r2-implementation-sha256.tsv`。
+- 按 §8 在权限和三个流合格后才安装输入作用域，复制 stdin 并核对实际输入类型。原关闭时按需开启并核验。退出先回收查询，再从副本读当前模式，只恢复本次尝试设置的一位。模式收尾、关闭副本和注销处理器的首个失败单列，优先退出 5。
+- P-R2.1 至 P-R2.5 由 `ProbeControl.ConsoleModeAdmission`、`ConsoleModeOwnership`、`ConsoleModePreparationFailures`、`ConsoleModeCleanupFailures`、`ConsoleInputSignals` 与原 `FirstPromptStreamLoss`、`ConsoleInterruption` 对照。含原开／原关、准备时副作用、还原前读取、写入、复读、重复收尾及查询先排空。合成 Ctrl+C/Ctrl+Break 回归同时核对等待期间不读下一普通键。
+- P-R2.6、P-R2.7 由 `ProbeControl.NativeConsoleInterruption`、`NativeConsoleIsolationFailures` 覆盖。启动期只继承专用 NUL 流，子进程验证由父进程创建且匹配本子进程的本地共享内存票据，并确认自己的 ConPTY 只有自己附着，再将该子进程的标准流绑定到私有缓冲区并验证输入类型。手工入口不使用此测试专用绑定。父进程只向各自的 ConPTY 私有管道写一个 Ctrl+C 字节，持续排空有界输出，按就绪、通过标记和正常退出确认成功。初始和复核分别读合成数据 1、2 次，目标均取消一次、退出 3，处理位恢复且无关键保留。启动失败、无就绪及异常退出均不能通过，并回收自有资源。实际设备工厂、HID 和用户终端参与次数为零。
+- 实施自查 Debug／Release 的 B 组各 19 项、全量各 136 项，另做 BUILD_TESTING=OFF Release 构建。两配置手工目标仅显式构建，未运行。B-R1 和 B-R3、隐私见证及原回收测试同时回归。记录见 `.build/b/r2-paired-<配置>.txt`、`r2-ctest-<配置>.txt`、`r2-focused-<配置>.xml`。ConPTY 只由离线测试导入，发布目录及依赖对照见 `r2-release-comparison.json`。T07-R2 独立复审、T08a-R2 离线独验和 T08b 实机验收仍待执行。
+
+#### T07-R2 · 复审意见
+
+`/root/code_review_012b` 核对第三版实施源清单 `5F14AF0A0C8F172FC6C92402E1757FDC481AC056D476332F8B37A5B94DCFE7D9` 及完整清单 `CE319F3729CE4E96B54BC2CCB827566D97018D94EAA533906F8003DBA55C3848`。结论 `CHANGES_REQUIRED`，仅余 P-R2.7 的私有 ConPTY 失败回收。宿主两种输入模式、两轮中断、模式与处理器收尾、B-R1、B-R3 及发布依赖边界已核对通过。
+
+P-R2.7 最小反例是在私有子进程进入合成查询后，让父侧 `PeekNamedPipe` 或 `ReadFile` 返回非 `ERROR_BROKEN_PIPE` 的错误。原实现停止唯一排空者，但直到析构才关闭读端。早期 Windows 版本中的同步 `ClosePseudoConsole` 可因此在判定清理预算之前持续等待。按已审 §8 返工，正常路径继续排空；不可排空时由读端所有者先断开读端再发布失败状态。失败用例不得发送中断或判为通过，必须确认仅回收本例的资源，并分别核对两种读取错误及关闭先后。此处不改验收标准或手工宿主。
+
+#### T06-R3 · P-R2.7 定向返工交接
+
+隔离基准为 `6fb7549`，继续沿用已审第三版 §8。相对 T06-R2 仅变更 `tests/device/paired/private_console_process.cpp`、`private_console_process.h` 和 `console_input_tests.cpp`。B 的 23 个实施文件见 `.build/b/r3-source-sha256.tsv`，SHA-256 为 `373AE580809E071B3E35D088DB1A8D6361F8C28BE8CBCD771B2993B9B6477EFE`。逐项差异见 `.build/b/r3-source-delta.tsv`，含三份规格引用的总清单为 `.build/b/r3-implementation-sha256.tsv`。T06-R2 的两份清单保留供对照。
+
+- 排空线程独占输出读端。在 EOF、不可继续读取或退出时先释放读端，再发布终态。主流程在活跃排空或已断开读端的情况下关闭 ConPTY。读取错误与 EOF 分别处理，关闭资源成功不替代用例通过条件。
+- `ProbeControl.NativeConsoleDrainFailures` 在已就绪的私有伪控制台场景分别注入 `PeekNamedPipe` 的 `ERROR_ACCESS_DENIED` 和 `ReadFile` 的 `ERROR_READ_FAULT`。两例均断言读取错误保留、关闭 ConPTY 前已断开读端、未发送 Ctrl+C、未判成功，并在清理预算内回收子进程及本例资源。再次核对正常 EOF、既有启动失败、无就绪标记和异常退出。
+- Debug、Release 各通过 B 组 20 项及全量 137 项，另复核 BUILD_TESTING=OFF Release。证据见 `.build/b/r3-paired-<配置>.txt`、`r3-ctest-<配置>.txt` 和 `r3-release-comparison.json`。本轮只执行离线合成与私有控制台检查。T07-R2 新版本复审、T08a-R2 离线独验及 T08b 实机验收仍待执行。
+
+#### T07-R3 · 独立代码复审
+
+2026-12-27 · 独立审查者 `/root/code_review_012b`（Sol xhigh，默认速度）。基准 `6fb75497b16c15ca98a7dd071d7ca4571afab0fa`，23 个源与含规格引用的 26 项清单 SHA-256 分别为 `373AE580809E071B3E35D088DB1A8D6361F8C28BE8CBCD771B2993B9B6477EFE`、`84E597D48B2EA207CA425F69C3AF33F4D0F1E69FFCE97CF468A8CEFAA371292B`。三项差异清单摘要为 `0B306C7C13714C342F4318C40C36B1D7F493DED2ADC458FBB2634C931EAFDCBA`。逐项匹配，裁决 `PASS`，仅放行离线独验。
+
+P-R2.7 已关闭。当前线程独占输出读端，收到 EOF 或不可继续读取的错误时先断开读端，再发布终态。关闭伪控制台时已有活跃排空者，或读端已断开。新增 Peek、Read 读错测试检查错误码、关闭顺序、未发送 Ctrl+C、未判成功及限时回收。宿主及已通过的 B-R1、B-R3 文件摘要未变。本段转录独立审查者的只读复审结论。
+
+#### T08a-R3 · B 独立离线验收
+
+2026-12-27 · 程序版本同 T07-R3，独立验证者 `/root/verify_012b`（Sol xhigh，默认速度）。开工时核对主仓与隔离树的 `git status --short --branch`、`git branch -vv`。隔离树 `.build/work-012b` 为 detached HEAD。构建前逐项核对 26 项摘要，逐项使用同一受审源码。下面的验证目录均相对该隔离树。
+
+Windows x64 10.0.22631，VS 2022 v143、MSVC 19.44.35214.0、Windows SDK 10.0.26100.0、CMake/CTest 3.24.2、Qt 5.13.2 MSVC x64、默认 `zh_CN`。从主仓只读使用固定 GoogleTest 1.14.0 归档，SHA-256 为 `8AD598C73AD796E0D8280B082CEBD82A630D73E73CD3C70057938A6501BBA5D7`。
+
+- M1。以 `.build/vb3` 为全新 B 目录。执行 `cmake -S . -B .build/vb3 -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH=<Qt5> -DMOTEDECK_GTEST_ARCHIVE=<固定归档> -DBUILD_TESTING=ON --graphviz=.build/vb3/targets.dot`。两配置均执行 `cmake --build .build/vb3 --config <配置> --parallel 4`、`ctest --test-dir .build/vb3 -C <配置> -N` 和 `--show-only=json-v1`。按 `-R "^discovery[.]"`、`-R "^paired[.]"`、`-R "^config[.]"` 及无筛选运行 `ctest --test-dir .build/vb3 -C <配置> --output-on-failure --no-tests=error`。Debug、Release 分别通过 A 组 10/10、B 组 20/20、配置组 50/50 和全量 137/137，无失败、跳过或超时。以相同选项从 `git archive 6fb7549` 在 `.build/va3/out` 重建双配置 A 基线，各发现 117 项。B 仅新增 20 项 `paired.`，均发现一次，超时设置为 30 秒。
+- M2。以 `.build/vo3` 为单独干净目录，加 `-DBUILD_TESTING=OFF` 并省略 GoogleTest 参数。Release 默认构建通过，`ctest --test-dir .build/vo3 -C Release -N` 发现 0 项，无测试及手工目标、GoogleTest 构建目录和 SDK 外新增依赖。A→B 的图仅增配对静态库、B 测试、手工宿主和 `windowsapp`。四个入口跨两配置的八条归一链接命令一致，Release 的 DLL 导入逐项一致。A、B 和 OFF 的 Release 交付目录各有六个文件，文件名及逐项大小相同，合计 993,426 字节。原 core、buttons 依赖边保持一致。`dumpbin /imports` 仅在 B 测试发现 `CreatePseudoConsole`、`ClosePseudoConsole`。Release 的 `LNK4099` 是基线与 OFF 均复现的 Qt 启动库 `qtmain.pdb` 缺失警告。逐文件、符号、链接与导入见 `release-file-comparison.json`、`link-and-additions.json` 与 `imports-*`。新增隔离文件各配置的字节数如下。
+
+| 配置 | B 静态库 | B 测试 EXE | B 手工宿主 EXE |
+| --- | ---: | ---: | ---: |
+| Debug | 5,179,388 | 3,220,480 | 1,207,296 |
+| Release | 2,084,748 | 811,520 | 158,720 |
+
+- M3。`paired.OutputPrivacy.SyntheticFailure` 双配置定向 CTest 与独立证据运行均通过。验证正常读取，合成最后一项属性的 ReadPaired/Access 与原 HRESULT，故意使唯一受控断言失败，子进程退出 1。stdout、stderr、OutputDebugString A/W、XML 各确认阳性见证，stdout 与 XML 同一失败场景和断言。每种敏感标记的检测阳性对照通过，实际捕获 UTF-8、UTF-16、大小写变体及 XML 解码零命中。调试 C++ first-chance 各 1 次，主动超限对照保留上限 1,048,576 字节并完成清理。捕获和合成控制台均只启动本组夹具。两个 `witness-<配置>` 下的独立 app、local、temp 目录在结束后为空。实际设备工厂及 HID 调用无入口，未操作用户终端、配置或进程。
+- 附加筛选最初误用了 `^paired[.]BleAllocation[.]`，CTest 因零匹配返回 8，原始记录保留。两项分配用例已通过 B 全组和两配置独立复跑。正式定向命令见 `.build/vb3/verify-witness.ps1`，该脚本使用准确 GoogleTest 用例名保存场景 XML，再用 CTest 完成 20 项 B 复跑并保存逐项 XML。
+
+| 检查 | 通过的直接证据与结果 |
+| --- | --- |
+| B1 · AC-01、AC-05 | `BleEnumeration.RequestAndGuid` 两配置通过。选择器仅配对，请求两属性。GUID 不对称字段与 007 字节序向量、大小写和两种文本形式一致。异型、非法保留值、缺容器和未配对逐行排除。合法 38 码元通过，39 与超长声明不复制。 |
+| B2 · AC-01 至 AC-05 | `BleEnumeration.RecordProjection` 两配置通过。ID 空、嵌零、重复和大小写、连接三态、多端点和双别名均核对。重查增加一次读取，目标消失无旧结果。跨容器同 ID 正倒序均拒绝且撤销旧资格，不同 ID 或空 ID 不合并同名容器。 |
+| B3 · AC-05、AC-06、AC-09 | `BleEnumeration.ErrorsAndLifetime`、`UnconfirmedClose` 两配置通过。初始化、选择器、创建操作、配对和结果属性失效按对应阶段保留原 HRESULT。缺配对对象 Malformed，取消 Interrupted，ErrorCode/GetResults 异常 System。终态才 Close 一次，释放项、属性、集合、操作及 MTA，未取得对象不清理。Status 无法确认和 Close 失败保留首错、单列清理并封锁。 |
+| B4 · AC-05、AC-06 | `BleEnumeration.TimeoutAndBounds`、`StorageLimits` 两配置通过。撤销与到期分开，Cancel 只一次，假钟验证 25 ms 复查。迟到终态不取结果；Cancel 或后续 Status 错误时保留首错与清理错误。4096 行、32768 码元、累计 4194304 码元及各上限加一结果相符，无半表。 |
+| B-R1 · AC-05、AC-06 | `BleEnumeration.Allocations` Debug/Release 分别注入 37/25 点，ReadPaired 25/17、Match 转换 8/4，最后一次有效读行后仍有 12/8 个注入点。`PropertyNameAllocations` 双配置各 3 点。均 Capacity、无部分结果、清理后可重试；属性配置失败时启动异步操作为零。 |
+| B5/P、B-R3 · AC-03、AC-09、AC-11 | `ProbeControl.Paired`、`FirstPromptStreamLoss`、`ConsoleInterruption` 两配置通过。无权限、错参数及重定向为 2、零读；首次拒绝、EOF 或无效分类为 3、零读；二次拒绝为 3、恰一读。两轮成功为 0、各读一次，连接三态不混；丢流、失效轮次、换目标、改名及歧义不再继续，查询失败 4，清理失效优先 5。B 不支持 `--interfaces`。 |
+| P-R2.1、P-R2.2 · AC-06、AC-11、AC-12 | `ConsoleModeAdmission`、`ConsoleModeOwnership` 两配置通过。失败门槛下零查询，原开不写。原关只开启一次并复读，按副本的当前模式仅清目标位，其他位保留。两种初始模式核对 0/1/2 次查询与 0/3/4 退出。 |
+| P-R2.3、P-R2.4 · AC-06、AC-11、AC-12 | `ConsoleModePreparationFailures`、`ConsoleModeCleanupFailures` 双配置通过。设置报错而生效仍恢复并复读，准备失败不提示、不查。还原失败不盲写，保留首清理错；还原、关副本、注销中的错误使原 0/2/3/4 变为 5。所有查询完成 close、waitClosed 后才撤去模式和处理器。 |
+| P-R2.5 · AC-06、AC-11、AC-12 | `ConsoleInputSignals`、`ConsoleInterruption` 双配置通过。两种处理器事件、提示中断、已有 0x03、首轮及复核在途、重复中断、先失败或到期、迟到成功与清理失败均覆盖。取消一次并保留结算优先级；在途不读取或改写无关按键。Ctrl+Break 为合成覆盖。 |
+| P-R2.6 · AC-09、AC-11、AC-12 | `NativeConsoleInterruption` 双配置各两例真实私有无窗口 ConPTY。原关、在途开启、收尾复原，首轮和复核分别合成查询 1、2 次。私有管道在收到就绪标记后只写一个 0x03，实际处理器促成目标轮各取消一次。保留无关按键，宿主退出 3，父收到通过标记及子例退出 0，确认回收。 |
+| P-R2.7 · AC-09、AC-10、AC-12 | `NativeConsoleIsolationFailures`、`NativeConsoleDrainFailures` 双配置各五例。启动失败、无就绪和异常退出均不判成功。就绪后注入 Peek 的 ERROR_ACCESS_DENIED 及 Read 的 ERROR_READ_FAULT，各保留原码、先断读端再关闭 ConPTY、无 Ctrl+C 或假成功，均在夹具预算内回收。M3 隐私回归同时通过。 |
+
+H0 双配置只显式执行 `cmake --build .build/vb3 --config <配置> --target motedeck_device_probe`，命令均退出 0，宿主没有被普通构建生成，也没有被 CTest 发现或启动。隔离封存目录为 `.build/vb3/h0`，包含基准源归档、按原摘要保留的 26 项覆盖文件、生成配置、固定测试归档、Debug/Release 宿主及对应 Qt DLL，以及根据 PE 导入表核对的本机加载依赖及其文件大小和摘要。封存的 Release 宿主为 `h0/Release/motedeck_device_probe.exe`，SHA-256 `769A50D14BE55EFEC15D316E4B7BF4F6C84E427713BC57E756558236790FFB91`。封存清单 `h0/sha256.tsv` 的 SHA-256 为 `8572E3B81AFD580A96D909E0E270452F2F5125934DB2FD165ABDD60810F74FCD`。`h0/build-instructions.txt` 可按同配置重建，原始构建、发现、执行、DLL 检查和见证结果在 `.build/vb3`。
+
+结论 `T08a-R3 PASS`，仅放行 C 的离线开发。H1 的 B 隔离版本和离线前置已齐备。本轮没有访问用户终端或查询实机，普通权限交互桌面、明确获准的样机及测试时旧程序、接收和其他输入测试是否在场均未核实。H1/T08b 首台两轮继续待实测。其他机型、H2、真实设备连接状态、C 及对应角色日志与导出验证继续按各自任务记录。
+
+#### T08b · H1 现场前置核对（待实测）
+
+2026-12-27 · `/root/verify_012b`（T08a 独立验证者，Sol xhigh，默认速度）。先在主仓与 `.build/work-012b` 分别检查 `git status --short --branch`、`git branch -vv`。B 固定基准 `6fb75497b16c15ca98a7dd071d7ca4571afab0fa`。受审覆盖的 26 项、H0 封存的 39 项及当前源码、spec、plan 均与受审摘要一致。H0 清单 SHA-256 为 `8572E3B81AFD580A96D909E0E270452F2F5125934DB2FD165ABDD60810F74FCD`，Release 宿主为 `769A50D14BE55EFEC15D316E4B7BF4F6C84E427713BC57E756558236790FFB91`。封存的 Qt DLL 和清单中列出的 20 个本机加载 DLL 已重核。B5 的两项授权负面对照在两配置均通过。
+
+Windows x64 10.0.22631。普通执行通道的三个标准流均为重定向。另用工具 `tty:true` 做独立 Win32 前置检查，三个标准流均通过 `GetConsoleMode`，令牌未提升，会话非零。该工具伪终端的控制台窗口不可见，未建立让现场操作者确认及输入的会话。固定映像名的进程快照命中 0，实际两轮开始前仍须确认旧客户端、其他输入测试和接收均未参与。记录见 `.build/vb3/h1/preflight.json`。
+
+现场须使用独立的普通权限可见控制台。由本独立验证者使用封存的 Release 版本运行 `& <封存宿主> --paired`，现场操作者选择 `1`（Chromecast Remote），在首读提示输入 `YES`。看到该类唯一候选且核对为获准样机后，在复核提示输入 `YES`。完整退出后全新启动第二轮，重做现场确认。逐轮只记录固定名称、候选数、首读和复核的配对及连接状态、同一容器核对、清理结果、允许的错误字段与退出码。两轮均需连接为真、同一实体核对成功且正常退出。B 的 H1 接受现场确认的样机，PID 和修订由 H2 核实。
+
+到本记录为止，实际宿主运行 0 次，真实配对查询 0 次，无退出码或实机观测。待现场人员及可见交互会话就绪后执行两轮。结论 `BLOCKED`，T08b 和首台 H1 保持待实测。
+
+##### 首次现场启动
+
+2026-12-27 10:54（UTC+08:00）。复核受审 B、H0 封存、Release SHA-256 `769A50D14BE55EFEC15D316E4B7BF4F6C84E427713BC57E756558236790FFB91` 和本机 DLL 后，在独立普通权限可见控制台运行一次封存宿主的 `--paired`。宿主在 10:54:47 退出 3，`input_cleanup=confirmed`。无候选数、首读、重查、查询清理或错误阶段证据。当前固定字段不足以判定具体退出点，未计为 H1 有效轮次。没有启动同窗口的第二轮。证据为 `.build/vb3/h1/live-1/result.json`，SHA-256 `D1A2E641D188C04DE594DE0827E1648CC3F48955190F4A54531A3125E44029D1`。
+
+按受审控制逻辑，参数、权限和控制台不合格走退出 2；退出 3 包含无效分类、拒绝或取消等分支。宿主以 `ReadConsoleInputW` 读取按键，无按键回显，按实际 Enter 提交。名称选择接受 `1`，两次同意分别精确接受 `YES`。用户要求重开后，在外部独立验证窗口增加三条既有固定提示的阶段标记，以便将下一次退出与所在阶段对应。实际设备读取、同意流程及封存宿主行为未变。
+
+##### 重开现场核对
+
+2026-12-27 10:56:28–10:56:53（UTC+08:00）。用户要求排查后重开一次。重新校验同一封存版本与本机依赖，随后在独立、未提升的可见控制台启动全新 `--paired` 宿主。验证窗口仅保留已批准的固定提示、状态、错误码和退出码，不保留输入、屏幕图或控制台转储。
+
+实际顺序为名称分类提示、首次只读同意提示、`paired name=Chromecast Remote candidates=0`、`paired cleanup=confirmed`、`paired input_cleanup=confirmed`，宿主退出 3。候选计数来自一次成功完成的只读配对表读取，证明名称分类和首次同意均通过。当前表没有符合 `Chromecast Remote` 分类的候选；这次检查没有确认样机配对状态和连接状态。无复核提示、复核身份或后续宿主。证据见 `.build/vb3/h1/live-2/result.json`，SHA-256 `8A987EC87C2D93869963E6A2A907021F45B8EB6CAEC6B280C164A3B4885EE2DA`。
+
+当前仅有一次实际首读结果，H1 要求的两轮唯一目标确认及已连接后的身份重查均未完成。结论 `BLOCKED`，首台 H1 和 T08b 保持待实测。若后续重新安排，应在获准样机可独立确认且现场条件再次满足时，继续使用同一封存 B 版本。H2 未执行。
+
+##### 操作者报告连接后再次启动
+
+2026-12-27 10:58:23–10:58:36（UTC+08:00）。操作者说明上一轮现场未连接，本次已连接，并明确同意重开同一封存 B 版本。操作者的说明单独记录。程序本轮仅观察到名称分类提示、首次只读同意提示、`paired name=Chromecast Remote candidates=0`、`paired cleanup=confirmed` 和 `paired input_cleanup=confirmed`，宿主退出 3。操作者现场确认这些固定结果；未保留其屏幕图。没有唯一候选，故未进入目标复核，也未启动第二个宿主。证据见 `.build/vb3/h1/live-3/result.json`，SHA-256 `1624BCB14084B5DEB3E9CFD9E8FE99BBD2CC0349E61A776526F6925BAFFBBC9D`。
+
+两次获同意并完成的首读均为零候选。宿主没有给出获准样机的当次配对、连接或同一实体观察。AGENTS.md 中的 `18D1:9450 / 0110` 初次识别、配对和连接记录仅为历史基线，当前 PID 与修订核对属于 H2。现行 H1 固定字段无法区分 Windows 枚举未返回目标、容器或配对事实被筛除、名称分类不匹配等情况，已将此证据缺口交给方案方。
+
+本次 `BLOCKED`。所需两次完整观察仍为 0 次，T08b、首台 H1 继续待实测。没有新的设备查询或窗口启动。
+
+### B-D1 · H1 零候选独立取证方案（待独立审查）
+
+2026-12-27 · `/root/t05a_design` · 在 B 隔离副本保留原 T07-R3、T08a-R3、T08b 全部记录。基准 `6fb75497b16c15ca98a7dd071d7ca4571afab0fa`，修订前 spec、plan、tasks 的摘要依次为 `831F027B8B7E / 733A0492A849 / 8C484803F00D`。C 第 4 版另用 AC-13，本项使用 AC-14 至 AC-16。合入时分别保留各版原审查证据。
+
+**现场补充。** 操作者另行确认 Windows 蓝牙列表显示名完全等于 `Chromecast Remote`。结合其先前说明，Windows 后一次显示已连接。封存 B 的两次已同意首读仍是上文 live-2、live-3 的零候选，两类清理均确认，退出 3。程序没有观察到目标名称原文或连接。不能由 Windows 列表推断 WinRT 返回对象种类或配对位。首次只读基线、003、操作者报告与当前程序输出分别保留。本修订未执行新的实际查询。
+
+**处置。** [方案第 9 节](plan.md)列出重载、配对位和属性差异。静态证据不足以认定具体根因。仅设计有目标且可停止的只读对照。无证据前不切生产重载、不放松身份条件、不重开旧版盲试。各岗位沿用本页的模型、速度、独立性和提交规则。以下任务均未放行。
+
+- [ ] D01 · AC-14 至 AC-16 · 依赖上文 T08b 证据及三份修订文档。由另一位 Astra 独立审查第 9 节与下表，核对旧版、B 的实际调用和微软接口，逐项确认授权、归属、区分能力、范围、退出与脱敏。记录三份文档摘要及结论。仅明确 `PASS` 且重新调度后方可实施。
+- [ ] D02 · AC-14 至 AC-16，回归 AC-04 至 AC-06、AC-09 至 AC-12 · 依赖 D01 通过。独立 Sol 使用单独副本核对 T07-R3 清单和 007 公开接口。先以同样零候选而不同筛除阶段的合成用例证明旧摘要无法区分。按第 9 节仅交付对照程序、测试、共用行包装与目标登记，保留原 H1 实现行为。按 D-A 至 D-F 自查并交完整版本、源清单、基准差异及分步结果。文档与实现分开交付。
+- [ ] D03 · AC 同 D02 · 依赖 D02。全新 Sol 独立代码审查，追踪两次查询的真实重载、SDK 生命周期、目标引用及释放、每条停止路径、同意和字段白名单。核实测试没有触及硬件，原宿主及生产工厂不含取证模式。逐项对照规定的文件范围，记录版本和裁决。完整版本 `PASS` 才交验证。
+- [ ] D04 · AC 同 D02 的离线部分 · 依赖 D03 通过。第三位 Sol 核对受审清单，按 M1–M3 验证 Debug、Release，回归 A1–A7、B1–B5、P、P-R2 与下表。用 `ctest --test-dir $build -C $mode -R '^contrast[.]' --no-tests=error --output-on-failure` 单独验证后运行全量。原 T08a-R3 的 137 项不得漏失。确认默认构建与 CTest 不启动现场程序，测试关闭时两新增目标均不存在。另显式执行 `cmake --build $build --config $mode --target motedeck_paired_contrast`，核实依赖、包体、手工程序和源摘要，无运行。全部离线通过并封存才可申请现场对照。
+- [ ] D05 · AC-14 至 AC-16 现场部分 · 依赖 D04 通过、另获现场授权且满足下列条件。D04 独立验证者按 D-G 单次执行并核验清理。交付每步实际状态、确定与不确定的结论及后续范围。未获同意、无法归属、未完成两项对照或清理不明时注明阻塞，不补跑。即使对照成功也不得勾选 T08b、T11 或 T12。
+
+| 离线反例 | 可复现步骤与判据 |
+| --- | --- |
+| D-A · AC-14 | 向共用控制器注入参数、权限、控制台和输入。额外参数、重定向、权限不明、提升或交互失效为 2。首次拒绝、EOF、Esc 为 3。均零源、零查询。第一次完成后拒绝或中断为 3、失去交互为 2，只有第一次调用。没有任何自动答复、第二个窗口、日志或设备访问。 |
+| D-B · AC-14、15 | 可记录调用的合成 SDK 逐项断言两步各取一次配对状态 true 的选择器，原样传入。两项属性与 B1 同序，首次明确 AssociationEndpoint，第二次走双参数重载。第二次在独立明确同意后才可发生。首步模拟空、错误 Kind、重复同名行含同容器重名、无有效资格或清理失败，均无第二次。错误 Kind 为 Match/Unconfirmed，重复行只显示 Ambiguous，退出 3。 |
+| D-C · AC-15 | 对首步及可受理的第二步分别注入无目标、同名但配对假、容器空属性、非 Guid/Text、无效 UUID 及唯一通过。前五种即使候选都为零，摘要须分别是 NoNamedRow、PairingFiltered、ContainerAbsent、ContainerType、ContainerRejected。配对假不读容器，容器无效不读端点或连接。唯一通过为 Candidate。名称提前观察不能替代原投影，缺配对对象或抛错只能报原错。 |
+| D-D · AC-15 | 用 007 B2 非对称 GUID 及等价文本测试 Same。完整键和容器都不同即 Different、退出 3。第二批同实体改为空名或不符合分类为 NameFiltered，无有效容器只记 Unknown。两侧只改变连接位不影响资格，连接真、假、未知均逐一保留。两步都成功、同一目标退出 0 时只记本次未复现。重复、同名替换或不一致不能输出错误的 Same。 |
+| D-E · AC-14、16 | 重放 B3、B4、P-R2 的撤销、超时、读属性、状态与清理失败、输入模式失效。按两步分别检查一次结算和一次释放，先关闭工作再还原输入。原始行 4096 和加一、名称 32768 和加一、分配故障验证上限及 Capacity。查询失败为 4，清理未确认优先 5。中断、失败均无该轮部分结果或后继查询。 |
+| D-F · AC-16 | 在 M3 隔离子进程经同一判定代码跑成功、指定行筛除、其他设备存在、第二步异常和故意失败。以合成名称、键、UUID、路径、端点及异常标记核查输出、调试通道、断言和临时文件。验证阳性对照，再要求零命中。改变无关设备数量、标识及别名不应暴露它们的任何字段。 |
+
+**D-G · 现场对照。** 维持同一台获准样机的当前状态，不要求按键、断连、切换配对或改名。先由验证者确认独立可见的普通权限控制台、旧客户端和其他接收未参与、封存对照程序与依赖一致。现场只需核对目标、在明确提示后自行输入 `YES`，仅在唯一身份成立且仍同意时再输入一次 `YES`。不能由代理代输或注入。执行一次 `& $contrast --chromecast`，其中 `$contrast` 为 D04 已核对的 Release 对照程序。无重定向、截图、转储或留存输入。现有 B 实机宿主与 C 均不启动。
+
+逐步仅记录时间、版本摘要、系统版本、授权和交互条件是否成立、第 9 节允许的字段与退出码。若显式 AEP 唯一通过而原查询不通过，列实际 Kind 与最早筛除位置，身份未证实则只作线索。两者均通过或首步不能定位，明确本轮未复现或缺哪项证据，保持阻塞。没有额外授权不作追加读数。后续若能定位，先补独立生产修复的 AC、设计、先失败再通过的同条件回归及影响清单，复审、验证、重新封存后再安排 H1。
+
+**C 的影响。** 本项不改 C 第 4 版的私有匹配、GUID 格式化和同批复核。C 离线合成结论仅适用于其受审副本。实机联调、H2 和最终签收保留阻塞。后续若改 B 的选择器、行筛选或属性合同，须向 C 同步版本、重审受影响的 C8 与目标登记并重新验证。封存 B 的 H1 与 C 的 H2 仍各需两轮独立通过。
