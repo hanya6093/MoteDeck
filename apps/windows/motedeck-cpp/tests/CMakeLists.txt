@@ -62,3 +62,16 @@ target_link_libraries(motedeck_buttons_tests PRIVATE GTest::gtest_main motedeck_
 
 motedeck_add_test(motedeck_ui_tests ui_tests.cpp ui.)
 target_link_libraries(motedeck_ui_tests PRIVATE GTest::gtest motedeck_ui)
+
+motedeck_add_test(motedeck_config_tests config/documents_tests.cpp config.)
+target_sources(motedeck_config_tests PRIVATE
+    config/changes_tests.cpp
+    config/fixture.cpp
+    config/fixture.h
+    config/mapping_tests.cpp
+    config/profiles_tests.cpp
+    config/protection_tests.cpp
+    config/records_tests.cpp
+    config/voice_tests.cpp
+)
+target_link_libraries(motedeck_config_tests PRIVATE GTest::gtest_main motedeck_config Qt5::Core)
