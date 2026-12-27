@@ -40,9 +40,9 @@ A、B、C 的设计可同时送审，分别记录结论。每项的 CMake 变更
 X01–X04 为 [008](../008-ui-resources/tasks.md) 和 009 同一组任务，双方记录同一候选、独立意见和运行证据。以下 AC 为 009 编号。原 008 B 可在独立副本验收，共用入口合入主仓必须通过本单元。双方的设计审查均不要求对方先完成 X01。009 T06–T11 不以 X 为前置。X 和 009 B、C 有交叉时排队修改相同文件，后到者按实际上游重审受影响部分、回归已交付项。
 
 - [x] X01 · AC-01、AC-02、AC-10、AC-11 · 前置为 008、009 的共用入口规格、公开接口及方案可查。两边各由独立 Astra 核对方案第 7 节、008 B 与 X、源码和下方 VX，对照 X-R1 至 X-R3 核对启动条件、交付失败、接入点、两种收尾路径和测试依赖，分别在所属清单记版本与意见。两边对同一组接口均有 `PASS` 才交 X02。
-- [ ] X02 · AC-01、AC-02、AC-10、AC-11 · 依赖双方 X01 通过、008 B04 与 009 T05 验收。在独立候选中保留 008 B 的受审源与测试，按第 7 节合并 `src/app/widget_main.cpp`、`src/app/service_main.cpp`、`src/CMakeLists.txt` 和 `tests/CMakeLists.txt`，在 `src/app/process/` 与 `tests/process/` 交付一次准备、异步准入、读取移交与回收、取消、专用工厂、隔离部署及 VX。按 M、A、VX 与已交付项自查。逐个列出复用文件与适配增量，确保没有第二套入口、等待环或提前启用的样式和实际资源日志。
-- [ ] X03 · AC-01、AC-02、AC-10、AC-11 · 依赖 X02。全新 Sol 独立审查同一份候选的代码、目标及 VX，复核 X-R1 至 X-R3，覆盖两种异常、两类准入通知、停止与回收、标准译本、索引和对象销毁顺序。只在两清单记录独立意见和受审版本。当前代码 `PASS` 才交 X04。
-- [ ] X04 · AC-01、AC-02、AC-10、AC-11 · 依赖 X03 的 `PASS`。另一位 Sol 在独立新目录执行中英文各 Debug、Release 的 M、A、VX、008 已交付的 V0–V2 及 V2-R、已交付的 B/C 和全量回归。核对三组 VX 的逐项证据及未覆盖部分。分别在两清单登记同一版本的真实程序、替身和未测项。全部通过才允许本次共用入口独立合入，原方案、已验收库、适配代码及验收记录分开提交。
+- [x] X02 · AC-01、AC-02、AC-10、AC-11 · 依赖双方 X01 通过、008 B04 与 009 T05 验收。在独立候选中保留 008 B 的受审源与测试，按第 7 节合并 `src/app/widget_main.cpp`、`src/app/service_main.cpp`、`src/CMakeLists.txt` 和 `tests/CMakeLists.txt`，在 `src/app/process/` 与 `tests/process/` 交付一次准备、异步准入、读取移交与回收、取消、专用工厂、隔离部署及 VX。按 M、A、VX 与已交付项自查。逐个列出复用文件与适配增量，确保没有第二套入口、等待环或提前启用的样式和实际资源日志。
+- [x] X03 · AC-01、AC-02、AC-10、AC-11 · 依赖 X02。全新 Sol 独立审查同一份候选的代码、目标及 VX，复核 X-R1 至 X-R3，覆盖两种异常、两类准入通知、停止与回收、标准译本、索引和对象销毁顺序。只在两清单记录独立意见和受审版本。当前代码 `PASS` 才交 X04。
+- [x] X04 · AC-01、AC-02、AC-10、AC-11 · 依赖 X03 的 `PASS`。另一位 Sol 在独立新目录执行中英文各 Debug、Release 的 M、A、VX、008 已交付的 V0–V2 及 V2-R、已交付的 B/C 和全量回归。核对三组 VX 的逐项证据及未覆盖部分。分别在两清单登记同一版本的真实程序、替身和未测项。全部通过才允许本次共用入口独立合入，原方案、已验收库、适配代码及验收记录分开提交。
 
 ## 第二阶段 · 集中边界、修复和回归
 
@@ -292,7 +292,7 @@ C4 · 以下两轮各自独立重复 C1–C3，仅将 C3 的无明细断言替�
 | A | T02R `PASS` | `3329a94` 加 27 文件修订候选，摘要 `9F5F403CD037` | T04 三审 `PASS`，A-R1 至 A-R5 均关闭 | T05 `PASS`，两配置各入口 8/8、全量 103/103 | D1、正式启动器、完整发布 |
 | B | T02R R7 `PASS` | 待 T05 | 未进入 | 未进入 | 三通道真实进程与诊断 |
 | C | T02R R7 `PASS` | 待 T08 | 未进入 | 未进入 | 五通道、帧、清理与销毁 |
-| X | X01 双方复审 `PASS` | 008 B04 隔离验证已通过，待 009 T05 | 未进入 | 未进入 | 共用入口及管理线程真实读取回收 |
+| X | X01 双方复审 `PASS` | X02 自查及首审修订见本页 | X03 首审 `CHANGES_REQUIRED`，修订版待复审 | 待 X04 | 共用入口及管理线程真实读取回收 |
 | D | 待第二阶段逐项细化 | 待第一阶段联调 | 未进入 | 未进入 | 逐项增列扩展与修复记录 |
 
 ### T03 实施者自查及待审版本
@@ -460,6 +460,37 @@ M 的 VS 项目、实际编译与链接、PDB 及 `dumpbin /symbols`、`/depende
 
 `review_008_009_entry` 对 X-R1 至 X-R3 的双方修订版独立复审，008 与 009 均为 `PASS`。受审 `spec.md / plan.md / tasks.md` 的 SHA-256 前 12 位为 009 主仓的 `EDF2367F9CCA / B281C1206377 / D117BBF0701B` 与 008 副本的 `FA19DFB2F997 / BDA9C5BB26E6 / CC80530E227E`。X02 须等待 009 A 的 T05 独立验证，接手时核对已验收 A 实物与受审接入点。X02 未开始。
 
+### X02 实施及自查
+
+共用候选位于 detached 工作树 `.build/work-entry-x`，基准 `5105d46c56ee3b4ac01e556f29c5c03fe98785f9`。X01 双方已同版通过，008 B04 来源为 `.build/work-008b`，009 A 的 T05 清单 27 份文件逐一匹配基准。受审接点与实物一致。候选 `.build/x-review/` 留存逐文件 SHA-256、两处分步 CMake 补丁、产物导入和交审清单。见 [008 同版 X02](../008-ui-resources/tasks.md#x02-实施及自查)。
+
+使用 Windows x64、VS 2022 v143、MSVC 19.44.35214.0、Windows SDK 10.0.26100.0、Qt 5.13.2 MSVC x64、CMake/CTest 3.24.2 和固定 GoogleTest v1.14.0 归档。分别配置 `.build/x-zh_CN` 和 `.build/x-en`。两语言各 Debug、Release 构建、显式翻译检查、发现列表及 CTest 均退出 0。四组各发现并通过 115/115，其中流程 11/11、新增 VX 3/3、资源和 UI 12/12，无失败、跳过或超时。T05 的原 103 个发现名称均保留。构建、发现及各组日志见候选内 `.build/x-logs/`。
+
+| 用例 | 实施者自查证据 |
+| --- | --- |
+| `SharedStartup` | 常规及保护观察映像均先有效保护和 Qt 桥，再创建唯一翻译会话。中文两角色分别通过就绪先到、回收先到及正常组，单一条件到达时角色初始化和上下文均为零。两个条件到齐后各初始化一次，本地就绪成功，退出 0。英文零任务和回收。Receiver、Watchdog 零会话。实际窗口销毁先于译者卸载。 |
+| `EarlyStop` | 中文两角色各验证受理后未启动、实际读取中，分别由原主循环和外部提前返回后的收尾路径完成。受控阻塞放行前取得应用线程独立回执。另测循环交接、已读未交付、回收先到、转送先到以及 Qt 安装内同步停止。英文在会话首次轮询前取消。全部零初始化、零上下文、零本地就绪，启动 `NotApplicable`、清理 `Succeeded`、系统退出 0。 |
+| `LoaderOutcomes` | 提交前失败、启动抛出、无效与延迟 future 按 `WorkerStart` 结算，延迟函数零次执行。真实 `get` 抛出用 `ReadException` 正常交付，单文件缺失保留分项结果。三类代理交付失败次序均无角色初始化及业务，保留启动 `Failed` 或先锁存的 `NotApplicable`，清理 `Failed`。关闭后日志为 `process.cleanup/failed`，阶段 `cleanup`，原因为 `unavailable`，及 `process.exit/failed`。系统实际退出 1。合成消歧经实际槽及原注册器验证四份 QM，`BadEntry` 与英文回退相符。 |
+
+在两语言两配置检查 48 个正式、常规和保护映像的导入、PDB、入口循环及工厂归属。Widget 使用 Widgets，Service、Receiver、Watchdog 的 Qt 直接导入仅 Core。Receiver 和 Watchdog 的 PDB 没有翻译工厂，正式程序 PDB 没有测试工厂或保护观察实现。中文 `bin`、`tests` 和两个测试子目录均有同一份已验应用 QM 与 Qt QM，共 118,418 字节。英文对应目录无部署。关闭测试时的单目标构建复核两语言部署。
+
+Release 以 T05 中文验收产物和同工具链重建的 `5105d46` 英文基线对照。Widget 和 Service 中文分别为 313,344 和 308,736 字节，各增加 90,624。英文分别为 305,664 和 301,056 字节，各增加 82,944。Receiver 和 Watchdog 两语言均为 219,136 字节，各增加 2,048，来自共享宿主，Qt 导入和翻译链接边界保持。Release 的四份 PDB 均生成。Qt 预编译启动库仍有基线的 `LNK4099`。
+
+本节为实施者自查。X03 与 X04 待独立执行。正式应用启动及实机操作仍归对应验收任务。
+
+### X03 首审与实施修订
+
+`code_review_entry_x` 对基准 `5105d46c56ee`、清单 SHA-256 `EFB05E3B94AF01A9BAA30A15851BA39110CC609E7402CBF032CE74EBCFCC4644` 的联合候选给出 `CHANGES_REQUIRED`。以下两项只修复既有 VX 约定的证据。首审清单与 X02 自查保留，修订版使用候选中的 `.build/x-review/candidate-x03-r1-sha256.tsv`。
+
+| 首审发现 | 实施修订及断言 |
+| --- | --- |
+| `SharedStartup` 与 `FailedReadyFirst` 可能由夹具计时回调先放行，缺少等待回收时的真实准入判断。 | 宿主实际判定资源已就绪且仍须等槽回收时发布一次应用线程回执。夹具在工作端仍扣住回收的情况下等到这条回执，核对零初始化和零上下文，然后放行。逐项比较就绪转送、真实判断、放行及回收的次序。 |
+| `FailedReclaimFirst` 只在取消调用栈里对清空的槽尝试转送。 | 夹具保留已收到的真实就绪，停止时撤销其转送资格。完成停止后，由独立 Qt 投递取出该次就绪并拒绝转送。宿主在后续应用线程调度释放资源。核对收回失败、停止、独立尝试、会话析构和资源释放的顺序，以及零转送、零初始化、零上下文、清理失败日志与系统退出 1。 |
+
+中文 Release 的进程组及额外复跑各出现一次旧父夹具的 `jobEmpty=false`，其余进程结果和清理断言通过。旧夹具在关闭已退出进程的父端句柄前只读取一次作业计数。按方案第 6 节的原有预算，父夹具先取已确认的退出码与结果，释放本轮进程和线程句柄，再等待实际的作业计数归零。截止仍有成员或查询失败继续判失败。首轮反例保留在 `.build/x03-r1-logs/`，最终回归单列于 `.build/x03-r1-final-logs/`。[Microsoft 作业计数说明](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_accounting_information)
+
+修订只改宿主观察点、释放调度和隔离测试。规格、方案、008 B04 资源库和正式部署输入均沿用已审版本。复审所需的版本及运行证据见候选 `.build/x-review/REVIEW-X03-R1.md`。独立复审与 X04 待执行。
+
 ### 逐项验收
 
 各项按下表在对应列追加测试名或操作、实际命令、环境、版本、期望与实测计数、退出码、结论、未通过原因及脱敏证据位置。M 每轮执行。B 覆盖 B 的端点，C 重验全部端点。第一阶段需 A、B、C 各自必需证据齐备才可交接 T02c。第二阶段实测前不关闭 009。
@@ -475,7 +506,77 @@ M 的 VS 项目、实际编译与链接、PDB 及 `dumpbin /symbols`、`/depende
 | AC-07 | C2 待验证 | D3 待验证 |
 | AC-08 | C3 待验证 | D3、D4 待验证 |
 | AC-09 | B1、B3、B5、C3 待验证 | D1、D2、D4 待验证 |
-| AC-10 | [T05](#t05-a-独立验收) 的 A 范围 `PASS`。M、A1、A-R3、A-R5 双配置通过，构建独立性、旧版对照和产物已核对。B1、C1–C3 和 VX 待验证。 | M、D1–D4 待验证 |
-| AC-11 | X01–X04、VX 与 008 同版待验证 | X 已合入时复测 VX 及 D1 相交路径 |
+| AC-10 | [T05](#t05-a-独立验收) 的 A 范围 `PASS`。M、A1、A-R3、A-R5 双配置通过，构建独立性、旧版对照和产物已核对。[X04](#x04-独立隔离验收) 的 M、A、VX 及单目标发布构建通过，已完成[主工作区复测](#009-x-主工作区正式集成回归)。B1、C1–C3 待验证。 | M、D1–D4 待验证 |
+| AC-11 | [X04](#x04-独立隔离验收) 与 [主仓集成回归](#009-x-主工作区正式集成回归) 均通过 | D1 相交路径按第二阶段再复测 |
 
 **验收界限。** 第一阶段四个真实进程使用与正式目标相同的入口对象，并装配测试工厂。生产程序的正式启动和桌面交互由 002 T04c、T11 待实测。Chromecast 实机、普通按键、输入释放和恢复由 002 T05–T08、T10–T11 及第二阶段相应任务待实测。第三阶段语音另验。
+
+### X03 修订版独立复审
+
+`code_review_entry_x` 对基准 `5105d46c56ee3b4ac01e556f29c5c03fe98785f9` 的 45 项修订候选给出 `PASS`。`.build/x-review/candidate-x03-r1-sha256.tsv` 的 SHA-256 为 `5B5934C1EC12137081576B6F861E77B351487A31D4B7D82FA01E2E70EBA51543`。独立复审核对 X-R1 至 X-R3、宿主真实准入判断、失败后的独立迟到转送及实际作业排空。首审意见和实施修订留存。
+
+### X04 独立隔离验收
+
+2026-12-27，`verify_entry_x` 独立验证同一版本，AC-01、AC-02、AC-10 的交叉回归与 AC-11 隔离结论均为 `PASS`。验证前后核对 45 项摘要和全部改动路径，23 项 B04 原样文件与来源匹配。009 受审规格、方案的摘要前 12 位为 `EDF2367F9CCA / B281C1206377`。工具链为 Windows x64、VS 2022 v143、MSVC 19.44.35214.0、SDK 10.0.26100.0、CMake/CTest 3.24.2、Qt 5.13.2 MSVC x64、GoogleTest 1.14.0 固定归档。命令及证据相对候选内 `.build/x04/`。
+
+| 检查 | 实际命令及结果 |
+| --- | --- |
+| M、VX、上游回归 | 分别以 `cmake -S . -B <新树> -G "Visual Studio 17 2022" -A x64 -T v143` 配置两树，固定 Qt 前缀、GoogleTest 归档和 `BUILD_TESTING=ON`，仅英文树传 `-DMOTEDECK_DEFAULT_LANGUAGE=en`。各组执行 `cmake --build <树> --config <配置> --parallel 6 --verbose` 及同配置 `--target motedeck_check_translations`，用 `ctest --test-dir <树> -C <配置> -N` 查发现并对入口组追加 `-R '^process[.]'`。按组、VX、K/P、005 B3 与全量执行 CTest，带 `--output-on-failure --no-tests=error`。四组全量各 115/115，由 core 23、buttons 1、diagnostics 22、config 46、resources 9、ui 3、process 11 组成；VX 各 3/3、K/P 各 5/5、005 B3 各 5/5、显式检查各 17 条。原 103 个测试名全部保留。命令均退出 0，无跳过、超时或失败。中文 Release 的 `SharedStartup`、`LoaderOutcomes` 用 `--repeat until-fail:6` 复跑共 12 次，全部通过。 |
+| A1–A3、A-R1–A-R5 | 四角色的空闲、回调、重复外部退出、桥确认截止与迟到清理通过。真实 Widget 窗口为 GUI 线程隐藏的 880 × 660 无边框窗口，`QObject::destroyed` 在清理前实际触发，后台零窗口。三种非法描述非零退出且零写者，正向输出探针仍完整。常规、观察映像每类各 16 个探针，stdout 和 stderr 独立检查归属、字节和 EOF，合成隐私标记零泄漏。静默差值 1/0/1，前任处理器恢复，Debug 窄宽 CRT 钩子成对恢复。同版 005 B3 的异常终止与可返回对照均通过。证据见 `*-process.log`、`*-005-B3.log`。 |
+| `SharedStartup` · 每配置中文 14 个、英文 6 个子进程 | Widget、Service 常规与观察映像均先保护及绑桥，再各建一次真实会话。中文 Widget 依次读标准和应用，Service 仅读应用，均实际 `launch/get` 各一次。就绪先到时顺序为实际 `ready`、转送、宿主等待回收判断、检查零准入、放行、回收；回收先到时顺序为回收、检查零准入、转送。两条件齐备后才初始化和就绪各一次，实际窗口销毁先于卸载。英文零槽、零读、零回收，Receiver、Watchdog 零会话。`EntryResult` 启动和清理均 `Succeeded`，实际退出 0。 |
+| `EarlyStop` · 每配置中文 18 个、英文 2 个子进程 | 已受理未启动和真实读取中各走原循环及外部提前返回后的收尾循环。工作端放行前应用线程完成停止及独立回执。覆盖循环交接、读完未交付、回收先到、转送先到、安装中同步停止。已终结结果保留，其余一次取消。英文初轮询前停止且零工作。全部零建窗、自检、本地就绪、上下文或业务；回收后才析构会话、确认清理、解绑和关闭写者。启动 `NotApplicable`、清理 `Succeeded`、实际退出 0。 |
+| `LoaderOutcomes` · 正常交付 | 各中文配置 Widget 7 个、Service 10 个子进程。提交拒绝零受理、启动、取值、回收。启动抛出、无效及 `deferred` 各一次启动尝试、零 `get`、零延迟执行、结果 `WorkerStart`。真实 `get` 抛出正常交付 `ReadException`。单文件失败保留可用应用译本或撤销已装的标准译本。正常交付后成功回收、资源就绪、初始化、本地就绪各一次，启动及清理均 `Succeeded`、实际退出 0。四份合成 QM 只由隔离 Service 装配。各英文配置两个子进程验证主动英文、零槽及零工作。 |
+| `LoaderOutcomes` · 代理交付故障 | 各配置中文 8 个子进程在真实 `get` 后、`set_value` 前注入异常。失败先锁存，释放 promise 后仅发布与消费一次失败回收。先见代理异常时为 `ReadException`、一次资源 `ready` 和转送，宿主检查仍待回收，启动 `Failed`。宿主先见失败回收时先停止并撤销转送，独立排队迟到尝试在析构前被拒，零转送，启动 `Failed`。应用先停有读取中和失败已锁存未回收两种，前者只取消，后者保留已终结结果，启动均 `NotApplicable`。各轮零初始化、就绪、上下文或业务，清理 `Failed`。已关闭日志为 `process.cleanup/failed`、`stage=cleanup`、`reason=unavailable` 和 `process.exit/failed`。受控 Qt 退出码为 0，MSVC 实际进程退出 1，作业无残留。 |
+
+M 审计 48 个正式、常规和保护观察映像。生成项目及编译、链接日志证明同一角色共享入口 OBJECT。正式目标装配正式工厂，隔离工厂限于测试；保护观察 OBJECT 与 `silentQtMessageCount` 仅在观察映像。`dumpbin /relocations` 及 `/imports` 证实 Widget 经 `QApplication::exec`，三个后台角色经 `QCoreApplication::exec`。`dumpbin /dependents` 核对后台仅 Qt Core，Debug 与 Qt 共用动态调试 CRT，Release 无调试 CRT。四正式程序均为 `asInvoker`，Release 使用 `/O2 /Zi /DEBUG:FULL /OPT:REF /OPT:ICF /INCREMENTAL:NO`。以 009 T05 中文产物及同工具链重建的 `5105d46` 英文产物为基线。四角色无新增直接导入，增量来自共用入口及静态翻译适配。Release 仍有 Qt 启动库的基线 `LNK4099`，四个产品 PDB 均非空。参见 `binary/images.tsv`、同目录实际导入、重定位及清单。
+
+| 语言 | 角色 | 基线 EXE 字节 | 本次 EXE 字节 | 差值字节 | 本次 PDB 字节 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| zh_CN | Widget | 222,720 | 314,368 | +91,648 | 5,885,952 |
+| zh_CN | Service | 218,112 | 309,248 | +91,136 | 5,607,424 |
+| zh_CN | Receiver | 217,088 | 219,136 | +2,048 | 4,075,520 |
+| zh_CN | Watchdog | 217,088 | 219,136 | +2,048 | 4,083,712 |
+| en | Widget | 222,720 | 307,200 | +84,480 | 5,853,184 |
+| en | Service | 218,112 | 301,056 | +82,944 | 5,566,464 |
+| en | Receiver | 217,088 | 219,136 | +2,048 | 4,083,712 |
+| en | Watchdog | 217,088 | 219,136 | +2,048 | 4,083,712 |
+
+四正式程序合计分别增加 186,880 字节（中文）和 171,520 字节（英文）。中文两份共享 QM 合计 118,418 字节，与基线相同；英文无运行译本部署。测试映像与符号未计入运行体积。四棵独立 `BUILD_TESTING=OFF` 新树分别单建两语言的 Widget、Service，两配置的首建、重建、部署及显式校验均通过，未获取或链接 GoogleTest。部署及合成翻译回归见 [008 X04](../008-ui-resources/tasks.md#x04-独立隔离验收)。
+
+独立布局探针确认 Debug、Release 的 005 `RequestRef` 为 40 字节、8 字节对齐，`QueueNode` 为 256 字节、16 字节对齐，普通和保留槽分别占 516,096 和 8,192 字节。006 `ValidatedRequest` 为 32 字节、8 字节对齐，64 个诊断槽合计 5,120 字节。009 `BridgeConfirmation` 为 16 字节、8 字节对齐，`EntryResult` 为 28 字节、4 字节对齐，与 T05 一致。沿用独立 Python 3.11.15、PySide6-Essentials 6.11.1 环境重跑旧版桥和日志对照、`DiagnosticsShutdownOrderingTests`、Chromecast unittest 发现，分别通过 51/51、4/4、69/69，均退出 0。证据见 `*-layout.log`、`*-queue-layout.log` 和 `legacy-*.log`。
+
+主仓同步核对与正式集成回归待执行。009 B/C、第二阶段 D、008 I01/I02 与真实 UNC、干净机与完整发布、正式启动器和桌面操作、Chromecast 实机及语音继续在所属任务验收。
+
+### 主工作区同步与提交边界
+
+同步基准为 `feature/client-architecture` 的 `6fb7549`，包含已交付的 007 F 和 012 A。接入 X04 已验的 45 项，保留独立复审和隔离验收原文。除本页和 008 任务清单追加同步记录外，非共享 CMake 文件按验收版本原样接入。两处分步 CMake 接线保留当前基准的发现库、发现测试和实体键分配测试。
+
+文档、008 B 的翻译库及资源测试、X 的生产共用入口分开交付。008 B-only 可在本基准上单独构建及验证库与测试。X 要求先有 B 库，在包含 B 步的基准上独立提交入口适配和测试。X04 验证的是已装配这两步的入口。主仓的独立复核与正式全量回归另行记录。见 [008 同步记录](../008-ui-resources/tasks.md#主工作区同步与提交边界)。
+
+### 009 X 主工作区正式集成回归
+
+2026-12-27，`verify_entry_x` 在 `feature/client-architecture` 的 `6fb7549` 上独立验收，`code_review_entry_x` 的同步复核为 `PASS`。同版 `.build/xm6/synchronized-sha256.tsv` 摘要为 `9536637C4F12F08335E1164C742548A67E47914D22102FEC3124B3AA034F93B3`。验前、验后逐一核对 45 项同步文件和 13 个既有改动，两个共用 CMake 均保留 007 F 和 012 A。AC-11 及 AC-01、AC-02、AC-10 的实际入口交叉回归均通过，X 结论为 `PASS`。证据位于 `.build/xm6-verify/`。
+
+| 主仓验证 | 实测 |
+| --- | --- |
+| M、A、VX · 双语双配置 | 在 `x/zh_CN`、`x/en` 配置独立 VS 2022 x64 v143 树，指定固定 Qt 5.13.2 MSVC x64 和 GoogleTest 1.14.0，中文用缺省，英文显式 `-DMOTEDECK_DEFAULT_LANGUAGE=en`。各运行 `cmake --build <树> --config <配置> --parallel 4 --verbose`、`--target motedeck_check_translations`、`ctest --test-dir <树> -C <配置> -N` 及分组、全量 CTest（`--output-on-failure --no-tests=error`）。四组合各通过 129/129，本地进程 11/11、VX 3/3、005 B3 5/5、K/P 5/5、资源和 UI 12/12、配置 50/50、发现 10/10，显式校验各 17 条。无跳过、超时或失败。保留 012 A 的 117 个测试名，且相对 B-only 的 126 个用例恰新增三个 VX 用例。 |
+| 主仓 VX 的正常与早停 | `SharedStartup` 复核先桥后会话、中文 Widget 读取两份而 Service 仅读应用、英文零读和后台零会话。两种到达次序均先验证零准入再放行，双条件后才一次初始化和本地就绪，消费者销毁先于译者卸载。`EarlyStop` 复核受理未启动、读取在途、外部返回及收尾、安装重入和通知交界，独立回执在放行前到达。无迟到初始化和业务，收回后清理，启动 `NotApplicable`、清理 `Succeeded`、实际退出 0。 |
+| 主仓 VX 的异常与消歧 | `LoaderOutcomes` 区分 `WorkerStart`、真实 `get` 抛出后正常交付的 `ReadException`、单文件失败以及代理交付失败。正常交付只初始化一次、实际退出 0。代理失败的三类通知顺序均无角色准入，先应用停则启动 `NotApplicable`，其余为 `Failed`。清理 `Failed`、`process.cleanup/failed` 的 `stage=cleanup`、`reason=unavailable`、`process.exit/failed`，实际退出 1。失败回收先到后独立迟到转送在析构前被拒绝。Service 合成 QM 经真实槽与注册器核对双向缺键、兄弟项和 `BadEntry`。每个顺序的计数、线程和关闭条件沿用 [X04](#x04-独立隔离验收) 同一断言。中文 Release 额外对 `SharedStartup` 与 `LoaderOutcomes` 各重复六轮，全部通过。 |
+| 入口、导入、部署及旧版对照 | 48 个正式、常规、观察映像复核入口 OBJECT、正式和隔离工厂、观察符号、Widget 实际 `QApplication::exec`、三个后台的 `QCoreApplication::exec`、Debug 动态 CRT、Release 无调试 CRT、`asInvoker` 及 PDB。005 B3、精确双标准流、真实窗口销毁和排空均通过。MSVC Debug/Release 布局与 T05 相同。旧版合成对照仍分别通过 51/51、4/4、69/69。参见 `x/binary/`、`layout/`、`single/`。 |
+
+以下发布差额从同工具链重建的 `6fb7549` 两语言基线，逐一比较 B-only 和主仓 X 的四份正式 Release EXE。同角色直接 DLL 导入列表保持一致，后台 Qt 依赖仅 Core。符号、测试映像和构建工具另计。Qt 启动库仍报告既有 `LNK4099`，项目 PDB 均非空。证据见 `audit/release.tsv` 和 `x/binary/images.tsv`。
+
+| 语言 | 角色 | 基线 EXE 字节 | B-only EXE 字节 | X EXE 字节 | B 较基线 | X 较 B |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| zh_CN | Widget | 222,720 | 222,720 | 314,368 | 0 | +91,648 |
+| zh_CN | Service | 218,112 | 218,112 | 309,248 | 0 | +91,136 |
+| zh_CN | Receiver | 217,088 | 217,088 | 219,136 | 0 | +2,048 |
+| zh_CN | Watchdog | 217,088 | 217,088 | 219,136 | 0 | +2,048 |
+| en | Widget | 222,720 | 222,720 | 307,200 | 0 | +84,480 |
+| en | Service | 218,112 | 218,112 | 301,056 | 0 | +82,944 |
+| en | Receiver | 217,088 | 217,088 | 219,136 | 0 | +2,048 |
+| en | Watchdog | 217,088 | 217,088 | 219,136 | 0 | +2,048 |
+
+四角色合计，B-only 较基线为中文 0 字节、英文 0 字节，X 较 B-only 增加中文 +186,880 字节、英文 +171,520 字节。中文两份共享运行 QM 合计 118,418 字节且摘要与基线一致，英文无运行译本部署。B 的独立验证及 V1/V2/V2-R 证据见 [008 B 主工作区独立回归](../008-ui-resources/tasks.md#008-b-主工作区独立回归)。
+
+009 B/C 的查询、关联和接收停收，第二阶段 D，008 的真实 UNC、资源日志、桌面及原生托盘，正式启动器、Chromecast 实机、完整发布及干净机、第三阶段语音仍按所属任务验收。
