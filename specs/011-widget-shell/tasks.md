@@ -1,6 +1,6 @@
 # 011 · 窗口外壳任务与验收记录
 
-[需求](spec.md) · [设计](plan.md) · [002 T04b](../002-client-architecture/tasks.md)。设计版 3 已通过 A01 独立复审及 A01-I 前置交付复核。011 实施、验证和桌面对照待执行。AC 均指 011，A–F 分别验收。
+[需求](spec.md) · [设计](plan.md) · [002 T04b](../002-client-architecture/tasks.md)。设计版 3 已通过 A01 独立复审及 A01-I 前置交付复核。A02 实施自查已通过，A03 独立代码审查、A04 独立验证和 F04 桌面对照待执行。AC 均指 011，A–F 分别验收。
 
 ## 版本与交接
 
@@ -29,7 +29,7 @@
 
 - [x] A01 · AC-01、AC-02、AC-13、AC-14 · 依赖本版三稿及上述 008、009 输入。独审方案 0、A、F 调用和共同约束，按 V0、V1 与 009 VX 推演两条复现、旧 AppConfigLocation、同步返回值、翻译准入、窗口及异步任务归属。交逐项版本化意见，两个问题均关闭且 A01 `PASS` 才进入 A01-I。[版 3 复审结果](#版-3-的-a01-独审)
 - [x] A01-I · AC-01 至 AC-15 · 依赖 A01 `PASS`、008 A04/B04/C04 和 009 X04 同版独立通过及主仓集成回归。对照下表核实头文件、三表、CMake 目标、资源测试、共用 Widget、查询工厂与清理接点，交实物版本、差异及受影响范围。涉及公共接口即暂停上报，无未决差异且必要复审已通过才允许 A02。[实物复核结果](#a01-i-实物复核表)
-- [ ] A02 · AC-01、AC-02、AC-13、AC-14 · 依赖 A01-I 完成。修改 `src/ui/shell/` 的 `appearance_source.*`、`appearance_read_task.*`、`shell_startup.*`，`src/platform/windows/ui/` 的文件读取与线程终止检查，`src/app/widget_main.cpp` 的初始化和消费者释放，以及本项 CMake 接线。交只读与错误映射、同步隐藏、异步显示、`tests/ui/standalone_widget_session.*` 和 V1 用例。按 V1 与 009 VX 自查单次准入、同一装配、延迟执行拒绝、提前停止收回及重启。无业务读写、生产开关、008/009 公共改动或重复启停才交审。
+- [x] A02 · AC-01、AC-02、AC-13、AC-14 · 依赖 A01-I 完成。修改 `src/ui/shell/` 的 `appearance_source.*`、`appearance_read_task.*`、`shell_startup.*`，`src/platform/windows/ui/` 的文件读取与线程终止检查，`src/app/widget_main.cpp` 的初始化和消费者释放，以及本项 CMake 接线。交只读与错误映射、同步隐藏、异步显示、`tests/ui/standalone_widget_session.*` 和 V1 用例。按 V1 与 009 VX 自查单次准入、同一装配、延迟执行拒绝、提前停止收回及重启。无业务读写、生产开关、008/009 公共改动或重复启停才交审。[实施与自查记录](#a02-实施与自查)
 - [ ] A03 · AC-01、AC-02、AC-13、AC-14 · 依赖 A02 清单。独审上述代码、目标和测试，追踪 009 从开始准备到释放的唯一会话及 `makeWidgetQuery`、隐藏同步返回和失败分支。逐项复核 V1 与 VX 的证据边界、只读路径、两类 future 的最终持有者、早停与重启。交逐项意见，所有问题关闭且同版 `PASS` 后交验证。
 - [ ] A04 · AC-01、AC-02、AC-13、AC-14 · 依赖 A03 `PASS`。隔离执行 V0、V1 和 009 VX。分列正式共用对象核对、隔离进程、离屏宿主的四组合命令、计数、时序及未验证项。准入前零主题与建窗、同步隐藏、回收顺序和可重启均有证据，专项与全量通过且 TS 未变才交 B。真实桌面仍待 F04。
 
@@ -323,7 +323,7 @@ Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 | 004、005、009 · 隐藏构造、日志保护与退出责任 | X04 与主仓回归、同版隔离方式、同步初始化及查询工厂、译本单槽和消费者释放次序 | `main_window.h/.cpp` 为 `BA1257CE6D11 / E800B199A67E`，默认构造 `Q_OBJECT` 无边框 880 × 660 窗，原 `ui.MainWindow.OffscreenLifecycle` 仍发现。`widget_main.cpp` 为 `DA68E391B3F2`，正式、常规隔离及保护观察映像链接同一 `motedeck_entry_widget`，隔离映像换用显式测试工厂。`runEntry` 的 `QtMessageGuard` 包住应用对象，桥确认后 `TranslationRoleResources::beginPreparation` 启动唯一译者。`EntryHost`（`FDB4973C7D70`）在就绪及已受理槽成功回收两个条件满足后才同步调用 `initialize()`。现有实现先 `applyMode(std::nullopt)` 再同步建隐藏窗，返回 `RoleInitialization{true, window, state, makeWidgetQuery}`，`widget_query.cpp` 为 `5D68FB37D631`。A02 的 `HiddenIdle` 复用这一入口和工厂。`Idle` 的空闲退出、`Attach` 的运行时查询及交付失败退出码由宿主处理。`TranslationRoleResources::release` 先 `releaseConsumers`（窗、主题），再取消、销毁译者及观察者，随后入口拆桥关日志。`StartupSlot` 仅用于正式译本接收，隔离 V1 的外观任务独立。X04 隔离各 115/115、X 主仓各 129/129，归档清单分别为 `5B5934C1EC12`、`9536637C4F12`。当前 C04 复核四组合的共用对象和 VX，另验既有查询。VX 只证明角色准入和实窗，A02–A04 仍须通过 V1 取样主题读取与外观任务。[X04](../009-process-integration/tasks.md#x04-独立隔离验收) · [X 主仓回归](../009-process-integration/tasks.md#009-x-主工作区正式集成回归) · [C04 进程逐项结果](../../.build/c04-main-independent/process-coverage.md) |
 | 007、010 · 业务状态与写入边界 | 核对本地投影无真实 JSON、Settings 或事务依赖，实际接线移交对应任务 | 当前 `motedeck_ui` 的目标和源码只接 Qt Widgets、内嵌样式及受控观察者值类型。原 Settings 短状态查询在 Widget 入口的 `makeWidgetQuery`，与 UI 装配分开。A 的正式路径继续同步隐藏和缺省主题，独立宿主验证临时根的旧 `MoteDeck/ui.ini` 只读输入。011 使用本地视图投影，真实品牌、退出偏好、配置 JSON、Settings 写入和事务装配按 007、010 及 T04c–T04f 界面任务交接。边界已按现有目标及方案核对，真实接线待所属任务验收。[007 配置边界](../007-config-compatibility/spec.md#范围和交接) · [010 事务规格](../010-config-transactions/spec.md) |
 
-实物与获批版 3 的 A01 接点一致，当前无未决公共接口或行为差异，A02 可以调度。上述运行证据来自上游验收。011 实施、V1、011 改动后的 VX、桌面对照与实机仍按各自任务执行。
+实物与获批版 3 的 A01 接点一致，交接时无未决公共接口或行为差异。上述运行证据来自上游验收。011 的 V1 和改动后的 VX 按 A02–A04 逐轮记录，桌面对照与实机按所属任务验收。
 
 ### 后续项
 
@@ -367,6 +367,39 @@ Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 
 此结论覆盖 A01 及其调用约定。B01–F01 依各自任务复审。
 
+### A02 实施与自查
+
+2026-12-27，`a01_i` 在 `feature/client-architecture` 的 `cdeb765d68f3d0b263cb619fc6122c5227ced6ff` 加 008 C 主仓交付上实施 A02。开工前将已有 27 项未提交文件逐份保存并回读校验，快照 SHA-256 为 `BCD86F5B39A6CE3BD3FD299A3EF9EC94210E6FE0B3DD10D6C7F6CF9A0E9E6450`。A02 包含 3 项原文件的独立增量和 13 项新文件，清单 SHA-256 为 `2915177B47D6CF1731F1DBDFB4DF2136F0DD7BC8B04001E87517C91ABE11E695`。[前置快照](../../.build/t04b-a02-selfcheck/baseline.zip) · [逐文件前后摘要](../../.build/t04b-a02-selfcheck/a02-source.tsv)
+
+| 交付文件，相对 C++ 客户端根 | 实现与接线 |
+| --- | --- |
+| `src/ui/shell/appearance_source.*`、`src/platform/windows/ui/appearance_file.*` | 以 Windows 本地配置根拼接 `MoteDeck/ui.ini`。只读打开并在同一普通文件句柄上读完，区分打开错误、EOF 和读取故障。流式解析固定节、键及 0/1/2，全程保留无值回退原因。 |
+| `src/ui/shell/appearance_read_task.*`、`src/platform/windows/ui/appearance_thread.*` | 由独立接收线程启动、获取和释放真实 future。应用线程按 Win32 零时检查回收确认。未受理和 deferred 使用 StartFailed，真实异步异常使用 Io。 |
+| `src/ui/shell/shell_startup.*`、`src/app/widget_main.cpp`、`src/CMakeLists.txt` | 主题和建窗经 `motedeck_ui` 的同一装配对象。正式及隔离 Widget 由原 009 准入同步交付隐藏窗及查询工厂。正式隐藏路径跳过外观读取，消费者先于译者释放。独立宿主通过 Present 观察实际首次显示。 |
+| `tests/ui/standalone_widget_session.*`、`tests/ui/shell_appearance_tests.cpp`、`tests/CMakeLists.txt` | 离屏宿主使用实际 008 译者和单轮准入，后台收回原译本任务，应用线程仅收代理。V1 通过具名槽观察窗口、主题和工作回收，原离屏入口、译本部署及 CTest 前缀继续使用。 |
+
+| AC | 实施自查的对应断言 |
+| --- | --- |
+| AC-01 | `ProductLocation` 对合成旧版与 Qt INI 交叉读回，核对 `Widget`、当前目录和另一根的诱饵，读前后比较文件、目录和修改时间。`HiddenSynchronous` 在返回同一栈检查无边框 880 × 660 隐藏实窗、缺省主题和零外观任务。`BeforeFirstWindow` 核双语各模式的首个 Paint 调色板色和实际渲染，样本为 100 逻辑 DPI、DPR 1。`SharedStartup` 核对正式共用对象的准入和同步隐藏。 |
+| AC-02 | `ReadFallback` 检查拒绝打开、缺失、非法文本、短读和 IO。`AdmissionAndStop` 在真实 ready 先于失败回收时确认零装配。`LaunchFallback` 检查线程创建、抛出、空和 deferred future，以及已受理读任务的异常。`StopAndRetry` 从 GUI 回执、后台线程与重复通知观察停止及回收。`DrainBeforeRestart` 分别按正常和外部提前退出用同一 QApplication 开新会话。`AssemblyFailure` 检查拒绝和装配中依赖消失。`EarlyStop`、`LoaderOutcomes` 保留 009 的真实回收和失败退出断言。 |
+| AC-13 | `BeforeFirstWindow` 验证实际浅深、跟随、固定和首次 Qt 默认回退。`AdmissionAndStop` 验证译本正常交付读取异常时以英文回退。新读取链只交付外观模式与稳定状态，资源观察使用现有受控种类。 |
+| AC-14 | V0 运行 V1、VX、查询 7 项、005 B3 5 项、资源、进程、界面与各其他分组及全量发现检查，并核正式程序和隔离程序实际链接。Widget、两类隔离映像复用 `motedeck_entry_widget`，V1 与三者共用含 `shell_startup.obj` 的 `motedeck_ui`。 |
+
+已核对中英文双配置 48 个正式及隔离映像的直接导入均与 C04 一致。四个正式 Release PDB 均非空。以下按同工具链的 C04 产物比较正式程序。[链接核对](../../.build/t04b-a02-selfcheck/linkage.tsv) · [二进制与依赖](../../.build/t04b-a02-selfcheck/binaries.tsv) · [译本部署](../../.build/t04b-a02-selfcheck/deployment.tsv)
+
+| 语言 | Widget C04 → A02 字节 | 增量 | Service / Receiver / Watchdog A02 字节 |
+| --- | ---: | ---: | ---: |
+| `zh_CN` | 509,440 → 518,656 | +9,216 | 462,848 / 265,728 / 374,784 |
+| `en` | 502,272 → 510,976 | +8,704 | 455,680 / 265,728 / 374,784 |
+
+三后台程序各为零字节增量。中文两份 QM 共 118,418 字节，与 C04 的原件摘要匹配。英文产物无运行译本。测试程序和符号单列。
+
+首轮 VX 自查缺少 C04 的离屏字体目录等进程环境，C04 原隔离映像亦出现额外 QtWarning。恢复同一离屏和临时目录环境后，原映像两个定向项通过。英文 Release 初次分组另有 `diagnostics.ProcessLogs.DetailAndClose` 的 1,000 ms `flush()` 返回 Timeout，诊断目标的链接行无 A02 对象。原失败日志和 XML 已保存。在串行窗口以同一隔离环境单独对照复跑该用例，C04 原映像和 A02 映像分别 5/5。此次重验未复现超时，原因未确定。[首轮 VX](../../.build/t04b-a02-selfcheck/zh-debug-vx-missing-fontdir.log) · [C04 环境对照](../../.build/t04b-a02-selfcheck/base-vx-restored-c04-env.log) · [诊断超时日志](../../.build/t04b-a02-selfcheck/en-release-diagnostics-first.log) · [诊断超时 XML](../../.build/t04b-a02-selfcheck/en-release-diagnostics-first.xml) · [C04 定向重验](../../.build/t04b-a02-selfcheck/en-release-detail-c04-repeat.log) · [A02 定向重验](../../.build/t04b-a02-selfcheck/en-release-detail-a02-repeat.log)
+
+最终按同一清单串行复验，A02 实施自查结论为 `PASS`。用 CMake/CTest 3.24.2、VS 2022 x64 v143、MSVC 19.44.35214.0、SDK 10.0.26100.0、Qt 5.13.2 MSVC x64 和固定 GoogleTest 1.14.0 归档。中文用缺省选项，英文显式 `-DMOTEDECK_DEFAULT_LANGUAGE=en`，分建 `.build/t04b-a02-selfcheck/zh` 与 `en`。以 `verify.ps1 -Language en -ProbeInitialTimeout`、`verify.ps1 -Language zh` 顺序执行 V0 的全量构建、显式翻译校验及 CTest 发现、专项、分组和全量测试，CTest 使用 `--no-tests=error --output-on-failure` 并保留 JUnit XML。四种组合各发现并通过 156/156，原 C04 的 147 个测试名全部保留，新增九项 `ui.ShellAppearance.`。每组合 V1 9/9、VX 3/3、现有查询 7/7、005 B3 5/5、诊断组 22/22。无失败、超时或跳过。各组显式核验 17 条译文，TS 的 SHA-256 和 UTC 修改时间验证一致。[命令脚本](../../.build/t04b-a02-selfcheck/verify.ps1) · [四组合汇总](../../.build/t04b-a02-selfcheck/regressions.tsv) · [中文 Release V1](../../.build/t04b-a02-selfcheck/proof-zh/Release/V1.xml) · [英文 Release 全量](../../.build/t04b-a02-selfcheck/proof-en/Release/all.xml)
+
+本轮只运行离屏和隔离测试，外观数据使用临时目录和合成输入。A03 独立代码审查、A04 独立验证、F04 桌面对照以及所属任务的实机验收均待执行。
+
 ### 逐轮记录
 
 | 范围 | 设计者、日期、版本 | 独立方案审查 | 实施清单 | 独立代码审查 | 独立验证 |
@@ -383,7 +416,7 @@ Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 | D 导航和页面 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
 | E 切页保护 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
 | F 桌面验证目标 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
-| A 只读外观及调用约定 | `a01_shell_design`，2026-12-27，设计版 3 | `a01_audit3`，2026-12-27，`PASS` | `a01_i`，2026-12-27，A01-I `PASS`，待 A02 | 未开始 | 未开始 |
+| A 只读外观及调用约定 | `a01_shell_design`，2026-12-27，设计版 3 | `a01_audit3`，2026-12-27，`PASS` | `a01_i`，2026-12-27，A01-I `PASS`，A02 实施自查 `PASS`，清单 `2915177B47D6` | 待 A03 | 待 A04 |
 
 ### 逐条验收
 
