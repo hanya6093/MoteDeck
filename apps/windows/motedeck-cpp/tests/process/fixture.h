@@ -57,7 +57,20 @@ enum class TranslationPhase : std::size_t {
 };
 enum class Stream : std::size_t { Output, Error };
 enum class WritePath : std::size_t { System, Crt };
-enum class ChannelScenario : std::uint32_t { None, Normal, Absent, Rejected, Business, TraceFirst, TraceSecond, Detailed, Count };
+enum class ChannelScenario : std::uint32_t {
+    None, Normal, Absent, Rejected, Business, TraceFirst, TraceSecond, Detailed,
+    ProcessStopFirst, RuntimeStopFirst, ProcessStopAfterHealth, RuntimeStopAfterHealth, StopAfterAdmission, Count
+};
+
+constexpr bool stopOpenProbe(ChannelScenario scenario) noexcept
+{
+    return scenario >= ChannelScenario::ProcessStopFirst && scenario <= ChannelScenario::StopAfterAdmission;
+}
+
+constexpr bool stopProbeHasHealth(ChannelScenario scenario) noexcept
+{
+    return scenario == ChannelScenario::ProcessStopAfterHealth || scenario == ChannelScenario::RuntimeStopAfterHealth;
+}
 enum class ChannelGate : std::size_t {
     WatchdogReady, ServiceReady, ServiceStop, ServiceExited, Query, QueryDone,
     Pulse, PulseDone, StateChange, StateChanged, Count
@@ -132,6 +145,19 @@ struct QueryEvidence {
     int receiving = -1;
 };
 
+struct StopOpenEvidence {
+    std::array<unsigned, 4> management{};
+    std::array<unsigned, 4> health{};
+    unsigned identityChecks{};
+    unsigned nativeOpens{};
+    unsigned availability{};
+    unsigned queries{};
+    unsigned submitResult{};
+    bool processStopOnly{};
+    bool runtimeStopOnly{};
+    bool completed{};
+};
+
 struct ChannelEvidence {
     std::array<std::array<unsigned, 4>, 3> endpoints{};
     std::array<std::array<unsigned, 3>, 3> requests{};
@@ -150,6 +176,7 @@ struct ChannelEvidence {
     bool rejectedFrame{};
     bool serviceStreamsExact{};
     bool invalid{};
+    StopOpenEvidence stopOpen;
 };
 
 struct FixtureResult {

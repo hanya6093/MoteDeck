@@ -217,7 +217,7 @@ private:
     std::atomic<bool> invalid_{false};
 };
 
-class ObservedTransport final : public ipc::LocalTransport {
+class ObservedTransport : public ipc::LocalTransport {
 public:
     ObservedTransport(std::unique_ptr<LocalTransport> transport, WireWitness& witness, ipc::Channel channel,
                       ipc::EndpointSide side, ChannelScenario scenario, HANDLE pulse, HANDLE pulseDone) noexcept
@@ -317,6 +317,183 @@ private:
     bool sentStatus_ = false;
 };
 
+class StopCheckpoint {
+public:
+    bool valid() const noexcept { return reached_ && release_; }
+
+    bool reach() noexcept
+    {
+        return ::SetEvent(reached_.get()) && ::WaitForSingleObject(release_.get(), 9000) == WAIT_OBJECT_0;
+    }
+
+    bool wait() const noexcept { return ::WaitForSingleObject(reached_.get(), 7500) == WAIT_OBJECT_0; }
+    bool release() noexcept { return ::SetEvent(release_.get()) != FALSE; }
+
+private:
+    Handle reached_{::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+    Handle release_{::CreateEventW(nullptr, TRUE, FALSE, nullptr)};
+};
+
+class StopProof final : public ipc::PeerProof {
+public:
+    StopProof(std::shared_ptr<const ipc::PeerProof> actual, StopCheckpoint* checkpoint, unsigned& checks) noexcept
+        : actual_(std::move(actual)), checkpoint_(checkpoint), checks_(checks) {}
+
+    ipc::ProcessInstance instance() const noexcept override { return actual_->instance(); }
+    bool alive() const noexcept override
+    {
+        if (!actual_->alive()) {
+            return false;
+        }
+        ++checks_;
+        return !checkpoint_ || checkpoint_->reach();
+    }
+
+private:
+    std::shared_ptr<const ipc::PeerProof> actual_;
+    StopCheckpoint* checkpoint_;
+    unsigned& checks_;
+};
+
+class StopTransport final : public ObservedTransport {
+public:
+    StopTransport(std::unique_ptr<LocalTransport> actual, WireWitness& wire, ipc::EndpointSide side,
+                  StopCheckpoint* checkpoint, StopOpenEvidence& observed, std::atomic<unsigned>& opens) noexcept
+        : ObservedTransport(std::move(actual), wire, ipc::Channel::Management, side, ChannelScenario::Normal, nullptr, nullptr),
+          checkpoint_(checkpoint), observed_(observed), opens_(opens) {}
+
+    std::shared_ptr<const ipc::PeerProof> verifyProcess(ProcessRole role, ipc::ProcessInstance instance) override
+    {
+        auto actual = ObservedTransport::verifyProcess(role, instance);
+        return actual ? std::make_shared<StopProof>(std::move(actual), checkpoint_, observed_.identityChecks) : nullptr;
+    }
+
+    ipc::IoCompletion open(ipc::OperationTicket ticket) noexcept override
+    {
+        opens_.fetch_add(1, std::memory_order_relaxed);
+        return ObservedTransport::open(ticket);
+    }
+
+private:
+    StopCheckpoint* checkpoint_;
+    StopOpenEvidence& observed_;
+    std::atomic<unsigned>& opens_;
+};
+
+class StopOpenBehavior final : public app::RoleBehavior {
+public:
+    StopOpenBehavior(bool withHealth, StopOpenEvidence& observed) noexcept
+        : withHealth_(withHealth), observed_(observed) {}
+
+    bool attach(app::RoleRuntime& runtime, app::AttachEvidence evidence) override
+    {
+        if (withHealth_) {
+            return runtime.open(ipc::Channel::ServiceHealth, std::move(evidence.service)) == ipc::SubmitResult::Queued;
+        }
+        return openManagement(runtime) == ipc::SubmitResult::Queued;
+    }
+
+    void ready(app::RoleRuntime& runtime, app::EndpointOwner& endpoint) noexcept override
+    {
+        if (withHealth_ && endpoint.channel() == ipc::Channel::ServiceHealth) {
+            openManagement(runtime);
+        }
+    }
+
+private:
+    ipc::SubmitResult openManagement(app::RoleRuntime& runtime) noexcept
+    {
+        const auto result = runtime.open(ipc::Channel::Management);
+        observed_.submitResult = static_cast<unsigned>(result);
+        return result;
+    }
+
+    bool withHealth_;
+    StopOpenEvidence& observed_;
+};
+
+class StopOpenProbe final : public app::RuntimeOwner {
+public:
+    StopOpenProbe(const std::wstring& prefix, ChannelScenario scenario, app::AttachEvidence evidence,
+                  StopOpenEvidence& observed) noexcept
+        : prefix_(prefix), scenario_(scenario), evidence_(std::move(evidence)), observed_(observed) {}
+
+    void run()
+    {
+        std::atomic<bool> processStop{false};
+        windows::EntrySignal managerWake;
+        auto behavior = std::make_unique<StopOpenBehavior>(stopProbeHasHealth(scenario_), observed_);
+        app::RoleRuntime runtime(ProcessRole::Watchdog, *this, std::move(behavior), {}, processStop, managerWake);
+        if (!managerWake.valid() || !checkpoint_.valid() || !runtime.start()) {
+            return;
+        }
+        const bool reached = checkpoint_.wait();
+        if (reached && scenario_ != ChannelScenario::RuntimeStopFirst && scenario_ != ChannelScenario::RuntimeStopAfterHealth) {
+            processStop.store(true, std::memory_order_release);
+            observed_.processStopOnly = true;
+        } else {
+            runtime.stop();
+            observed_.runtimeStopOnly = reached && !processStop.load(std::memory_order_relaxed);
+        }
+        const auto released = checkpoint_.release();
+        const auto deadline = Clock::now() + std::chrono::seconds{7};
+        bool managerStopped = !observed_.processStopOnly;
+        while (!runtime.done()) {
+            runtime.reclaim();
+            if (!managerStopped && Clock::now() >= deadline) {
+                // A broken process-only path fails the test; the manager still owns cleanup.
+                runtime.stop();
+                managerStopped = true;
+                observed_.processStopOnly = false;
+            }
+            if (!runtime.done()) {
+                managerWake.wait();
+            }
+        }
+        runtime.join();
+        observed_.nativeOpens = opens_.load(std::memory_order_relaxed);
+        observed_.completed = reached && released && checkpointPassed_ && !runtime.failed();
+    }
+
+    app::AttachEvidence attachEvidence() override { return evidence_; }
+
+    std::optional<ipc::WindowsIpc> makeEndpoint(ProcessRole role, ipc::Channel channel, ipc::EndpointSide side) override
+    {
+        auto endpoint = ipc::test::makeWindowsIntegrationEndpoint(prefix_, role, channel, side);
+        if (endpoint && channel == ipc::Channel::Management) {
+            auto* proofCheckpoint = scenario_ == ChannelScenario::StopAfterAdmission ? nullptr : &checkpoint_;
+            endpoint->transport = std::make_unique<StopTransport>(
+                std::move(endpoint->transport), wire_, side, proofCheckpoint, observed_, opens_);
+        }
+        return endpoint;
+    }
+
+    void runtimeAvailable(app::RoleRuntime&) noexcept override { ++observed_.availability; }
+
+    void endpointChanged(ipc::Channel channel, app::EndpointPhase phase) noexcept override
+    {
+        auto& counts = channel == ipc::Channel::Management ? observed_.management : observed_.health;
+        ++counts[static_cast<std::size_t>(phase)];
+        if (channel == ipc::Channel::Management && phase == app::EndpointPhase::Opened
+            && scenario_ == ChannelScenario::StopAfterAdmission) {
+            checkpointPassed_ = checkpoint_.reach();
+        }
+    }
+
+    void requestCompleted(ipc::Channel, ipc::RequestOutcome) noexcept override { ++observed_.queries; }
+    void queryCompleted(app::QueryView) noexcept override { ++observed_.queries; }
+
+private:
+    const std::wstring& prefix_;
+    ChannelScenario scenario_;
+    app::AttachEvidence evidence_;
+    StopOpenEvidence& observed_;
+    StopCheckpoint checkpoint_;
+    WireWitness wire_;
+    std::atomic<unsigned> opens_{0};
+    bool checkpointPassed_ = true;
+};
+
 class IsolatedChannels final : public ChannelFixture {
 public:
     explicit IsolatedChannels(ProcessRole role);
@@ -373,7 +550,8 @@ struct IsolatedChannels::State {
             }
         }
         validLaunch &= static_cast<bool>(inheritedPeer) == (role != ProcessRole::Watchdog);
-        validLaunch &= static_cast<bool>(serviceResult) == (role == ProcessRole::Watchdog && scenario != ChannelScenario::Absent);
+        const auto hasService = stopOpenProbe(scenario) ? stopProbeHasHealth(scenario) : scenario != ChannelScenario::Absent;
+        validLaunch &= static_cast<bool>(serviceResult) == (role == ProcessRole::Watchdog && hasService);
     }
 
     HANDLE gate(ChannelGate slot) const noexcept { return gates[static_cast<std::size_t>(slot)].get(); }
@@ -428,6 +606,9 @@ app::AttachEvidence IsolatedChannels::attachEvidence()
     auto fields = description();
     fields.role = ProcessRole::Service;
     fields.channel.serviceResult = 0;
+    if (stopOpenProbe(state_->scenario)) {
+        fields.channel.scenario = ChannelScenario::Normal;
+    }
     fields.channel.watchdogPeer = reinterpret_cast<std::uintptr_t>(::GetCurrentProcess());
     const auto started = child->start(fields, state_->serviceResult.get(), state_->gate(ChannelGate::ServiceStop));
     state_->serviceResult.reset();
@@ -564,11 +745,24 @@ void IsolatedChannels::poll() noexcept
 void IsolatedChannels::closeEvidence() noexcept
 {
     auto& observed = evidence().channels;
+    const bool probe = stopOpenProbe(state_->scenario);
+    if (probe) {
+        try {
+            const auto attached = stopProbeHasHealth(state_->scenario) ? attachEvidence() : app::AttachEvidence{};
+            StopOpenProbe test(state_->prefix, state_->scenario, attached, observed.stopOpen);
+            test.run();
+        } catch (...) {
+            state_->invalid.store(true);
+        }
+        if (state_->serviceChild) {
+            state_->notify(ChannelGate::ServiceStop);
+        }
+    }
     if (state_->serviceChild) {
         std::array<StreamEvidence, 2> streams{};
-        ::GetExitCodeProcess(state_->serviceChild->process(), &observed.serviceExitCode);
         observed.serviceStreamsExact = state_->serviceChild->finish(ProcessRole::Service, Clock::now() + std::chrono::seconds{2}, streams)
             && streams[0].exact && streams[1].exact && !streams[0].containsSynthetic && !streams[1].containsSynthetic;
+        ::GetExitCodeProcess(state_->serviceChild->process(), &observed.serviceExitCode);
         state_->serviceChild->releaseProcess();
         state_->servicePeer.reset();
     }
@@ -578,8 +772,8 @@ void IsolatedChannels::closeEvidence() noexcept
     for (const auto& endpoint : observed.endpoints) {
         expectedWorkers += endpoint[0];
     }
-    observed.resourcesReturned = expectedWorkers != 0 && resources.workerStarts == expectedWorkers
-        && resources.workerExits == expectedWorkers && resources.observationFailures == 0
+    observed.resourcesReturned = (probe || (expectedWorkers != 0 && resources.workerStarts == expectedWorkers))
+        && resources.workerExits == resources.workerStarts && resources.observationFailures == 0
         && std::all_of(resources.handles.begin(), resources.handles.end(), [](const ipc::test::ResourceCounts& handles) {
             return handles.acquired == handles.closed && !handles.outstanding && !handles.closeFailures && !handles.duplicateCloses;
         });

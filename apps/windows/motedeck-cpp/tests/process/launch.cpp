@@ -462,6 +462,10 @@ std::uint64_t asValue(HANDLE handle) noexcept
 
 bool needsGate(ProcessRole role, ChannelScenario scenario, ChannelGate gate) noexcept
 {
+    if (stopOpenProbe(scenario)) {
+        return role == ProcessRole::Watchdog && stopProbeHasHealth(scenario)
+            && (gate == ChannelGate::ServiceStop || needsGate(ProcessRole::Service, ChannelScenario::Normal, gate));
+    }
     switch (role) {
     case ProcessRole::Widget:
         return gate == ChannelGate::Query || gate == ChannelGate::QueryDone
@@ -609,10 +613,12 @@ bool ChannelChild::finish(ProcessRole role, Clock::time_point deadline, std::arr
     }
 }
 
-ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbox& sandbox)
+ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbox& sandbox, Clock::time_point deadline)
 {
     ChannelRun run;
-    const auto deadline = Clock::now() + std::chrono::seconds{40};
+    if (Clock::now() >= deadline) {
+        return run;
+    }
     const auto prefix = ipc::test::randomTestPipeNamespace();
     auto job = createJob();
     if (!job || !prefix || !sandbox.valid()) {
@@ -644,24 +650,29 @@ ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbo
     Handle widgetStop{::CreateEventW(nullptr, TRUE, TRUE, nullptr)};
     ChannelChild watchdog;
     ChannelChild widget;
-    const bool hasService = scenario != ChannelScenario::Absent;
+    const bool probe = stopOpenProbe(scenario);
+    const bool hasService = probe ? stopProbeHasHealth(scenario) : scenario != ChannelScenario::Absent;
     fields.channel.serviceResult = hasService ? asValue(mappings[1].get()) : 0;
     const auto gate = [&gates](ChannelGate slot) { return gates[static_cast<std::size_t>(slot)].get(); };
     const auto rounds = scenario == ChannelScenario::Business ? 3u : 1u;
     bool success = watchdogStop && widgetStop && watchdog.start(fields, mappings[2].get(), watchdogStop.get(), job.get());
-    if (success) {
+    if (success && probe) {
+        run.checkpoint = 1;
+        success = waitUntil(watchdog.process(), deadline);
+    }
+    if (success && !probe) {
         run.checkpoint = 1;
         success = waitUntil(gate(ChannelGate::WatchdogReady), deadline)
             && (!hasService || waitUntil(gate(ChannelGate::ServiceReady), deadline));
     }
-    if (success) {
+    if (success && !probe) {
         run.checkpoint = 2;
         fields.role = ProcessRole::Widget;
         fields.channel.serviceResult = 0;
         fields.channel.watchdogPeer = asValue(watchdog.process());
         success = widget.start(fields, mappings[0].get(), widgetStop.get(), job.get());
     }
-    for (unsigned round = 0; success && round < rounds; ++round) {
+    for (unsigned round = 0; success && !probe && round < rounds; ++round) {
         run.checkpoint = 3 + round;
         if (round != 0) {
             success = ::ResetEvent(gate(ChannelGate::StateChanged)) && ::SetEvent(gate(ChannelGate::StateChange))
@@ -670,7 +681,7 @@ ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbo
         success = success && ::ResetEvent(gate(ChannelGate::QueryDone)) && ::SetEvent(gate(ChannelGate::Query))
             && waitUntil(gate(ChannelGate::QueryDone), deadline);
     }
-    if (success) {
+    if (success && !probe) {
         run.checkpoint = 6;
         success = ::SetEvent(widgetStop.get()) && waitUntil(widget.process(), deadline)
             && (!hasService || (::SetEvent(gate(ChannelGate::ServiceStop)) && waitUntil(gate(ChannelGate::ServiceExited), deadline)))

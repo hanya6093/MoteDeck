@@ -112,8 +112,9 @@ bool EndpointOwner::matches(ipc::ConnectionGeneration generation) noexcept
 
 bool EndpointOwner::ready() const noexcept
 {
-    return ready_ && !closed_ && !runtime_.stopping() && runtime_.attached_.load(std::memory_order_acquire)
-        && (!known_ || (known_->life() == windows::PeerLife::Alive && proof_ && proof_->alive()));
+    return ready_ && !closed_ && runtime_.attached_.load(std::memory_order_acquire)
+        && (!known_ || (known_->life() == windows::PeerLife::Alive && proof_ && proof_->alive()))
+        && !runtime_.stopping();
 }
 
 ipc::RequestSubmission EndpointOwner::request(ipc::Message message) noexcept
@@ -130,7 +131,7 @@ ipc::RequestSubmission EndpointOwner::request(ipc::Message message) noexcept
 
 void EndpointOwner::reply(ipc::RequestHandle handle, ipc::Message message) noexcept
 {
-    if (!ready() || handle.connection != generation_ || !handle.incoming || handle.internal) {
+    if (handle.connection != generation_ || !handle.incoming || handle.internal || !ready()) {
         unconfirmed();
         return;
     }
@@ -171,7 +172,9 @@ void EndpointOwner::onReady(ipc::ConnectionGeneration generation, std::shared_pt
     ready_ = true;
     if (ready()) {
         runtime_.owner_.endpointChanged(channel_, EndpointPhase::Ready);
-        runtime_.behavior_->ready(runtime_, *this);
+        if (!runtime_.stopping()) {
+            runtime_.behavior_->ready(runtime_, *this);
+        }
     }
 }
 
@@ -360,11 +363,11 @@ ipc::SubmitResult RoleRuntime::open(ipc::Channel channel, std::shared_ptr<const 
         owner->session_ = std::make_unique<ipc::ChannelSession>(
             std::move(spec), std::move(factory->transport), std::move(factory->clock), std::move(factory->ids),
             owner->wake_, static_cast<ipc::ChannelEvents&>(*owner));
-        if (stopped_.load(std::memory_order_acquire)) {
-            return ipc::SubmitResult::Closing;
-        }
         {
             const std::lock_guard lock(endpointMutex_);
+            if (stopping()) {
+                return ipc::SubmitResult::Closing;
+            }
             const auto result = owner->session_->open();
             if (result != ipc::SubmitResult::Queued) {
                 failedOpen.openFailed(submissionFailure(result));
@@ -398,9 +401,10 @@ void RoleRuntime::takeAttach() noexcept
     }
     const bool previouslyAttached = attached_.load(std::memory_order_relaxed);
     try {
-        if (behavior_->attach(*this, owner_.attachEvidence())) {
+        auto evidence = owner_.attachEvidence();
+        if (!stopping() && behavior_->attach(*this, std::move(evidence)) && !stopping()) {
             attached_.store(true, std::memory_order_release);
-            if (!previouslyAttached) {
+            if (!previouslyAttached && !stopping()) {
                 owner_.runtimeAvailable(*this);
             }
             return;
@@ -408,7 +412,7 @@ void RoleRuntime::takeAttach() noexcept
     } catch (...) {
         // A partially opened context is drained by the manager.
     }
-    if (!previouslyAttached) {
+    if (!previouslyAttached && !stopping()) {
         failed_.store(true, std::memory_order_release);
         managerWake_.notify();
     }

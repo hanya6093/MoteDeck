@@ -53,7 +53,11 @@ public:
     }
 
     std::unique_ptr<diagnostics::LogPlatform> makeLogPlatform() override { return fixture::makeObservedPlatform(role_); }
-    EntryContext context() const noexcept override { return channels_ ? EntryContext::Attach : EntryContext::Idle; }
+    EntryContext context() const noexcept override
+    {
+        return channels_ && !fixture::stopOpenProbe(fixture::description().channel.scenario)
+            ? EntryContext::Attach : EntryContext::Idle;
+    }
     RuntimeOwner* runtimeOwner() noexcept override { return channels_.get(); }
     void configureRuntimeLog(diagnostics::ProcessLog& log) noexcept override
     {

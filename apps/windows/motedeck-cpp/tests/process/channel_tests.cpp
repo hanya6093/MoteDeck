@@ -330,6 +330,57 @@ TEST(ProcessChannels, BackgroundQueries)
     EXPECT_EQ(widget.requests[2], (std::array<unsigned, 3>{1, 0, 0}));
 }
 
+TEST(ProcessChannels, StopBeforeOpen)
+{
+    constexpr std::array cases{ChannelScenario::ProcessStopFirst, ChannelScenario::RuntimeStopFirst,
+                               ChannelScenario::ProcessStopAfterHealth, ChannelScenario::RuntimeStopAfterHealth,
+                               ChannelScenario::StopAfterAdmission};
+    const auto deadline = Clock::now() + std::chrono::seconds{40};
+    for (const auto scenario : cases) {
+        SCOPED_TRACE(static_cast<unsigned>(scenario));
+        Sandbox sandbox;
+        const auto run = runChannels(scenario, sandbox, deadline);
+        ASSERT_TRUE(run.finished) << "Checkpoint " << run.checkpoint;
+        ASSERT_TRUE(run.jobEmpty);
+        EXPECT_TRUE(run.namesReusable);
+        const auto& watchdog = run.children[2];
+        ASSERT_EQ(watchdog.exitCode, DWORD{0});
+        EXPECT_TRUE(watchdog.evidence.descriptorVerified);
+        EXPECT_TRUE(watchdog.evidence.exit.guardRestored);
+        EXPECT_TRUE(watchdog.evidence.channels.resourcesReturned);
+        EXPECT_FALSE(watchdog.evidence.channels.invalid);
+        for (const auto& stream : watchdog.streams) {
+            EXPECT_TRUE(stream.eof && stream.exact);
+        }
+        const auto& probe = watchdog.evidence.channels.stopOpen;
+        EXPECT_TRUE(probe.completed);
+        EXPECT_EQ(probe.identityChecks, 1u);
+        EXPECT_EQ(probe.queries, 0u);
+        const auto runtimeStop = scenario == ChannelScenario::RuntimeStopFirst || scenario == ChannelScenario::RuntimeStopAfterHealth;
+        EXPECT_EQ(probe.runtimeStopOnly, runtimeStop);
+        EXPECT_EQ(probe.processStopOnly, !runtimeStop);
+
+        const auto earlierHealth = stopProbeHasHealth(scenario);
+        const std::array<unsigned, 4> health = earlierHealth ? std::array<unsigned, 4>{1, 1, 1, 1}
+                                                           : std::array<unsigned, 4>{};
+        EXPECT_EQ(probe.health, health);
+        EXPECT_EQ(probe.availability, earlierHealth ? 1u : 0u);
+        EXPECT_EQ(watchdog.evidence.channels.serviceStarts, earlierHealth ? 1u : 0u);
+        if (earlierHealth) {
+            EXPECT_EQ(run.children[1].exitCode, DWORD{0});
+            EXPECT_TRUE(watchdog.evidence.channels.serviceStreamsExact);
+        }
+        if (scenario == ChannelScenario::StopAfterAdmission) {
+            EXPECT_EQ(probe.submitResult, static_cast<unsigned>(ipc::SubmitResult::Queued));
+            EXPECT_EQ(probe.management, (std::array<unsigned, 4>{1, 0, 1, 1}));
+        } else {
+            EXPECT_EQ(probe.submitResult, static_cast<unsigned>(ipc::SubmitResult::Closing));
+            EXPECT_EQ(probe.nativeOpens, 0u);
+            EXPECT_EQ(probe.management, (std::array<unsigned, 4>{}));
+        }
+    }
+}
+
 TEST(ProcessChannels, ConfirmedAbsent)
 {
     Sandbox sandbox;

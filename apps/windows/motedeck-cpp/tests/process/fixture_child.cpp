@@ -173,7 +173,8 @@ bool confirmFixture(ProcessRole role, Image image) noexcept
     }
     if (fields.channel.scenario >= ChannelScenario::Count
         || (fields.channel.scenario != ChannelScenario::None && (image != Image::Regular || role == ProcessRole::Receiver
-            || fields.exitScenario != ExitScenario::Idle || fields.translationScenario != TranslationScenario::Normal))) {
+            || fields.exitScenario != ExitScenario::Idle || fields.translationScenario != TranslationScenario::Normal))
+        || (stopOpenProbe(fields.channel.scenario) && role != ProcessRole::Watchdog)) {
         return false;
     }
     Handle stop{reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(fields.stopEvent))};

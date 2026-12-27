@@ -56,7 +56,8 @@ struct ChannelRun {
     unsigned checkpoint{};
 };
 
-ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbox& sandbox);
+ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbox& sandbox,
+                       Clock::time_point deadline = Clock::now() + std::chrono::seconds{40});
 
 ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbox& sandbox,
                   Clock::time_point deadline, ExitScenario exitScenario = ExitScenario::Idle,
