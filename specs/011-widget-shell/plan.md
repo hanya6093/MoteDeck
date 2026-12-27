@@ -1,12 +1,12 @@
 # 011 · 窗口外壳实施方案
 
-设计版 2，对应[需求和验收标准](spec.md)、[任务清单](tasks.md)。路径未特别说明时相对 [apps/windows/motedeck-cpp](../../apps/windows/motedeck-cpp/)。接口名用于确定职责、输入与结果，新增类位于 `motedeck::ui`。下面单列尚未交付的依赖，实施前按实物复核。
+设计版 3，A01 修订范围见[需求和验收标准](spec.md)、[任务清单](tasks.md)。路径未特别说明时相对 [apps/windows/motedeck-cpp](../../apps/windows/motedeck-cpp/)。接口名用于确定职责、输入与结果，新增 UI 类位于 `motedeck::ui`。实施前另做 A01-I 实物复核。
 
 ## 0. 基准与接入约束
 
 - 逐项以 [002 的审查顺序](../002-client-architecture/plan.md)推进。明确区分 v0.4.9 源码、旧测试断言、本项设计和实际结果。当前 [004 窗口](../../apps/windows/motedeck-cpp/src/ui/main_window.h) 是带 `Q_OBJECT` 的 `QMainWindow`。[离屏测试](../../apps/windows/motedeck-cpp/tests/ui_tests.cpp) 直接默认构造、显示、关闭。保留该调用和断言。
-- [008](../008-ui-resources/plan.md) 的设计输入锁定在 `.build/work-008a/specs/008-ui-resources/` 中的三份版本，摘要见[清单](tasks.md)。同目录相对链接供合入该版本后使用，当前主工作区旧稿不能替代此输入。008 A/B/C 独立验证前不编码。按实物复核 `WidgetArguments`、`resources::text`、`TranslationSession`、`ThemeController`、`ResourceObserver`、QSS 选择器与重新 polish、静态资源初始化、提取与部署目标、测试入口、启动和清理顺序。接口或行为不符，先同步双方规格并复审。不能靠复制资源代码或改写上游测试消除差异。
-- [005](../005-process-logging/plan.md) 和 [009](../009-process-integration/plan.md) 不增加为基础 UI 的直接代码依赖。若实际树已有 009，保留 `QtMessageGuard` 在应用外、日志桥确认在资源前、同一入口对象供正式及隔离映像复用的次序。009 管理线程负责阻塞回收，`EntryHost` 负责空闲关闭。未接入时保留 [004 入口](../../apps/windows/motedeck-cpp/src/app/widget_main.cpp) 经 008 调整后的建窗和一次性退出。不得并存两套关闭调度。
+- 本版以主工作区 [008 X、C1](../008-ui-resources/plan.md) 与 [009 X 第 7 节](../009-process-integration/plan.md) 为接线依据，原稿和本轮输入见[清单](tasks.md)。等待 008 A/B/C 及共用入口同版独立验证和主仓回归。A01-I 复核 `WidgetArguments`、`resources::text`、`TranslationSession`、`ThemeController`、`ResourceObserver`、QSS 选择器与重新 polish、静态资源初始化、提取与部署目标、测试入口、启动和清理顺序。出现公共接口或行为差异即暂停受影响接线并报告，先同步双方规格、独立复审。不能靠复制资源代码或改写上游测试消除差异。
+- [005](../005-process-logging/plan.md) 和 009 不增加为基础 UI 库的代码依赖。保留 [Widget 共用入口](../../apps/windows/motedeck-cpp/src/app/widget_main.cpp) 的 `QtMessageGuard` 在应用外、`WidgetArguments` 在构造应用前且晚于应用析构、日志桥确认在资源前的次序。正式及 009 隔离映像复用同一 `motedeck_entry_widget`。004 的独立窗口检查保留，不恢复旧入口的退出定时器。
 - GUI 线程持有窗口、子控件、动画、主题对象、焦点和状态机。工作线程只持不可变输入和明确所有权的读取源。信号连接用具名成员函数和接收对象上下文。线程间只送值，GUI 槽再核窗口、会话和请求是否有效。禁止阻塞式跨线程调用、嵌套事件循环、按进程查找窗口或让工作线程保留控件指针。
 - 所有业务来源都在窗口外。仅接受已按 `chromecast-remote` 核实的视图投影，未选择也可显示。服务适配层从 [007 桌面字段](../007-config-compatibility/plan.md) 取品牌及关闭行为，按 [010 已发布版本](../010-config-transactions/plan.md) 过滤过期数据。011 不依赖 007/010 头文件，不持有可变配置树、地址、按键值或业务请求号。不自定义 Settings 报文。主体未就绪时不给出成功的业务事实。
 
@@ -33,20 +33,34 @@
 
 ### 共享的启动、首次显示和清理
 
-`motedeck_ui` 内的 `src/ui/shell/shell_startup.h/.cpp` 提供生产类 `ShellStartup`，作为应用级 GUI 线程 QObject，在每个 Widget 实例中由应用组装者持有。`widget_main.cpp`（已接 009 时为同一入口对象的初始化函数）、V1、F 均调用它的 `start(intent)`。三端不能分别连接翻译就绪、调主题、构窗或执行首次 show。V1、F 只提供输入和观察，按相同链接符号和实际事件次序验收。`motedeck_ui` 私有链接 008 的 `motedeck_translations`，不把角色入口、`main`、日志或测试依赖编入该库。
+**仅复用准入后的 UI 路径。** `motedeck_ui` 的 `src/ui/shell/shell_startup.h/.cpp` 提供 GUI 线程对象 `ShellStartup`，直接拥有 008 的 `ThemeController`、`MainWindow` 及后续同步器。宿主发起 `start(intent)` 本身就是本轮准入。启动器没有译者、`ready` 连接或翻译启停权限，不接进程状态，也不要求 009 暴露私有 `session_` 或译本结果。输入含应用、样式源和只提供窗口依赖、初始状态及展示核准的 `WindowSetup`。所有者保留这些依赖至清理完成。正式程序内固定 `HiddenIdle`，不能通过参数或环境改变。仅 V1、F 在本项传 `Present`，加入独占外观源、启动器和独立读任务接收者。正式显示及后台请求归 T04c，不能让 009 的同步入口等待后续显示。
 
-- 组装者提供尚未开始、生存期覆盖启动器的 008 Widget 译者会话、主题控制器，与本轮 `WindowSetup` 和读任务回收方。`WindowSetup` 只交付窗口所需依赖和初始状态，提供 `acceptPresentation(outcome)` 以便持有者在首次显示前核准或拒绝本次结果。产品允许 008 的正常回退，F 只验无降级状态。`ShellStartup` 直接拥有 `MainWindow`，执行唯一建窗和装配路径。`HiddenIdle` 与 `Present` 为本地枚举，不能从命令行或环境选择。正式产品现阶段固定 HiddenIdle。真实后台在译者就绪后的接入和展示裁决由 T04c 另审，011 不发起该请求。
-- `Present` 必须转交独占 `AppearanceSource`。测试只替换根提供者或使用可控源，绝不隐式回退正式产品根。生产源工厂只绑定 A 的系统目录查询。`ReadLauncher::launch(unique_ptr<AppearanceSource>)` 成功交出 `std::future<AppearanceRead>`，生产用 `std::async(std::launch::async, readAppearance, ...)`，工作函数捕获源读取异常并返回 Io。启动器抛错或未返回有效任务归 StartFailed，不能以源抛错替代。测试分别注入启动失败的具名启动器和读失败的源。所有任务只持有源与值，界面一侧保留所有权至完成或移交回收。
-- `outcome()` 返回翻译及外观实际结果、`HiddenReady / Shown / Failed / Cancelled` 与固定失败阶段。`window()` 只供持有者在有效期间借用。`completed()` 仅成功或明确失败各发一次，禁止在信号中另行建窗。主动提前停止只可查询 Cancelled，不补发完成。
+#### 正式及隔离 Widget 的唯一准入和退出
 
-| 顺序 | 数据流与失败恢复 |
-| --- | --- |
-| 1 | 应用组装者在唯一 QApplication 之前执行 008 参数处理，C 加入 DPI 设置。启动器从 Idle 只接受一次 start。先连接 008 的 ready 再调用译者 start，拒绝则记初始化失败。收到本轮 ready 后取得真实结果，隐藏意图跳过源工厂及任务，置 NotRequested。显示意图缺必需源属装配失败。 |
-| 2 | 读取时保持 GUI 可调度，定时 `wait_for(0)` 仅已就绪才取值。隐藏、启动失败及读失败也在 GUI 队列继续。复核未停止，调用唯一一次 `ThemeController::applyMode(mode)`，取最终 `current()`。记录首次失败 Qt 默认或上次保留外观。上游翻译回退不等同于启动失败。 |
-| 3 | 具名成员 `assembleWindow` 先核准本轮结果，再在 GUI 线程构造一次隐藏 `MainWindow`。B 添加品牌与主题同步，C 起为 Present 绑定窗口所有者，D 起完成工厂和初值，E 起按需附占用端口。未交付部分在前项不设伪实现。完成装配后再核代次和停止位。HiddenIdle 只发布 HiddenReady，由原入口继续空闲退出。Present 只由这里调用一次 `show()` 并核可见后发布 Shown。V1 可记录首帧。失去必要提供者、拒绝展示、构造/装配失败或未显示均销毁本次未交付窗口并返回 Failed，不报告就绪。 |
-| 4 | `stop()` 在任何阶段幂等。先封闭回调、使代次失效、断开连接、停定时器。构造或同步回调中收到 stop 时先锁存，返回调用边界再清理，检查点禁止继续到下一步。先销毁窗口、释放关联并停主题监听，再停译者。活动 future 和 008 未完成读取交给收尾方，004 在事件循环结束后、Qt 销毁前收回，009 由管理线程收回后才确认资源清理。禁止交互槽等待或释放最后一份未完成 future。应用对象最后销毁。 |
+1. [TranslationRoleResources](../../apps/windows/motedeck-cpp/src/app/process/translation_preparation.cpp) 是本角色唯一译者所有者。桥确认后由 `beginPreparation` 建立一个 Widget 会话，连接、启动一次，原转送器只锁存资源就绪。[EntryHost](../../apps/windows/motedeck-cpp/src/app/process/entry_host.cpp) 在准备返回、非忙、未停、资源已就绪且本轮工作槽满足准入时才调用一次 `WidgetResources::initialize()`。英文和提交前拒绝无待收槽。若已受理，还须消费成功交付的回收确认。两者只到其一不能创建主题、读偏好、建窗或受理上下文。已正常交付的读取异常允许按 008 回退。交付失败即使已先收到 `ready` 也禁止初始化，保留 009 的失败裁决。启动器无权越过该检查。
+2. **同步建好隐藏窗口。** `initialize()` 内首次创建启动器，直接调用 `start(HiddenIdle)`。外观为 `NotRequested`，不创建偏好根提供者、读取源、任务或轮询定时器。当前调用栈内走下述共同装配，取回 `HiddenReady` 和非空、已装配且仍隐藏的窗口，才返回 `RoleInitialization{true, window, state, makeWidgetQuery}`，state 取实测宽高、隐藏及无边框标志。保留同一窗口到 `releaseConsumers()`。构造异常、拒绝、取消或装配不完整先清理局部对象，返回 `{false}`，指针、查询工厂均为空。不能排队补建、等待信号、处理嵌套事件或返回待定成功。原 `initializeRole` 仍复查全局停止，决定是否发布角色就绪和接受上下文。若初始化期间宿主锁存停止，原宿主抑制进程就绪并回收已建对象。仅 `Idle` 由它安排空闲关闭，`Attach` 保留原查询路径。
+3. **原路清理。** 准入前停止由 009 撤销转送、停会话、收完已受理槽，未建启动器的消费者释放为空操作。已尝试初始化由原 `release()` 在 GUI 线程调用 `releaseConsumers()`，先停启动器、解除同步和窗口连接、销毁窗口和主题，再由基类幂等取消准备并销毁译者及观察者。管理线程收回译本工作、主循环或退出后的收尾调度、失败退出码、解绑桥和关日志均按 009 X。只清理已取得的对象一次，禁止 011 再停译者、再起退出调度或以消费者释放成功覆盖交付失败。
 
-A 的验证只覆盖这条路径和窗口当时已具备的能力。B、C、D、E 在同一装配入口逐项追加自己的生产接线并复跑 V1。默认直接构造只保留给 004 的独立窗口用例，不能用来代替 V1 或桌面证据。
+#### 共同装配与显示
+
+- `start` 只接受 Idle 一次。隐藏同步返回终态。显示缺必要依赖直接失败，有效提交走读取，返回 Pending，读结果或未启动的退化由 GUI 队列续办。每轮 `outcome()` 仅含外观读取、有效主题、阶段和 `Pending / HiddenReady / Shown / Failed / Cancelled`。翻译实际结果由各自宿主留存。隐藏无异步完成信号。显示终结成功或失败仅通知一次，已在返回前同步失败者只看返回值。提前停止只可查 Cancelled，不补发 `completed()`。重复开始被拒且不改原结果。`window()` 只借用已交付且仍存活的窗口。
+- 两条路径在 GUI 线程调用同一具名 `assembleWindow`。复核未停止后才构造主题，首次只调用一次 `applyMode(mode)`，以 `current()` 核对实际结果，包括首次失败保留 Qt 默认。由 `WindowSetup::acceptPresentation` 核准，正式允许正常回退。再构造一次隐藏窗口。B 接入品牌与主题同步，C 起为 Present 绑定所有者，D 起挂工厂和初值，E 按需附占用端口。未交付部分不设伪实现。隐藏至此返回。Present 核准后只在这里首次 `show()`，核可见才报 Shown。依赖失效、拒绝、异常、装配失败或未显示均清理未交付对象，返回 Failed 和阶段，不发布成功。
+- `stop()` 幂等。先封闭本代续办和信号、停 UI 定时器。每次跨出构造、调用或同步回调都复核代次和停止位。重入停止先锁存，退回安全调用边界再按上文逆序销毁，不继续下一步。完成前取消作废未交付结果，完成后停止不重报。不得因销窗取消下述读任务的回收监听。
+
+#### Present 外观任务的接收和收尾
+
+1. `src/ui/shell/appearance_read_task.*` 提供一次性的 `AppearanceReadTask`。**宿主持有，寿命覆盖启动器。** 009 的 `StartupSlot` 已专用于译本，外观完全不使用该槽或其管理线程。GUI 在发起任何读取前准备好接收对象、完成记录和独立收尾定时器。一次性将具名工作函数、独占 `ReadLauncher`、`AppearanceSource` 和结果存储交给接收线程（`std::thread`）。成功创建即受理，之后不撤回、不重投，收尾所需存储均已备好。线程创建失败没有读任务，返回 StartFailed。V1 可替换本地线程工厂，在创建前抛错。测试只用临时根或受控源，不回落真实根。
+2. **只有接收线程取得真实 future。** 它调用 `ReadLauncher::launch(unique_ptr<AppearanceSource>)`。标准启动器用 `std::async(std::launch::async, readAppearance, ...)`。抛出、无效或 `wait_for(0)` 返回 `deferred` 都是 StartFailed，不调用 `get` 或 `wait`，不得执行延迟函数。有效异步任务由接收线程 `get` 一次，源读取或取值异常为 Io，其他情况保留读取结果。两类失败都交无值模式。工作函数只捕获源和值，最后一份真实 future、源和句柄在后台释放。GUI 不持有真实 future，停止路径不需要再创建回收线程。
+3. 宿主的具名定时槽只做零时检查。Windows 适配在 `src/platform/windows/ui/`，按现有入口方式对线程原生句柄调用 `WaitForSingleObject(handle, 0)`，仅已终止时一次 `join`、读取最终值并确认收回。未终止继续调度，检查异常报告收尾失败，不能伪造完成、分离线程或丢弃所有者。收回后才向同代仍活动的启动器排队交值。停止先使交付无效，已受理任务仍由原接收者收到底。未结束的线程、future、源不得在 GUI 线程同步等待或析构，晚到只记回收，不碰窗口、主题或已失效的接收对象。
+
+#### V1 与 F 的独立宿主
+
+- `tests/ui/standalone_widget_session.*` 是 V1 和 F 共用的测试代码，均不链接 009 宿主。每轮只持一个真实 008 Widget 会话，先连具名槽再 `start`。真实 `ready` 只锁存本轮 `outcome()`。中文由测试侧 `CatalogLoader` 适配器以独立接收线程调用 008 的实际加载器，按上述线程归属收回原任务，将完整结果经 promise 交付，008 会话只接其代理 future。提交前失败返回无效任务，英文无任务。已受理时先完成交付或锁存失败并释放未兑现的 promise，再确认线程结束。早停也要完成该过程。正常读错误按 008 回退，交付失败不能准入。该适配器仅用于控制时序和非阻塞收尾，不代替对 009 实际共用入口的 VX 验证。
+- GUI 同时核本轮 Ready、无待收译本任务或已成功交付并收回、未停、尚未进入，才调用一次共享启动器。F 在此先核语言与译本完整性，降级即退出 13。V1 可观察受控回退。两者均不在译者信号栈内启动、析构或自行调主题、建窗和显示。
+- 停止、失败、宿主确认结束或主循环提前返回都进入同一收尾。F 正常关闭要先完成迟到回执自检。先封闭准入、断开转送，完成 UI 停止与消费者销毁，再由独立宿主停译者一次。译者未就绪时可立即取消，安装重入等原调用退栈。宿主保留译者、接收者、观察者和临时根，继续收回各已受理任务。即使 `ready` 已到、取消已报或译者持有的代理已失效，也不能跳过回收。主循环仍在则由其调度。已返回时仅在应用对象存活期按 009 `takeResult` 的做法，在顶层用 `QEventLoop::processEvents` 排除用户输入及套接字通知、等候下一事件，直至同一收尾定时器确认完毕。禁止在槽内泵事件、嵌套循环或等待工作。
+- 线程收回、代理已可终结和回调退栈后，在应用线程析构原译者，释放 008 的进程占用，再销毁接收对象、核对清理和临时根。到此才能报告本轮结束或用全新宿主、会话、源及代次重试。V1 在同一 QApplication 下串行各轮，按 008 夹具恢复字体和应用样式再开新轮。F 清理后退出，重试使用新进程。C 的失主换窗仅复用 `assembleWindow` 的建窗和挂载步骤，沿用活动译者和有效主题，不重跑整轮启动。
+
+A 仅验这条路径和窗口当时已有能力。B、C、D、E 在同一装配入口逐项追加生产接线，复跑 V1 与 009 VX。默认直接构造只保留给 004 的独立窗口用例。
 
 ## B. 窗口、品牌及标题栏 · AC-03、AC-04、AC-13、AC-14
 
@@ -196,7 +210,7 @@ Qt 5.13.2 的 `qapplication.cpp` 在真实鼠标分发时先检查目标及祖�
 - 在 `tests/CMakeLists.txt` 里定义 `motedeck_shell_desktop`，用 `add_executable(... WIN32 EXCLUDE_FROM_ALL ...)` 和 004 的 `motedeck_configure_target`，输出到 `tests/$<CONFIG>/`。只在 `BUILD_TESTING=ON` 存在，手动显式构建。不注册为 CTest，不替换始终离屏的 `motedeck_ui_tests`。与其共用本配置的 008 译本部署，禁止并发写同一 QM。链接同一 `motedeck_ui`、`motedeck_translations` 和适用的 Qt 入口，禁止再编译产品代码、链接真实业务启动器或调用正式进程工厂。
 - `tests/ui/shell_desktop/` 仅提供主函数、启动输入、具名观察和替身。测试主函数在 **WidgetArguments 和 QApplication 之前** 审核 `GetCommandLineW` 经 `CommandLineToArgvW` 的原始宽参数，释放数组。除程序名外严格三个 ASCII 参数，各类别恰好一个，区分大小写且无其他值。只接受 `--appearance=system|light|dark`、`--brand=milo|classic`、`--scenario=plain|draft|deny-once`。未知、缺项、重复或任何额外 Qt 参数立即退出。禁止只检查已由 Qt 消费的 argc。通过后仅把可写程序名与结尾空指针交给 008 参数准备，再复用 DPI 设置和唯一应用对象，检查平台恰为 windows。额外 Win32 解析使用的系统 `shell32` 仅私有链接本测试宿主。
 - 宿主直接检查本进程 TEMP、TMP 均为相同的非空绝对现存目录，否则拒绝，不调用会回退其他根的临时路径搜索。用这一明确父目录按 `shell-case-XXXXXX` 模板创建独占的临时子目录，核对其归属后只在该子目录内创建 `MoteDeck/ui.ini`。配置准备及回收在工作线程或 GUI 事件循环之外完成。A 的产品读取器只注入此临时根，不允许搜索真实根。等待工作回收和句柄释放后显式清除此子目录，复查已不存在，绝不清空父目录。
-- 使用 A 的 `ShellStartup::start(Present)` 与实际 008 译者、主题、启动器。`WindowSetup::acceptPresentation` 要求语言符合构建、应加载的译本全部成功、读取值和有效模式匹配且样式完整。回退、装配失败、平台不符都在首次显示前停止。无托盘、真实业务工厂、设备枚举、驱动、全局捕获或 IPC。
+- F 目标复用 A 的 `tests/ui/standalone_widget_session.*`。宿主先核语言符合构建、应加载的译本全部成功，再调用 `ShellStartup::start(Present)`。`WindowSetup::acceptPresentation` 核读取值和有效模式匹配且样式完整。回退、装配失败、平台不符都在首次显示前停止。禁用最后一窗关闭自动退出，按 A 等已受理工作收回和会话释放后才结束。无托盘、真实业务工厂、设备枚举、驱动、全局捕获或 IPC。
 - plain 使用两个空槽。draft、deny-once 都在按键页装真实 `QLineEdit` 及测试面板。用户键入固定合成内容并建立非空选区，从字段直接以鼠标按“设备”。宿主在测试字段处理完鼠标选择松开或键盘选择后锁定非空选区和光标基准，FocusOut 或 deselect 不能改写基准，在导航初按、转移开始、FocusOut 前、失败层关闭和返回按键页分别核对焦点、选区锚点和方向。计 `editingFinished` 及业务提交次数。draft 空闲切换。deny-once 第一次离开按键时已有后台检测，停止被拒、确认提示关闭后原字段重新获焦，第二次离开异步确认成功。无模拟真实按键动作或正式保存。只有测试宿主提供这些替身。
 - **宿主本地自检。** 仅在内存计事件，不写程序外文件。每次正常验收都需一次实际最小化和恢复，标题关闭或 Alt+F4 二选一。记录最小化到恢复之间恰一次停检测通知、显示恢复后一次刷新（失败提示刷新单独计）、一个托管关闭票据、一次批准、一次最终关闭。最终关闭导致的隐藏另外计。draft、deny-once 再要求一次真实鼠标编辑往返、非空选区和方向相等、原稿未变、真实失焦通知已观察且业务提交为零，拒绝场景另核一次失败及其刷新、两次停止请求和最终一次成功。所有场景记录各实际完成和失效回调，托管关闭应答前排队送一个异源票据，首次确认消费后再投递一次同票据的迟到确认。宿主持窗直到两次队列处理结束，按具名接收槽和同队列的结束通知核无额外关闭、切页或恢复。窗口销毁、读取任务收回、临时根删除均完成后才判成功。此检查不替代 T04c/f 的真实关闭。
 - **进程退出码。** 0 表示全部适用自检及清理成功。10 原始参数非法，11 临时根无效或准备失败，12 平台已加载但不是 windows，13 必需译本缺失或加载降级，14 样式、外观读取或装配失败，15 交互次数或选区、迟到结果不符，16 回收失败。先核原始参数、根条件、平台，再做资源和交互检查。已有临时目录的各失败出口仍须清理，清理失败优先 16。缺插件等 Qt 初始化崩溃、无法创建进程、超时或其他退出码只算环境或运行失败，不算拒绝用例通过。
@@ -206,7 +220,7 @@ Qt 5.13.2 的 `qapplication.cpp` 在真实鼠标分发时先检查目标及祖�
 
 | 范围 | 接线与验证 |
 | --- | --- |
-| 构建 | A–E 逐项在 `src/CMakeLists.txt` 的现有 `motedeck_ui` 显式列文件，沿用 AUTOMOC、AUTORCC、Qt 5.13.2、C++17、v143 和既有运行库。A 使用 008 的公开翻译库和系统 kernel32。F 测试宿主另私有使用系统 shell32 解析原参数。C 的原生适配仅私有链接系统 `user32`，DWM 经系统目录安全加载并按 RAII 释放，缺少接口可回退。无新增 Qt 模块、Qt 私有头、QML、Python、脚本、QtTest、第三方库、随包字体或额外插件。 |
+| 构建 | A–E 逐项在 `src/CMakeLists.txt` 的现有 `motedeck_ui` 显式列文件，沿用 AUTOMOC、AUTORCC、Qt 5.13.2、C++17、v143 和既有运行库。A 仅用现有系统 kernel32 处理文件和零时线程检查。V1、F 直接链接 008 翻译库，测试宿主和角色入口不编入 UI 库。F 另私有使用系统 shell32 解析原参数。C 的原生适配仅私有链接系统 `user32`，DWM 经系统目录安全加载并按 RAII 释放，缺少接口可回退。无新增 Qt 模块、Qt 私有头、QML、Python、脚本、QtTest、第三方库、随包字体或额外插件。 |
 | 数据与绘制 | 页面选择由入口适配层交付枚举或空值，复用 [14 键标识](../../apps/windows/motedeck-cpp/src/buttons/ordinary_buttons.cpp) 做上游核对。UI 只接受由工厂校验的普通键，独立拒绝 `mic` 与空键，不链接动作执行器、收发或配置后端。图形移植和内嵌两个既有 ICO 增加 Widget 体积。备选 QtSvg、qico、外部文件均增加运行时分发或查找依赖，现有 QtGui 和资源足够。保留素材来源和许可。逐项记录四程序、中文 QM 及依赖差额，F 不增加发行内容。 |
 | 翻译 | 新文案先写英文固定上下文，B、E 由实施者显式运行 `motedeck_update_translations`，检查新增词条并在 `translations/motedeck_zh_CN.ts` 补全。沿用 008 的独立提取、校验和生成。普通构建和验证不运行更新目标。中文期待值放入独立 UTF-8 测试资料，禁止从被测 TS 自动生成。 |
 | 测试 | A–E 逐项用 `target_sources(motedeck_ui_tests PRIVATE ...)` 加入 `tests/ui/` 下对应 GoogleTest。复用原入口和 `ui.` 发现前缀。沿用 008 的中文部署依赖、英文构建及独立主题夹具，测试前后恢复环境和应用状态。Qt 事件、`QWidget::render`、`QFontMetrics`、具名计数槽和受控时钟足够。F 的桌面宿主不加入常规测试。 |

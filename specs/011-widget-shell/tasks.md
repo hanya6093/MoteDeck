@@ -1,11 +1,12 @@
 # 011 · 窗口外壳任务与验收记录
 
-[需求](spec.md) · [设计](plan.md) · [002 T04b](../002-client-architecture/tasks.md)。设计版 2，首轮六项 CHANGES_REQUIRED，已按七组意见修订，等待独立复审。没有实施、构建、测试或实机结论。AC 均指 011。A–F 分别验收，不能以整项一次审查代替各项结论。
+[需求](spec.md) · [设计](plan.md) · [002 T04b](../002-client-architecture/tasks.md)。设计版 3 已通过 A01 独立复审及 A01-I 前置交付复核。011 实施、验证和桌面对照待执行。AC 均指 011，A–F 分别验收。
 
 ## 版本与交接
 
-- 设计工作树 `feature/client-architecture`，基准 `00570d50a8fcac3d2e4b5eef072a47ad39030772`。v0.4.9 对照 `5f85d98`。改动范围为本目录 `spec.md`（范围及 AC）、`plan.md`（契约、恢复和接线）、`tasks.md`（分工、步骤和证据）。交接附三份 SHA-256，不能只对已跟踪文件做差异检查。008 输入取 `.build/work-008a`，007 参考 `.build/work-007/specs/007-config-compatibility/`，两者工作树基准 `e2f511f`。004、005、009、010 按主工作区约定。实际合入前检查相对链接所指版本。
-- 下表锁定本轮 [008 资源](../008-ui-resources/tasks.md) 的设计来源。记录的是输入版本，不代表上游各项代码和独立验证均已通过。实施前登记 A04、B04、C04 实际交付、独立验证版本和清单。只追加审查记录不改变技术基准，接口或行为变化则先修订并独立复审受影响项。
+- 设计工作树 `feature/client-architecture`，v0.4.9 对照 `5f85d98`。设计版 1、2 原基准 `00570d50a8fcac3d2e4b5eef072a47ad39030772`，008 输入取 `.build/work-008a`，007 参考 `.build/work-007/specs/007-config-compatibility/`，两者工作树基准 `e2f511f`。下表保留原 [008 资源](../008-ui-resources/tasks.md) 设计来源。
+- 版 3 以主仓 `cdeb765d68f3d0b263cb619fc6122c5227ced6ff` 及 [008 C 主仓接线自查](../008-ui-resources/tasks.md) 的 23 项候选为设计输入。按 `spec / plan / tasks` 顺序记录读取时 SHA-256 前 12 位，008 为 `E3FB7AE97A88 / F04CBFBB5A75 / 6435CC9F4939`，009 为 `7AD309369574 / 609395105010 / F28FDB60157D`。保留 [009 X](../009-process-integration/tasks.md#009-x-主工作区正式集成回归) 和原查询入口。上游独立结论仍由各自清单给出，A01-I 另核同版交付和回归。仅追加记录不改变技术基准，接口或行为变化须先修订并独立复审受影响项。
+- 本轮仅改 `specs/011-widget-shell/spec.md`（A、AC-01/02）、`plan.md`（准入、装配、收尾、F 调用及构建归属）、`tasks.md`（任务、验证与独审记录），交接附三份 SHA-256。基准输入及其它工作区改动不列为本项交付。
 
 | 008 文件 | SHA-256 |
 | --- | --- |
@@ -22,15 +23,15 @@
 
 下列相对代码路径以 `apps/windows/motedeck-cpp/` 为根。A–E 的 02 各含 `src/CMakeLists.txt`、`tests/CMakeLists.txt` 中本项最小接线和 `tests/ui/` 的对应 GoogleTest、夹具及独立期待值。首次引入词条时以 008 工具显式维护 `translations/motedeck_zh_CN.ts`。每项 02 结束交付可独立构建的实际文件清单和 AC 到测试名的映射。01、03 只审查指定范围并交版本化意见，04 仅在隔离构建树和本页留验收证据。不得改动原版和用户数据。
 
-版本 2 复审任务沿用各项 01 编号，范围增加[首轮处置表](#首轮处置表)对应问题及所有受影响的调用方、测试和文档。每项只按本轮受审版本和结论放行。B 至 E 的 02 同时更新 A 的共享装配入口以接入本阶段已有能力，不能把首次显示挪到测试程序。各项 03 核对同一生产对象和启动顺序，各项 04 复跑 V1。
+复审沿用各项 01 编号，包含[首轮处置表](#首轮处置表)和[版 2 的 A01 独审](#版-2-的-a01-独审)所涉调用方、测试和文档。每项只按本轮受审版本和结论放行。B 至 E 的 02 同时更新 A 的共享装配入口以接入本阶段已有能力，不能把首次显示挪到测试程序。各项 03 核对同一生产对象和启动顺序，各项 04 复跑 V1 和 009 VX。
 
 ### A · 首屏外观
 
-- [ ] A01 · AC-01、AC-02、AC-13、AC-14 · 依赖本版三份文档和指定的 008 输入。核对方案 0、A、共同约束及 V0、V1，逐项追踪旧 AppConfigLocation、首个窗口、Qt 5 读取和回收路径。交审查记录，设计 `PASS` 才进入前置复核。
-- [ ] A01-I · AC-01 至 AC-15 · 依赖 A01 和 008 A04/B04/C04 同版独立通过。复核主仓已经同步并完成集成回归的 008 实际头文件、三表、CMake 目标、资源测试和 Widget 入口，逐条填写下方接口复核表，检查 009 是否已合入。交实物差异和受影响范围，无未决差异、需要时已复审才允许 A02。
-- [ ] A02 · AC-01、AC-02、AC-13、AC-14 · 依赖 A01-I。修改 `src/ui/shell/appearance_source.*`、`shell_startup.*`、`src/platform/windows/ui/appearance_file.cpp` 和 `src/app/widget_main.cpp` 的 008 组装位置。交同句柄只读及原生错误映射、可替换的启动器、UI 库中的统一首帧组装、Idle 与显示流程、提前停止及 V1 夹具。按 V1 追踪每个完成分支和所有权，确认没有业务读写、重复样式或生产路径开关后交审。
-- [ ] A03 · AC-01、AC-02、AC-13、AC-14 · 依赖 A02。审查本项清单及 V1 期待，核对启动失败与读失败可分辨、建窗/首次显示路径唯一、工作线程、只读、无目录回退、异步对象存活和两种入口，所有问题关闭并 `PASS` 后交验证。
-- [ ] A04 · AC-01、AC-02、AC-13、AC-14 · 依赖 A03。执行 V0、V1，在隔离目录记录两种语言、首屏顺序、异常及停止结果。专项与全量均通过、TS 未变、清理可核实才交 B。
+- [x] A01 · AC-01、AC-02、AC-13、AC-14 · 依赖本版三稿及上述 008、009 输入。独审方案 0、A、F 调用和共同约束，按 V0、V1 与 009 VX 推演两条复现、旧 AppConfigLocation、同步返回值、翻译准入、窗口及异步任务归属。交逐项版本化意见，两个问题均关闭且 A01 `PASS` 才进入 A01-I。[版 3 复审结果](#版-3-的-a01-独审)
+- [x] A01-I · AC-01 至 AC-15 · 依赖 A01 `PASS`、008 A04/B04/C04 和 009 X04 同版独立通过及主仓集成回归。对照下表核实头文件、三表、CMake 目标、资源测试、共用 Widget、查询工厂与清理接点，交实物版本、差异及受影响范围。涉及公共接口即暂停上报，无未决差异且必要复审已通过才允许 A02。[实物复核结果](#a01-i-实物复核表)
+- [ ] A02 · AC-01、AC-02、AC-13、AC-14 · 依赖 A01-I 完成。修改 `src/ui/shell/` 的 `appearance_source.*`、`appearance_read_task.*`、`shell_startup.*`，`src/platform/windows/ui/` 的文件读取与线程终止检查，`src/app/widget_main.cpp` 的初始化和消费者释放，以及本项 CMake 接线。交只读与错误映射、同步隐藏、异步显示、`tests/ui/standalone_widget_session.*` 和 V1 用例。按 V1 与 009 VX 自查单次准入、同一装配、延迟执行拒绝、提前停止收回及重启。无业务读写、生产开关、008/009 公共改动或重复启停才交审。
+- [ ] A03 · AC-01、AC-02、AC-13、AC-14 · 依赖 A02 清单。独审上述代码、目标和测试，追踪 009 从开始准备到释放的唯一会话及 `makeWidgetQuery`、隐藏同步返回和失败分支。逐项复核 V1 与 VX 的证据边界、只读路径、两类 future 的最终持有者、早停与重启。交逐项意见，所有问题关闭且同版 `PASS` 后交验证。
+- [ ] A04 · AC-01、AC-02、AC-13、AC-14 · 依赖 A03 `PASS`。隔离执行 V0、V1 和 009 VX。分列正式共用对象核对、隔离进程、离屏宿主的四组合命令、计数、时序及未验证项。准入前零主题与建窗、同步隐藏、回收顺序和可重启均有证据，专项与全量通过且 TS 未变才交 B。真实桌面仍待 F04。
 
 ### B · 外壳和标题区
 
@@ -63,8 +64,8 @@
 ### F · 测试构建与桌面对照
 
 - [ ] F01 · AC-14、AC-15，复核 AC-01 至 AC-13 的桌面适用部分 · 依赖三份文档及 A–E 契约。审查方案 F、V0、V6 的隔离、构建边界、参数及真实 Windows 对照条件。交独立意见，`PASS` 后才可实施。
-- [ ] F02 · AC-14、AC-15 · 依赖 F01、E04。仅改 `tests/CMakeLists.txt` 和 `tests/ui/shell_desktop/`，交显式测试目标、原始参数检查、受控进程退出码、真实鼠标选择检查与临时目录清理。核对同一静态库、部署、失败拒绝、无真实配置及测试宿主不会被常规 CTest 启动后交审。
-- [ ] F03 · AC-14、AC-15 · 依赖 F02。独立核对 F02 清单与 V6 命令，检查A 的公共首次显示调用、有效和错误退出可区分、生产目标隔离、场景可复现性和截图比较范围。确认无业务接线、无回退真实根，`PASS` 后才交验证。
+- [ ] F02 · AC-14、AC-15，复用 AC-01、AC-02 · 依赖 F01、E04。仅改 `tests/CMakeLists.txt` 和 `tests/ui/shell_desktop/`，复用 A 的独立宿主和首次显示。交显式测试目标、原始参数检查、受控退出码、真实鼠标选择检查及两类任务收回后临时目录清理。按 V6 核同一静态库、部署、失败拒绝、无真实配置及常规 CTest 不启动宿主后交审。
+- [ ] F03 · AC-14、AC-15，复核 AC-01、AC-02 · 依赖 F02。独立核对 F02 清单与 V6 命令，检查 A 的唯一会话、首次显示、停用与回收顺序、有效和错误退出、目标隔离、场景可复现性和截图范围。确认无业务接线、无回退真实根，`PASS` 后才交验证。
 - [ ] F04 · AC-01 至 AC-15 · 依赖 F03。执行 V0、V6，复核 A04 至 E04 同版证据，追加真实桌面记录、完整构建及关闭测试的清单。全部第一阶段必需项通过才报告 011 第一阶段完成。无旧版隔离基准或桌面不可用时，记录阻塞与待实测，独立保留已验项。
 
 ## 验证方法
@@ -111,7 +112,9 @@ foreach ($lang in 'zh_CN','en') {
         ctest --test-dir $build -C $mode -N
         if ($LASTEXITCODE -ne 0) { throw '测试发现失败' }
         $filter = '^ui[.]' + $suites[$item]
-        foreach ($pattern in $filter,'^ui[.]','^resources[.]','^core[.]','^buttons[.]') {
+        $groups = @($filter,'^ui[.]ShellAppearance[.]','^process[.]EntryResources[.]',
+                    '^process[.]','^ui[.]','^resources[.]','^core[.]','^buttons[.]')
+        foreach ($pattern in ($groups | Select-Object -Unique)) {
             ctest --test-dir $build -C $mode -R $pattern --no-tests=error --output-on-failure
             if ($LASTEXITCODE -ne 0) { throw "$lang $mode $pattern 失败" }
         }
@@ -127,7 +130,7 @@ git status --short --branch
 ~~~
 
 - 每轮检查 `ctest -N` 列表、专项与全量数目和实际断言。后项必须保留已交付专项，F 复跑全部 `ui.Shell`。诊断及进程等已有组同时按其独立要求回归。禁止把过滤器零命中、跳过、超时、其他目标失败或意外桌面弹窗写成通过。保存编译链接要点及构建日志相对位置。包含未跟踪文件的格式、清单和版本另核。
-- 入口未接 009 时，复核空闲不读用户偏好后执行 [004 清单 C](../004-build-skeleton/tasks.md) 的四入口检查。已有 009 时运行[相应同入口隔离验证](../009-process-integration/tasks.md)，禁止改用正式入口访问现用管道、日志或配置。保留 `ui.MainWindow.OffscreenLifecycle` 原断言。检查 `dumpbin /dependents`、实际链接行和输出清单。四个 Release 程序按同语言、同工具、同前置逐项对比文件大小，QM 只计一份，列出静态图形和嵌入原件影响。工具、测试程序和 PDB 单列。确认无 Qt Quick、QML、Python、音频、额外插件或 GUI 后台依赖。
+- 保留 `ui.MainWindow.OffscreenLifecycle` 原断言。四入口只用 [009 同入口隔离验证](../009-process-integration/tasks.md) 的映像及数据，复跑已交付查询路径，禁止改用正式入口访问现用管道、日志或配置。检查 `dumpbin /dependents`、实际链接行和输出清单。四个 Release 程序按同语言、同工具、同前置逐项对比文件大小，QM 只计一份，列出静态图形和嵌入原件影响。工具、测试程序和 PDB 单列。确认无 Qt Quick、QML、Python、音频、额外插件或 GUI 后台依赖。
 - 测试使用合成值、读写分离的独立目录、同版本部署和可控完成事件。禁止以 sleep 推断结果。实际异步只设失败上限，动画用受控进度，超时用注入时钟。每例先完成布局、事件分发，再采样、断言和清理。固定 100% 等效逻辑 DPI 作为首轮基准，记录有效 DPR、字体和渲染平台。观察告警只计数和固定分类，不打印原文或替换活动进程保护。测试后恢复语言和主题夹具管理的状态。
 - A–E 各项新增可见内容各做中文、英文与 008 受控译本缺失回退。正文、可访问名称、焦点、控件边界、失败结果按本轮已交付内容检查。两个系统区域通过 008 夹具分别模拟。相同模式下明暗均取有效结果，控件初建、切换和新建各核一次。审阅源码使用英文、具名槽、无内嵌 QSS 或背景线程改控件。分别记录普通状态和拒绝状态，不在留存材料中暴露真实路径、用户数据或编辑内容。
 
@@ -139,9 +142,21 @@ GoogleTest 前缀 `ui.ShellAppearance.`，下表各名为应发现的独立检�
 | --- | --- |
 | `ProductLocation` | 建两个临时根。用旧键在第一根 `MoteDeck/ui.ini` 依次写 0、1、2，再以 Qt INI 写三种值交叉检查。Widget 目录、工作目录和第二根各放相反值。读后逐项比对结果、原字节、时间和目录列表。空或相对根不回落。 |
 | `ReadFallback` | 空或相对根 → NoRoot，打开零次。真实临时根下先缺产品目录 → MissingDirectory，建目录缺文件 → MissingFile，已写文件由测试独占打开再读 → Access。向同一错误映射函数另传 ERROR_ACCESS_DENIED、ERROR_SHARING_VIOLATION、ERROR_LOCK_VIOLATION → Access，其余非缺失错误 → Io。区分合成错误与实际独占。其他节或缺键 → MissingKey。BOM、LF/CRLF、超长非目标行不影响合法项。重复、空值、非整数、负数、越界、损坏节、NUL → Invalid。注入短读、读错误 → Io。所有回退按跟随处理且原件、目录列表未变。 |
-| `BeforeFirstWindow` | V1 直接调用正式 `ShellStartup::start`。真实 008 译者、控制器和标准启动器，Present 注入临时根，观察语言完成、读取、样式、单次构造、装配、首次 show 和 paint 顺序及背景。捕获真实窗口事件，不在测试里建窗或主动 show。HiddenIdle 分支核根查询、读、show 均为 0，隐藏建窗一次。跟随及固定色取真实 paletteChanged 路径，初装样式失败保持默认且只显示一窗。 |
-| `StopAndRetry` | 受控源挂起时 GUI 可调度，工作线程不同。开始前 stop、翻译未就绪、读取中 stop、装配中 stop、释放读任务、迟到结果分别验证。无迟到 completed、主题应用或显示，不留活动任务。独立启动器拒绝 → StartFailed 且源调用为零，标准启动器和抛错源 → Io，二者均按无值应用一次。再次 start 被拒，新会话可成功。 |
-| `AssemblyFailure` | 在装配前让 Setup 拒绝结果、在装配中使必要依赖失效，分别核 Failed 阶段，零首次显示、无就绪成功、未交付对象已回收。D 起加设备页创建失败。检查正式 Widget、V1、F 实际链接同一 `shell_startup.cpp` 库对象（F 未交付时只查前两者），没有入口私有的第二段初始建窗逻辑。 |
+| `AdmissionAndStop` | 用独立宿主、真实 008 会话和具名计数槽。各验启动前停、翻译未就绪时停、资源就绪后尚未收回时停。中文另在真实取值后使 promise 交付失败，释放 promise、扣住回收确认直到观察到真实 `ready` 和一次独立 GUI 回执，再放行失败。每种均核启动器进入、样式源读取、008 样式 Begin、构窗、显示与完成均为 0。停止不重复，已受理任务各收回一次，销毁后无迟到动作。正常交付的读异常仍能按英文回退。英文构建核零译本任务及停用。 |
+| `HiddenSynchronous` | 经独立宿主准入后，调用 `start(HiddenIdle)` 返回的同一栈内、再分发事件前检查 HiddenReady、实窗、实际隐藏、880 × 660 和无边框、默认主题结果、NotRequested。初始主题应用与装配各一次，根查询、外观任务、show 和异步 completed 均零次。再次开始拒绝，继续调度无补建。两次停止只销毁一次，先窗和主题后卸载。 |
+| `BeforeFirstWindow` | 独立宿主传 Present 和临时根。实际 008 译者、控制器和标准启动器，依次观察准入、读取、回收、样式、单次构造、装配和首次 show。核可见后报告完成，另核三种模式及首次 paint 的背景。捕获实际窗口事件，不另建窗或主动 show。跟随及固定色取真实 paletteChanged 路径，初装样式失败保持默认且只显示一窗。 |
+| `LaunchFallback` | 分别模拟接收线程未创建、launcher 抛出、空 future、`std::launch::deferred`，均为 StartFailed，核源和延迟函数零调用、零 get、无在途任务。标准 launcher 配抛错源、异步任务取值异常均归 Io，接收线程 get 各一次。上述每例应用跟随模式一次、仅一窗。 |
+| `StopAndRetry` | 在真实异步源挂起时停止两次，同对象再 start 被拒。销毁启动器，宿主保留任务。GUI 回执先于工作放行。记录接收、读取、取值和销毁线程及次数。工作挂起中不得开启新轮次。放行后只在后台取值、释放最后一份真实 future 和源，各一次。收回前后分别送旧通知，均无迟到主题、窗口、completed。另验装配中重入停止，已完成步骤不重复，后继步骤零次。 |
+| `DrainBeforeRestart` | 分别在翻译、外观读取在途时触发正常停止和外部提前返回，主循环或后续顶层收尾调度均能先送 GUI 回执，再放行被扣工作。英文跳过仅中文有的读译本分支。核代理可终结、任务实际收回、注销及旧会话析构各一次、临时根无句柄，才完成本轮。在同一 QApplication 用新会话重新启动成功，旧代通知不生效。 |
+| `AssemblyFailure` | 两意图分别让 Setup 拒绝结果、让必要依赖在装配中失效。隐藏当场 Failed、无借用窗口，显示分支恰一次失败通知。均零首次显示、无就绪成功、未交付对象已回收。D 起加设备页创建失败。核正式 Widget、V1、F 实际链接同一 `shell_startup.cpp` 库对象（F 未交付时只查前两者）。 |
+
+**同轮 009 VX 交叉验证。** 按 [009 VX](../009-process-integration/tasks.md#vx--x04-的共用入口验证) 复核以下三个 `process.EntryResources.` 用例。V1 观察独立宿主的实际主题、构造和回收，VX 观察正式共用对象的角色准入和窗口。VX 没有样式计数，不能单凭零窗口推断零主题。A03 和 A04 还要核源文件、目标及链接，确认角色路径仅从 `WidgetResources::initialize` 进入首次主题和建窗、无 `ready` 旁路，正式与隔离映像的 `motedeck_entry_widget` 一致。任一证据缺失不得判通过。
+
+| 用例 | 正式共用对象的隔离映像必须保留的观察 |
+| --- | --- |
+| `SharedStartup` | 桥后仅一会话。中文分别扣住就绪转送或回收，单条件时零准入。英文零读零槽。齐备后 RoleInitializing、隐藏实窗、RoleInitialized 和 ContextAccepted 依次各一次。先毁窗，再卸载译者、释放角色和拆桥。空闲正常退出，查询回归另核工厂保留。 |
+| `EarlyStop` | 核受理未启动、读取中、安装重入、转送后仍待回收及主循环提前返回。RoleInitializing、窗口、就绪和上下文均为零。已受理工作收回一次，译者有效停用和析构各一次。启动 NotApplicable、清理 Succeeded、退出 0。 |
+| `LoaderOutcomes` | 中文真实 get 抛出但成功交付时只初始化一次。FailedReadyFirst 先转送，再见宿主等待检查，放行后收取失败，严禁初始化。失败回收先到及先停后失败同验零准入、零窗和无迟到动作。分别核启动 Failed 或先停时 NotApplicable、清理 Failed、实际退出 1。英文零任务单记。 |
 
 ### V2 · B 外框和图形
 
@@ -224,7 +239,7 @@ if (Get-ChildItem -LiteralPath $withoutTests -Recurse -Filter 'motedeck_shell_de
 }
 ~~~
 
-核对 OFF 的 VS 工程、实际链接和输出无测试目标或入口。核对宿主和 Widget 共用 A 的生产入口类及 008 资源，无正式业务工厂。每次只运行一个场景。用当前验证会话的进程启动信息单独设置临时根及平台，不修改用户或当前会话的环境。正常操作必须有可交互的桌面，需人工操作的可见窗口只来自此测试宿主。以下首个正常例用于中文 Release，按 1–4 完成操作后退出。其他组合按表替换映像、品牌、模式和场景。
+核对 OFF 的 VS 工程、实际链接和输出无测试目标或入口。核对宿主和 Widget 共用 A 的 UI 库和 008 资源，宿主与 V1 共用 A 的独立会话代码，无正式业务工厂。每次只运行一个场景。用当前验证会话的进程启动信息单独设置临时根及平台，不修改用户或当前会话的环境。正常操作必须有可交互的桌面，需人工操作的可见窗口只来自此测试宿主。以下首个正常例用于中文 Release，按 1–4 完成操作后退出。其他组合按表替换映像、品牌、模式和场景。
 
 ~~~powershell
 $desktopExe = (Resolve-Path -LiteralPath (Join-Path $run 'zh_CN/tests/Release/motedeck_shell_desktop.exe')).Path
@@ -290,19 +305,25 @@ Invoke-ShellDesktopCase $copy $normal $caseRoot windows 13
 Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 ~~~
 
-14、15、16 分别标识资源/装配、交互自检、清理失败。出现任一均记录失败和阶段。若超时只结束本轮所持进程对象，记录未收回项，不以强制清理当作正常退出。目录检查仅限本轮独占根。
+宿主自检按 A 的顺序核启动、停用及会话销毁各一次，成功例中中文译本任务和外观任务分别收回一次，英文仅有外观任务。缺必需译本应在准入前退出 13，外观任务、主题和窗口均为零。14、15、16 分别标识资源/装配、交互自检、清理失败。出现任一均记录失败和阶段。若超时只结束本轮所持进程对象，记录未收回项，不以强制清理当作正常退出。目录检查仅限本轮独占根。
 
 ## 接口复核、后续与验收记录
 
 ### A01-I 实物复核表
 
+2026-12-27，`a01_i` 对 `feature/client-architecture` 的 `cdeb765d68f3d0b263cb619fc6122c5227ced6ff` 加 008 C 主仓交付执行复核，结论 `PASS`。002 T04a 已完成，008 A04、B04、C04 和 009 X04 已独立通过并有主仓回归。C03 交审清单 `0A9EA2C5A1B7`，C04 验前与验后清单均为 `0D417B2C64C6`。实际改动路径与 23 项清单一致。当前 20 份生产、构建及测试文件和 008 `spec.md`、`plan.md` 全部匹配验收摘要。009 三稿实测为 `7AD309369574 / 609395105010 / F28FDB60157D`，与 A01 输入一致。[C03 交审清单](../../.build/c02-main-selfcheck/identity-final.tsv) · [C04 验前](../../.build/c04-main-independent/before.sha256) · [C04 验后](../../.build/c04-main-independent/after.sha256)
+
+008 `tasks.md` 从 `6435CC9F4939` 变为 `08FCFDAD393F`。在内存撤回 C02 自查结语的待验状态更新和新增 C03、C04 结果两节后，精确重现 C04 验前摘要，确认差异只涉及验收记录。002 `tasks.md` 的 T04a 同步登记通过。当前合版复用 C04 的中英文 Debug、Release 四组各 147/147，含 17 条译文校验、32 格离屏主题实测、009 A 8/8、VX 3/3、现有查询 7/7 和 005 B3 5/5。本轮核对摘要、源码、目标及已验产物记录。[002 T04a](../002-client-architecture/tasks.md#t04--界面生命周期与草稿) · [C04 主仓独立验收](../008-ui-resources/tasks.md#c04-主工作区独立验收) · [四组合回归](../../.build/c04-main-independent/regressions.tsv)
+
 | 提供方与需核对项 | 约定证据 | 实际版本、差异与处置 |
 | --- | --- | --- |
-| 008 A · `text.h`、TS、检查/更新目标、QM 单一部署 | A04 结论、工具与目标、实际路径、测试前缀 | 上游 A04 已在隔离副本通过，主仓同步和本项实物复核待执行 |
-| 008 B · Widget 启动、译者、异步回收、观察者 | B04 结论、头文件、生产及测试入口、同一翻译会话的启动和停止责任 | 待实际交付 |
-| 008 C · 参数、有效主题、动态属性、焦点、QSS、qrc、测试 | C04 结论、选择器和属性实际类型、应用与重复 polish 接口、资源别名、current() 有效值、Qt 默认回退及应用完成后的刷新时机 | 待实际交付 |
-| 004、005、009 · 隐藏构造、日志保护与退出责任 | 记录当前入口和同版隔离方式。009 未合并时核对 004 经 008 调整后的入口 | 待实施前复核 |
-| 007、010 · 业务状态与写入边界 | 核对本地投影无真实 JSON、Settings 或事务依赖，实际接线移交对应任务 | 待实施前复核 |
+| 008 A · `text.h`、TS、检查/更新目标、QM 单一部署 | A04 结论、工具与目标、实际路径、测试前缀 | `src/app/resources/text.h` 为 `95CE75D047B8`，按需取英文固定上下文。唯一生产译稿 `translations/motedeck_zh_CN.ts` 为 `BF7E66B80000`，UTC 修改时间 `2026-12-26T22:41:07.7357243Z`，与 C04 TS 保护记录匹配。`cmake/Translations.cmake` 为 `A750193D98E5`，同 Qt 5.13.2 前缀使用 lupdate、lrelease、lconvert。显式 `motedeck_update_translations` 维护译稿，`motedeck_check_translations` 只读校验，单一 `motedeck_qm` 生成应用 QM。`motedeck_stage_translations` 在中文 `bin/$<CONFIG>/translations` 及 `tests/$<CONFIG>/translations` 共享部署 `motedeck_zh_CN.qm` 和 `qt_zh_CN.qm`，隔离 `process` 和 `process-guard` 从同配置测试目录复制，英文无两份运行译本。测试前缀 `resources.Catalog.` 和 `ui.`。A04 主仓四组 95/95，当前 C04 每组显式校验 17 条。A02 沿用目标、路径和测试前缀。[A04 主仓回归](../008-ui-resources/tasks.md#a04--主工作区正式集成回归) · [C04 部署](../../.build/c04-main-independent/deployment.tsv) |
+| 008 B · Widget 启动、译者、异步回收、观察者 | B04 结论、头文件、生产及测试入口、同一翻译会话的启动和停止责任 | `src/app/resources/` 的 `translation_session.h` 为 `E211FFB362BD`、`catalog_loader.h` 为 `7B3C7B76CFF0`、`resource_notice.h` 为 `DFC0DFAE180E`。`motedeck_translations` 提供独占 source、loader、registry 的 `TranslationSession`，`start()` 接收一次，无参 `ready()`，按值 `outcome()`，幂等 `stop()`。会话生命周期覆盖使用译文的窗口。`ResourceObserver::report(ResourceNotice) noexcept` 接收固定类别、结果和可选错误，观察者由宿主持有。生产目前使用空观察者，V1 可使用受控记录器，真实资源日志归 I01。`motedeck_resources_tests` 和离屏 `motedeck_ui_tests` 现有 `resources.TranslationSession.` 与 `ui.TranslationSession.`。V1 宿主可经现有 loader 接口持有并回收后台任务，译者只收代理 future。正式启停由 009 管理。B04 隔离各 16/16、主仓 B-only 各 126/126，当前 C04 V2 各 9/9、K/P 各 5/5。接口与 A/F 调用匹配。[B04 隔离](../008-ui-resources/tasks.md#b04-独立验证记录) · [B 主仓回归](../008-ui-resources/tasks.md#008-b-主工作区独立回归) |
+| 008 C · 参数、有效主题、动态属性、焦点、QSS、qrc、测试 | C04 结论、选择器和属性实际类型、应用与重复 polish 接口、资源别名、current() 有效值、Qt 默认回退及应用完成后的刷新时机 | `widget_arguments.h` 为 `677E7C9872A0`，在 `QApplication` 构造前滤除单、双横线及等号形式的 `stylesheet` 参数，独立存储保留到应用析构后。`theme_controller.h` 为 `FBF05FB354C4`，`applyMode(std::optional<int>)`、`current() const` 返回值类型 `ThemeResult`，`requestedMode` 为规范化整数，`effective` 为 `Theme::QtDefault / Light / Dark`。首次失败为 `KeptDefault`，已有主题失败为 `KeptPrevious`。`mdRole` 为字符串用途（QSS 匹配 `QPushButton[mdRole="nav"]`、`chip` 等），`mdCurrent` 和 `mdKeyboardFocus` 为布尔值（QSS 匹配 `"true"`）。控制器监听这三个动态属性，活跃主题内对受影响控件执行内部 `unpolish → polish → update`。按钮和下拉的键盘焦点由控制器标记，普通按钮用外环，导航、选项和下拉用自身选择器。`SelectionComboBox` 的 `chevronColor` 为 `QColor`。实际 `current().effective` 在 `setStyleSheet()` 内部 polish 前已更新，故 B 的同步须在完整应用返回后读值，原生应用调色板通知或 `StyleChange` 走合并排队，显式应用返回后可直接读。现有 API 足以支持 A、B、D，`mdShellTone` 等外壳属性随 B 交付。`common/light/dark.qss` 摘要依次 `995822CD68BF / 6CF6A61EAC29 / 60B2351EA079`，三个 `:/styles/<同名文件>` 由 `motedeck_styles.qrc`（`7B2D7797E4FC`）及 `Q_INIT_RESOURCE(motedeck_styles)` 提供，`motedeck_ui` 静态库开启 AUTOMOC/AUTORCC，使用固定前缀 rcc。`ui.Theme.*` 同版各 11/11。[008 主题接口](../008-ui-resources/plan.md#c1-资源和应用接口) · [C04 样式接线](../../.build/c04-main-independent/style-audit.txt) |
+| 004、005、009 · 隐藏构造、日志保护与退出责任 | X04 与主仓回归、同版隔离方式、同步初始化及查询工厂、译本单槽和消费者释放次序 | `main_window.h/.cpp` 为 `BA1257CE6D11 / E800B199A67E`，默认构造 `Q_OBJECT` 无边框 880 × 660 窗，原 `ui.MainWindow.OffscreenLifecycle` 仍发现。`widget_main.cpp` 为 `DA68E391B3F2`，正式、常规隔离及保护观察映像链接同一 `motedeck_entry_widget`，隔离映像换用显式测试工厂。`runEntry` 的 `QtMessageGuard` 包住应用对象，桥确认后 `TranslationRoleResources::beginPreparation` 启动唯一译者。`EntryHost`（`FDB4973C7D70`）在就绪及已受理槽成功回收两个条件满足后才同步调用 `initialize()`。现有实现先 `applyMode(std::nullopt)` 再同步建隐藏窗，返回 `RoleInitialization{true, window, state, makeWidgetQuery}`，`widget_query.cpp` 为 `5D68FB37D631`。A02 的 `HiddenIdle` 复用这一入口和工厂。`Idle` 的空闲退出、`Attach` 的运行时查询及交付失败退出码由宿主处理。`TranslationRoleResources::release` 先 `releaseConsumers`（窗、主题），再取消、销毁译者及观察者，随后入口拆桥关日志。`StartupSlot` 仅用于正式译本接收，隔离 V1 的外观任务独立。X04 隔离各 115/115、X 主仓各 129/129，归档清单分别为 `5B5934C1EC12`、`9536637C4F12`。当前 C04 复核四组合的共用对象和 VX，另验既有查询。VX 只证明角色准入和实窗，A02–A04 仍须通过 V1 取样主题读取与外观任务。[X04](../009-process-integration/tasks.md#x04-独立隔离验收) · [X 主仓回归](../009-process-integration/tasks.md#009-x-主工作区正式集成回归) · [C04 进程逐项结果](../../.build/c04-main-independent/process-coverage.md) |
+| 007、010 · 业务状态与写入边界 | 核对本地投影无真实 JSON、Settings 或事务依赖，实际接线移交对应任务 | 当前 `motedeck_ui` 的目标和源码只接 Qt Widgets、内嵌样式及受控观察者值类型。原 Settings 短状态查询在 Widget 入口的 `makeWidgetQuery`，与 UI 装配分开。A 的正式路径继续同步隐藏和缺省主题，独立宿主验证临时根的旧 `MoteDeck/ui.ini` 只读输入。011 使用本地视图投影，真实品牌、退出偏好、配置 JSON、Settings 写入和事务装配按 007、010 及 T04c–T04f 界面任务交接。边界已按现有目标及方案核对，真实接线待所属任务验收。[007 配置边界](../007-config-compatibility/spec.md#范围和交接) · [010 事务规格](../010-config-transactions/spec.md) |
+
+实物与获批版 3 的 A01 接点一致，当前无未决公共接口或行为差异，A02 可以调度。上述运行证据来自上游验收。011 实施、V1、011 改动后的 VX、桌面对照与实机仍按各自任务执行。
 
 ### 后续项
 
@@ -325,6 +346,27 @@ Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 | R6 · AC-09 至 AC-12 | 原即时路径没有停止票据，等待时外部模态及失活可能导致补切。分开核准，提交前共同复核，保留有效失败的刷新和提示。 | E01 复审，V5 StopBeforeChange、ModalAndWaiting、FailureAndRetry、InvalidatePending |
 | R7 · AC-14、AC-15 | Qt 会提前消费额外参数，原宿主无法验证坏根、退出次数及清理。先验原始参数，使用子进程环境、受控退出码及宿主内自检。 | F01 复审，V6 正常桌面和各单一反例 |
 
+### 版 2 的 A01 独审
+
+2026-12-27，`ui_gate_audit` 对 `23046ec34e0c7c62db74c84a740c149a33413ddb` 的 A01 给出 `CHANGES_REQUIRED`。受审 `spec / plan / tasks` SHA-256 前 12 位为 `CE52EF7A08B3 / F63E6F14BAAF / D6C9F2F998ED`。原 008 输入与 `bad7b89` 的 `08E3985841AF / 896FF04EA586 / 36CF8C001AD4` 匹配。以下是 `a01_shell_design` 的版 3 文档修订，均待独立复审。B01–F01 不据此放行。
+
+| 意见与范围 | 版 2 复现条件 | 版 3 处置及验收去向 |
+| --- | --- | --- |
+| A-R1 · AC-01、AC-02、AC-13、AC-14 | 版 2 方案第 36–47 行要求启动器连接并启动未启动译者。009 已独占会话，第二次启动被拒。只跟随 ready 会越过交付失败，排队建隐藏窗则同步 initialize 返回时还没有实窗。 | 唯一准入点保留在 009。隐藏在同一调用栈内完成，返回实际状态及查询工厂，按原顺序释放。A01 复审，A02–A04 以 V1 AdmissionAndStop、HiddenSynchronous、AssemblyFailure 和 009 VX 三项核验。 |
+| A-R2 · AC-01、AC-02、AC-14，F 调用涉及 AC-15 | 版 2 方案第 39、45、47 行和清单第 143 行未定义外观接收者。译本槽无法二次受理。源挂起时直接销毁最后的 async future 会阻塞 GUI，延迟任务轮询不会就绪。 | 外观独立接收并在后台收回，延迟任务作为未启动。V1/F 共用独立宿主，收尾完成后再开新轮。A01 复审，A02–A04 以 V1 LaunchFallback、StopAndRetry、DrainBeforeRestart 覆盖，F01–F04 按 V6 另验。 |
+
+### 版 3 的 A01 独审
+
+2026-12-27，`a01_audit3` 独立复审 `PASS`。受审 `spec / plan / tasks` SHA-256 前 12 位为 `BD0043D5EB2F / DC6A5360ED17 / BBE3E8724678`，`a01_i` 在登记前逐份实测匹配。审查范围为方案 0、A、F 的 A 调用及共同约束，含旧 `AppConfigLocation` 的映射和 V0、V1、009 VX 的验证路径。
+
+| 复审项 | 经独立复审关闭的设计问题 |
+| --- | --- |
+| R1 | 正式和独立宿主复用同一生产装配，区分 launcher 启动失败与 source 读取失败。旧外观文件按产品根和 Windows 打开错误分类，V1 有隔离复现。 |
+| A-R1 | 009 是正式 Widget 唯一译者所有者。资源就绪和成功回收同时满足才准入。隐藏窗在 `initialize()` 的同一调用栈中装配并交回实窗和原查询工厂。停止保留原消费者与译者清理次序。 |
+| A-R2 | 外观任务由独立接收者在后台获取和释放，`deferred` 拒绝执行。V1 和 F 共用独立会话宿主，宿主持整轮准入与收尾，确认后台完成、旧会话在应用线程销毁后才串行开新轮。V1 和 009 VX 分别验证外观、主题、任务以及正式共用对象的准入与实窗。 |
+
+此结论覆盖 A01 及其调用约定。B01–F01 依各自任务复审。
+
 ### 逐轮记录
 
 | 范围 | 设计者、日期、版本 | 独立方案审查 | 实施清单 | 独立代码审查 | 独立验证 |
@@ -335,12 +377,13 @@ Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 | D 导航和页面 | `t04b_design`，2026-12-27，设计版 1 | `review_011`，2026-12-27，`CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 |
 | E 切页保护 | `t04b_design`，2026-12-27，设计版 1 | `review_011`，2026-12-27，`CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 |
 | F 桌面验证目标 | `t04b_design`，2026-12-27，设计版 1 | `review_011`，2026-12-27，`CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 |
-| A 只读外观 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 待 A01-I | 未开始 | 未开始 |
+| A 只读外观 | `t04b_design`，2026-12-27，设计版 2 | `ui_gate_audit`，2026-12-27，`CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 |
 | B 外壳 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
 | C 原生操作 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
 | D 导航和页面 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
 | E 切页保护 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
 | F 桌面验证目标 | `t04b_design`，2026-12-27，设计版 2 | 待复审 | 未开始 | 未开始 | 未开始 |
+| A 只读外观及调用约定 | `a01_shell_design`，2026-12-27，设计版 3 | `a01_audit3`，2026-12-27，`PASS` | `a01_i`，2026-12-27，A01-I `PASS`，待 A02 | 未开始 | 未开始 |
 
 ### 逐条验收
 
@@ -348,8 +391,8 @@ Invoke-ShellDesktopCase $desktopExe $normal $caseRoot windows 0
 
 | AC | 对应任务及检查 | 离屏、构建及模拟实际结果 | 真实桌面或后续实测 |
 | --- | --- | --- | --- |
-| AC-01 | A04 V1 ProductLocation、BeforeFirstWindow | 待验证 | F04 V6 待实测 |
-| AC-02 | A04 V1 ReadFallback、StopAndRetry、AssemblyFailure | 待验证 | T04c 真实组装待接入 |
+| AC-01 | A04 V1 ProductLocation、HiddenSynchronous、BeforeFirstWindow，009 VX SharedStartup | 待验证 | F04 V6 待实测 |
+| AC-02 | A04 V1 ReadFallback、AdmissionAndStop、LaunchFallback、StopAndRetry、DrainBeforeRestart、AssemblyFailure，009 VX EarlyStop、LoaderOutcomes | 待验证 | F04 V6 待实测，T04c 真实组装待接入 |
 | AC-03 | B04 V2 Geometry，D04 V4 MountAndRecover | 待验证 | F04 V6 待实测 |
 | AC-04 | B04 V2 BrandAndMarks、ChromeControls、FallbackAndStyle、EffectiveTheme，C04 V3 DecorationAndFallback，D04 V4 LocksAndTheme，D04 V4 LocksAndTheme | 待验证 | F04 V6 待实测 |
 | AC-05 | C04 V3 HitAndDrag、NativeScope、DecorationAndFallback | 待验证 | F04 V6 待实测 |
