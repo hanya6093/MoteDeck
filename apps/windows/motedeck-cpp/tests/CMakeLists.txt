@@ -117,3 +117,6 @@ target_sources(motedeck_config_tests PRIVATE
     config/voice_tests.cpp
 )
 target_link_libraries(motedeck_config_tests PRIVATE GTest::gtest_main motedeck_config Qt5::Core)
+
+motedeck_add_test(motedeck_config_entity_allocation_tests config/entity_key_allocation_tests.cpp config.)
+target_link_libraries(motedeck_config_entity_allocation_tests PRIVATE GTest::gtest_main motedeck_config Qt5::Core)

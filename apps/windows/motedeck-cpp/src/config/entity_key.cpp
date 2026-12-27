@@ -84,6 +84,16 @@ bool validEntityKey(std::string_view text) noexcept
 } // namespace motedeck::config::detail
 
 namespace motedeck::config {
+namespace {
+
+EntityKeyResult makeEntityKeyResult(std::string_view text)
+{
+    // Copy in place so a Debug string allocation cannot escape through a noexcept move.
+    const EntityKey key{std::string(text.data(), text.size())};
+    return EntityKeyResult(std::in_place_type<EntityKey>, key);
+}
+
+} // namespace
 
 EntityKeyResult entityKeyFromContainer(std::string_view uuidText)
 {
@@ -96,7 +106,8 @@ EntityKeyResult entityKeyFromContainer(std::string_view uuidText)
         static constexpr char prefix[] = "RemoteMic physical remote v1";
         QByteArray input(prefix, static_cast<int>(sizeof(prefix)));
         input.append(reinterpret_cast<const char*>(bytes->data()), static_cast<int>(bytes->size()));
-        return EntityKey{QCryptographicHash::hash(input, QCryptographicHash::Sha256).toHex().toStdString()};
+        const QByteArray hex = QCryptographicHash::hash(input, QCryptographicHash::Sha256).toHex();
+        return makeEntityKeyResult(std::string_view(hex.constData(), static_cast<std::size_t>(hex.size())));
     } catch (const std::bad_alloc&) {
         return Issue{std::nullopt, Stage::Validate, Reason::Capacity};
     }
@@ -108,7 +119,7 @@ EntityKeyResult parseEntityKey(std::string_view text)
         return Issue{std::nullopt, Stage::Validate, Reason::InvalidSelection};
     }
     try {
-        return EntityKey{std::string(text)};
+        return makeEntityKeyResult(text);
     } catch (const std::bad_alloc&) {
         return Issue{std::nullopt, Stage::Validate, Reason::Capacity};
     }
