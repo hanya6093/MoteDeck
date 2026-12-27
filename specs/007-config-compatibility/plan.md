@@ -8,7 +8,7 @@
 
 | 接口与文件 | 输入、结果与边界 |
 | --- | --- |
-| `entity_key.h` | `entityKeyFromContainer(uuidText)` 返回 `EntityKey` 或 `InvalidContainer`。`parseEntityKey(text)` 只校验已存键。T05a 用前者关联容器，使用后者读取已存记录。两者都不枚举设备。 |
+| `entity_key.h` | `entityKeyFromContainer(uuidText)` 从合格容器求键，非法容器返回 `InvalidContainer`。`parseEntityKey(text)` 校验并持有已存键，非法键返回 `InvalidSelection`。两者在分配失败时返回 `Capacity`，见第 8 节。T05a 用前者关联容器，使用后者读取已存记录。两者都不枚举设备。 |
 | `documents.h` | `DocumentSet` 按 `Settings, Bindings, Profiles` 顺序持有三个 `FileImage`。依次只对应 `config.json`、`key_bindings.json`、`app_profiles.chromecast-remote.json`。状态为 `Missing`、`Present(bytes)`、`ReadError` 或 `TooLarge`。后两者不携带数据。不接受路径或任意第四份文件。 |
 | `snapshot.h` | `decode(DocumentSet, profileId)` 交付 `Snapshot` 或 `LoadFailure`。前者独占或共享只读的原始字节、解析树及规范化视图。视图含固定档案、已登记的可用键列表、可空的当前实体、桌面字段、当前实体的映射和有序型号库。失败仅有 `Preview` 和错误列表。预览与候选都不能当成有效基准。 |
 | `mapping_view.h` | `MappingView` 按普通键与手势返回下文的状态、来源、可选普通动作、`legacyOnly` 标志及独立备注。`ProfileView` 含规范 UUID、名称、作用域、进程、切换热键和该行的映射。保留原始归属、语音数据和非目标档案仅供库内往返。对外没有“导出全部原文”或通用 JSON 改写接口。 |
@@ -266,3 +266,24 @@ Qt 5.13.2 源码 `qtbase/src/corelib/tools/qunicodetables_p.h` 采用 Unicode 10
 表与配套材料注明 Unicode, Inc.、版本和提取改动，按[官方使用条款](https://www.unicode.org/terms_of_use.html)随附 [Unicode License v3](https://www.unicode.org/license.txt)。实施时在仓库 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 登记配置库用途、源链接和分发形式，原文放入 `THIRD_PARTY_LICENSES/Unicode-15.0.0/LICENSE.txt`，沿用[许可目录](../../THIRD_PARTY_LICENSES/README.md)交付，记录实际文本摘要。按每个折叠项四个 32 位标量估算，表和数字起点约 25 KiB，另有少量查找逻辑、许可和说明文本。现阶段单列静态库与文本实测增量，未链接的程序不计入表的预计增量。T03b 及发布验收再核对链接及随包文件。
 
 第一阶段以纯函数和临时文件合成数据检查正常往返及保护分支。第二阶段 T14、T16 单列极限、外部变更、事务中断与运行时混合手势，第三阶段再联调语音。此库没有独立实机步骤，不能替代 T05、T08、T11 的桌面、真实输入或设备检查。
+
+## 8. 独立修复 F · 实体键的返回与容量错误 · AC-10 至 AC-13
+
+### 缺陷定位和接口边界
+
+`src/config/entity_key.cpp` 的两个入口原先在 `try` 内返回临时 `EntityKey`，由 `std::variant<EntityKey, Issue>` 转换构造结果。MSVC v143 的 Debug 字符串移动构造经 `basic_string::_Alloc_proxy` 分配迭代器代理，分配抛出时先越过 `noexcept` 边界并终止进程。外层的 `bad_alloc` 捕获无法处理这一条路径。库级复现把返回纯右值直接绑定到 `const EntityKeyResult&`，栈从入口经转换构造、实体键移动进入字符串代理，不含发现模块。测试不能在接收端引入额外一次结果移动。
+
+维持 `entity_key.h` 中聚合 `EntityKey`、结果类型、取值顺序和按值返回的签名，`documents.h` 的 `Issue` 不变。成功给出独立持有的键，错误均为无文件槽的 `Stage::Validate`，原因区分 `InvalidSelection`、`InvalidContainer`、`Capacity`。按 012 设备发现方案第 2、6 节及 A7，已存键请求、配对容器匹配、HID 容器处理分别将容量错误交给 `Request`、`Match`、`Container` 阶段，无系统错误码。该映射、停止本轮及拒绝部分结果由调用方负责，007 不引入 012、设备枚举、日志或持久状态。
+
+### 结果构造与恢复
+
+1. 保留不分配的 `validEntityKey` 和 `uuidBytes` 校验、保留值检查及原拒绝顺序。合法键直接借用输入视图。合法容器沿用前缀及其一个结束零字节、16 字节网络序和既有 Qt SHA-256 计算。在原 `try` 内具名持有 `toHex()` 返回的 `QByteArray`，以指针和显式长度提供视图，直到结果构造结束。避免把 Qt 返回的临时 `std::string` 移入结果。
+2. 两条成功路径在各自 `try` 内直接返回同一文件私有具名函数的 `EntityKeyResult` 纯右值。函数接收已校验的 64 字节视图，允许异常向外传播。用指针和长度直接构造 `std::string` 纯右值初始化局部 `const EntityKey` 的成员。直接返回 `EntityKeyResult` 纯右值，以 `std::in_place_type<EntityKey>` 和这个 **const 左值** 在结果内复制构造实体键。C++17 同型纯右值直接构造最终对象。两次有界字符串构造均可抛出，代价为每次成功多复制一次 64 字节键并短暂持有两份。
+3. 不依赖具名返回值优化，不移动实体键或具名结果，不走会在 `noexcept` 内分配的默认构造再赋值。保持编译选项、迭代器检查和 Qt 版本。比起改公开聚合构造器或改用固定数组，此方案只动一个实现文件，调用方无需变更。
+4. 已建的临时资源由栈展开释放。现有两处 `catch (const std::bad_alloc&)` 直接构造只含无槽、阶段和原因的错误，无分配、格式化、回退假键或内部重试。下次调用重新计算。测试只控制链接到测试程序的普通 C++ 分配，Qt DLL 中若有可传播的同类异常仍由原捕获处理。真实系统耗尽、跨 DLL 拦截、调用方接收后的额外移动均不在该证明内。
+
+### 回归隔离与成本
+
+仅在现有 `BUILD_TESTING` 分支的 `tests/CMakeLists.txt` 用 `motedeck_add_test` 注册 `motedeck_config_entity_allocation_tests`、`tests/config/entity_key_allocation_tests.cpp`（相对 tests 目录去掉 `tests/`）和前缀 `config.`。沿用 `PRE_TEST`、超时、运行库、GoogleTest 及 Qt 部署约定，直接链接 `GTest::gtest_main`、`motedeck_config`、`Qt5::Core`。独立进程使替换分配函数不影响原配置测试、其他进程或产品。使用已有工具链和依赖，无新包、DbgHelp、生产故障入口、随包测试文件或新增运行库。F05 单列测试程序、静态库及实际链接程序的 Release 增量。
+
+仅在这一测试翻译单元成对替换普通标量和数组的 `operator new` 及带大小、无大小的 `delete`。采用匹配的分配释放、零长度处理和无递归的线程局部定长状态。每次只在当前线程一次库调用内统计，按零基索引抛出一次 `std::bad_alloc` 并记录实际命中，计数模式不抛。先备好输入与预期，直接绑定返回结果的 const 引用后立即撤防，任何异常出口由具名 RAII 守卫撤防。测试期间临时终止处理器仅以固定码 14 退出，正常及异常返回恢复原处理器。禁止在受控区内进行断言、字符串拼接、日志、三目接收、复制结果、赋值或额外移动。发现测试时不启动故障注入。断言逐项核对键值或槽、阶段、原因，失败只打印枚举、索引和计数等非身份信息。按 F 的复现和恢复矩阵验证，不需实机。
