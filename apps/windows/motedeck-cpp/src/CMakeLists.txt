@@ -105,6 +105,8 @@ add_library(motedeck_windows STATIC
     platform/windows/diagnostics/windows_session.h
     platform/windows/process/entry_signal.cpp
     platform/windows/process/entry_signal.h
+    platform/windows/process/known_peer.cpp
+    platform/windows/process/known_peer.h
     platform/windows/process_identity.cpp
     platform/windows/process_identity.h
 )
@@ -187,9 +189,13 @@ add_library(motedeck_process STATIC
     app/process/entry_diagnostics.h
     app/process/entry_host.cpp
     app/process/entry_host.h
+    app/process/ipc_log_adapter.cpp
+    app/process/ipc_log_adapter.h
+    app/process/role_runtime.cpp
+    app/process/role_runtime.h
 )
 motedeck_configure_library(motedeck_process)
-target_link_libraries(motedeck_process PUBLIC motedeck_common PRIVATE motedeck_windows Qt5::Core)
+target_link_libraries(motedeck_process PUBLIC motedeck_common motedeck_ipc PRIVATE motedeck_windows Qt5::Core)
 
 function(motedeck_add_entry role source)
     set(target motedeck_entry_${role})
@@ -199,7 +205,9 @@ function(motedeck_add_entry role source)
 endfunction()
 
 motedeck_add_entry(widget app/widget_main.cpp motedeck_ui motedeck_process_translations)
+target_sources(motedeck_entry_widget PRIVATE app/widget_query.cpp app/widget_query.h)
 motedeck_add_entry(service app/service_main.cpp motedeck_services motedeck_buttons motedeck_process_translations)
+target_sources(motedeck_entry_service PRIVATE app/service_status.cpp app/service_status.h)
 motedeck_add_entry(receiver receiver/main.cpp)
 
 add_executable(MoteDeckWidget WIN32 $<TARGET_OBJECTS:motedeck_entry_widget> app/process/entry_factory.cpp)

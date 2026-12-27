@@ -33,6 +33,31 @@ struct ChildRun {
     FixtureResult evidence;
 };
 
+class ChannelChild {
+public:
+    ChannelChild();
+    ~ChannelChild();
+
+    HANDLE process() const noexcept;
+    void releaseProcess() noexcept;
+    bool start(LaunchDescription fields, HANDLE result, HANDLE stop, HANDLE job = nullptr);
+    bool finish(ProcessRole role, Clock::time_point deadline, std::array<StreamEvidence, 2>& streams) noexcept;
+
+private:
+    struct State;
+    std::unique_ptr<State> state_;
+};
+
+struct ChannelRun {
+    bool finished = false;
+    bool jobEmpty = false;
+    bool namesReusable = false;
+    std::array<ChildRun, 3> children{};
+    unsigned checkpoint{};
+};
+
+ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbox& sandbox);
+
 ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbox& sandbox,
                   Clock::time_point deadline, ExitScenario exitScenario = ExitScenario::Idle,
                   InvalidDescription invalid = InvalidDescription::None,

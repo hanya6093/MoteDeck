@@ -171,6 +171,11 @@ bool confirmFixture(ProcessRole role, Image image) noexcept
         || (fields.translationScenario >= TranslationScenario::KeysFull && fields.role != ProcessRole::Service)) {
         return false;
     }
+    if (fields.channel.scenario >= ChannelScenario::Count
+        || (fields.channel.scenario != ChannelScenario::None && (image != Image::Regular || role == ProcessRole::Receiver
+            || fields.exitScenario != ExitScenario::Idle || fields.translationScenario != TranslationScenario::Normal))) {
+        return false;
+    }
     Handle stop{reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(fields.stopEvent))};
     Handle root{reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(fields.sandboxRoot))};
     // The launcher starts a manual-reset event signalled. ResetEvent verifies the object type and arms the stop slot.

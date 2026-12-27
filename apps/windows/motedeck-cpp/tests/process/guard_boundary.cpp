@@ -1,4 +1,4 @@
-#include "process/fixture.h"
+#include "process/channel_fixture.h"
 
 #include <atomic>
 
@@ -11,6 +11,12 @@
 #include "common/diagnostics/qt_log_guard_observation.h"
 
 namespace motedeck::process::test {
+
+std::unique_ptr<ChannelFixture> makeChannelFixture(ProcessRole)
+{
+    return {};
+}
+
 namespace {
 
 std::atomic<unsigned> previousHits{0};

@@ -152,6 +152,18 @@ motedeck_configure_target(motedeck_process_fixture)
 target_include_directories(motedeck_process_fixture PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(motedeck_process_fixture PUBLIC motedeck_common Qt5::Core PRIVATE motedeck_windows)
 
+add_library(motedeck_process_channel_fixture STATIC
+    process/channel_fixture.cpp
+    process/launch.cpp
+    ipc/windows_pipe_factory.cpp
+    ipc/windows_resource_observation.cpp
+)
+motedeck_configure_target(motedeck_process_channel_fixture)
+target_compile_definitions(motedeck_process_channel_fixture PRIVATE "MOTEDECK_TEST_QT_PREFIX=L\"${qt_prefix}\"")
+target_link_libraries(motedeck_process_channel_fixture PRIVATE
+    motedeck_process_fixture motedeck_process motedeck_windows Qt5::Core kernel32 advapi32 bcrypt
+)
+
 if(TARGET motedeck_stage_translations)
     set(process_catalog_commands)
     set(test_catalog_dir "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/translations")
@@ -207,6 +219,7 @@ function(motedeck_add_process_images role program)
         else()
             set(folder process)
             target_sources(${target} PRIVATE process/entry_boundary.cpp)
+            target_link_libraries(${target} PRIVATE motedeck_process_channel_fixture)
         endif()
         set_target_properties(${target} PROPERTIES
             OUTPUT_NAME "${program}"
@@ -221,14 +234,15 @@ set_source_files_properties(process/guard_boundary.cpp PROPERTIES
     COMPILE_DEFINITIONS MOTEDECK_TEST_QT_GUARD_OBSERVATION
 )
 
-add_executable(motedeck_process_tests process/entry_tests.cpp process/launch.cpp)
+add_executable(motedeck_process_tests process/entry_tests.cpp process/channel_tests.cpp)
 motedeck_configure_target(motedeck_process_tests)
 target_compile_definitions(motedeck_process_tests PRIVATE
     "MOTEDECK_TEST_QT_PREFIX=L\"${qt_prefix}\""
     "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\""
 )
 target_link_libraries(motedeck_process_tests PRIVATE
-    GTest::gtest_main motedeck_process_fixture motedeck_common motedeck_windows Qt5::Core kernel32
+    GTest::gtest_main motedeck_process_fixture motedeck_process_channel_fixture
+    motedeck_process motedeck_common motedeck_windows Qt5::Core kernel32
 )
 set_target_properties(motedeck_process_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/$<CONFIG>")
 gtest_discover_tests(motedeck_process_tests

@@ -10,6 +10,7 @@
 
 #include <optional>
 
+#include "ipc/windows_pipe_factory.h"
 #include "diagnostics/fixtures.h"
 
 namespace motedeck::process::test {
@@ -97,7 +98,8 @@ public:
         }
     }
 
-    bool setHandles(std::array<HANDLE, 7>& handles)
+    template<typename Handles>
+    bool setHandles(Handles& handles)
     {
         if (std::any_of(handles.begin(), handles.end(), invalidHandle)) {
             return false;
@@ -114,7 +116,7 @@ public:
         }
         list_ = list;
         return ::UpdateProcThreadAttribute(list_, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-                                           handles.data(), sizeof(handles), nullptr, nullptr) != FALSE;
+                                           handles.data(), handles.size() * sizeof(HANDLE), nullptr, nullptr) != FALSE;
     }
 
     LPPROC_THREAD_ATTRIBUTE_LIST get() const noexcept { return list_; }
@@ -444,6 +446,274 @@ ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbo
         readExit(process.get(), result.get(), observed);
     }
     return observed;
+}
+
+namespace {
+
+HANDLE asHandle(std::uint64_t value) noexcept
+{
+    return reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(value));
+}
+
+std::uint64_t asValue(HANDLE handle) noexcept
+{
+    return reinterpret_cast<std::uintptr_t>(handle);
+}
+
+bool needsGate(ProcessRole role, ChannelScenario scenario, ChannelGate gate) noexcept
+{
+    switch (role) {
+    case ProcessRole::Widget:
+        return gate == ChannelGate::Query || gate == ChannelGate::QueryDone
+            || (scenario != ChannelScenario::Absent && (gate == ChannelGate::Pulse || gate == ChannelGate::PulseDone));
+    case ProcessRole::Service:
+        return gate == ChannelGate::ServiceReady || gate == ChannelGate::Pulse || gate == ChannelGate::PulseDone
+            || (scenario == ChannelScenario::Business && (gate == ChannelGate::StateChange || gate == ChannelGate::StateChanged));
+    case ProcessRole::Watchdog:
+        return gate == ChannelGate::WatchdogReady || (scenario != ChannelScenario::Absent
+            && (gate == ChannelGate::ServiceStop || gate == ChannelGate::ServiceExited
+                || needsGate(ProcessRole::Service, scenario, gate)));
+    default:
+        return false;
+    }
+}
+
+bool reusableName(const std::wstring& prefix, ProcessRole role, ipc::Channel channel)
+{
+    auto endpoint = ipc::test::makeWindowsIntegrationEndpoint(prefix, role, channel, ipc::EndpointSide::Creator);
+    if (!endpoint) {
+        return false;
+    }
+    const auto opened = endpoint->transport->open({1, 1});
+    return endpoint->transport->cancelAndDrain() == ERROR_SUCCESS
+        && (opened.status == ipc::IoStatus::Pending || opened.status == ipc::IoStatus::Complete);
+}
+
+} // namespace
+
+struct ChannelChild::State {
+    CapturedStream output;
+    CapturedStream errors;
+    Handle process;
+};
+
+ChannelChild::ChannelChild() : state_(std::make_unique<State>()) {}
+ChannelChild::~ChannelChild() = default;
+
+HANDLE ChannelChild::process() const noexcept
+{
+    return state_->process.get();
+}
+
+void ChannelChild::releaseProcess() noexcept
+{
+    state_->process.reset();
+}
+
+bool ChannelChild::start(LaunchDescription fields, HANDLE result, HANDLE stop, HANDLE job)
+{
+    const auto executable = imagePath(fields.role, Image::Regular);
+    // The Watchdog itself is in process/. Its child is a sibling, not process/process/.
+    const auto sibling = executable.parent_path().parent_path() / executable.filename();
+    const auto& image = job ? executable : sibling;
+    if (image.empty() || !std::filesystem::is_regular_file(image)
+        || !state_->output.open() || !state_->errors.open()) {
+        return false;
+    }
+    Handle root{::CreateFileW(fields.root.data(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                              OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr)};
+    Handle mapping{::CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(fields), nullptr)};
+    MappedView<LaunchDescription> description;
+    ChildEnvironment environment;
+    if (!root || !mapping || !description.open(mapping.get(), FILE_MAP_WRITE) || !environment.prepare(fields.role)) {
+        return false;
+    }
+    auto childDescription = duplicateForChild(mapping.get(), FILE_MAP_READ);
+    auto childResult = duplicateForChild(result, FILE_MAP_WRITE);
+    auto childRoot = duplicateForChild(root.get(), FILE_READ_ATTRIBUTES);
+    auto childStop = duplicateForChild(stop, SYNCHRONIZE | EVENT_MODIFY_STATE);
+    SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
+    Handle input{::CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
+                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
+    std::vector handles{childDescription.get(), childResult.get(), childRoot.get(), childStop.get(), input.get(),
+                        state_->output.writer(), state_->errors.writer()};
+    std::vector<Handle> extras;
+    fields.resultMapping = asValue(childResult.get());
+    fields.sandboxRoot = asValue(childRoot.get());
+    fields.stopEvent = asValue(childStop.get());
+    for (std::size_t index = 0; index < fields.channel.gates.size(); ++index) {
+        auto& gate = fields.channel.gates[index];
+        if (needsGate(fields.role, fields.channel.scenario, static_cast<ChannelGate>(index))) {
+            extras.push_back(duplicateForChild(asHandle(gate), SYNCHRONIZE | EVENT_MODIFY_STATE));
+            handles.push_back(extras.back().get());
+            gate = asValue(extras.back().get());
+        } else {
+            gate = 0;
+        }
+    }
+    if (fields.channel.serviceResult) {
+        extras.push_back(duplicateForChild(asHandle(fields.channel.serviceResult), FILE_MAP_WRITE));
+        handles.push_back(extras.back().get());
+        fields.channel.serviceResult = asValue(extras.back().get());
+    }
+    if (fields.channel.watchdogPeer) {
+        extras.push_back(duplicateForChild(asHandle(fields.channel.watchdogPeer), PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE));
+        handles.push_back(extras.back().get());
+        fields.channel.watchdogPeer = asValue(extras.back().get());
+    }
+    description.get() = fields;
+    description.reset();
+    AttributeList attributes;
+    if (!attributes.setHandles(handles)) {
+        return false;
+    }
+    STARTUPINFOEXW startup{};
+    startup.StartupInfo.cb = sizeof(startup);
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+    startup.StartupInfo.wShowWindow = SW_HIDE;
+    startup.StartupInfo.hStdInput = input.get();
+    startup.StartupInfo.hStdOutput = state_->output.writer();
+    startup.StartupInfo.hStdError = state_->errors.writer();
+    startup.lpAttributeList = attributes.get();
+    std::wstring command = L"\"" + image.native() + L"\" " + std::to_wstring(asValue(childDescription.get()));
+    PROCESS_INFORMATION created{};
+    const auto flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW;
+    const auto spawned = ::CreateProcessW(image.c_str(), command.data(), nullptr, nullptr, TRUE, flags,
+                                          environment.get(), image.parent_path().c_str(), &startup.StartupInfo, &created);
+    state_->output.closeWriter();
+    state_->errors.closeWriter();
+    if (!spawned) {
+        return false;
+    }
+    state_->process.reset(created.hProcess);
+    Handle thread{created.hThread};
+    if ((job && !::AssignProcessToJobObject(job, process())) || !state_->output.start() || !state_->errors.start()
+        || ::ResumeThread(thread.get()) == static_cast<DWORD>(-1)) {
+        ::TerminateProcess(process(), EXIT_FAILURE);
+        return false;
+    }
+    return true;
+}
+
+bool ChannelChild::finish(ProcessRole role, Clock::time_point deadline, std::array<StreamEvidence, 2>& streams) noexcept
+{
+    if (!process() || !waitUntil(process(), deadline)
+        || !state_->output.finish(deadline) || !state_->errors.finish(deadline)) {
+        return false;
+    }
+    try {
+        streams = {state_->output.inspect(role, Stream::Output), state_->errors.inspect(role, Stream::Error)};
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+ChannelRun runChannels(ChannelScenario scenario, const diagnostics::test::Sandbox& sandbox)
+{
+    ChannelRun run;
+    const auto deadline = Clock::now() + std::chrono::seconds{40};
+    const auto prefix = ipc::test::randomTestPipeNamespace();
+    auto job = createJob();
+    if (!job || !prefix || !sandbox.valid()) {
+        return run;
+    }
+    LaunchDescription fields{kVersion, sizeof(LaunchDescription), sizeof(FixtureResult), ProcessRole::Watchdog,
+                             Image::Regular, ExitScenario::Idle, TranslationScenario::Normal, 0, 0, 0, {}, {}, {}};
+    fields.channel.scenario = scenario;
+    if (!copyField(fields.root, sandbox.base()) || !copyField(fields.prefix, sandbox.prefix())
+        || !copyField(fields.channel.pipePrefix, QString::fromStdWString(*prefix))) {
+        return run;
+    }
+    std::array<Handle, 3> mappings;
+    for (auto& mapping : mappings) {
+        mapping.reset(::CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(FixtureResult), nullptr));
+        if (!mapping) {
+            return run;
+        }
+    }
+    std::array<Handle, static_cast<std::size_t>(ChannelGate::Count)> gates;
+    for (std::size_t index = 0; index < gates.size(); ++index) {
+        gates[index].reset(::CreateEventW(nullptr, TRUE, index == static_cast<std::size_t>(ChannelGate::ServiceStop), nullptr));
+        if (!gates[index]) {
+            return run;
+        }
+        fields.channel.gates[index] = asValue(gates[index].get());
+    }
+    Handle watchdogStop{::CreateEventW(nullptr, TRUE, TRUE, nullptr)};
+    Handle widgetStop{::CreateEventW(nullptr, TRUE, TRUE, nullptr)};
+    ChannelChild watchdog;
+    ChannelChild widget;
+    const bool hasService = scenario != ChannelScenario::Absent;
+    fields.channel.serviceResult = hasService ? asValue(mappings[1].get()) : 0;
+    const auto gate = [&gates](ChannelGate slot) { return gates[static_cast<std::size_t>(slot)].get(); };
+    const auto rounds = scenario == ChannelScenario::Business ? 3u : 1u;
+    bool success = watchdogStop && widgetStop && watchdog.start(fields, mappings[2].get(), watchdogStop.get(), job.get());
+    if (success) {
+        run.checkpoint = 1;
+        success = waitUntil(gate(ChannelGate::WatchdogReady), deadline)
+            && (!hasService || waitUntil(gate(ChannelGate::ServiceReady), deadline));
+    }
+    if (success) {
+        run.checkpoint = 2;
+        fields.role = ProcessRole::Widget;
+        fields.channel.serviceResult = 0;
+        fields.channel.watchdogPeer = asValue(watchdog.process());
+        success = widget.start(fields, mappings[0].get(), widgetStop.get(), job.get());
+    }
+    for (unsigned round = 0; success && round < rounds; ++round) {
+        run.checkpoint = 3 + round;
+        if (round != 0) {
+            success = ::ResetEvent(gate(ChannelGate::StateChanged)) && ::SetEvent(gate(ChannelGate::StateChange))
+                && waitUntil(gate(ChannelGate::StateChanged), deadline);
+        }
+        success = success && ::ResetEvent(gate(ChannelGate::QueryDone)) && ::SetEvent(gate(ChannelGate::Query))
+            && waitUntil(gate(ChannelGate::QueryDone), deadline);
+    }
+    if (success) {
+        run.checkpoint = 6;
+        success = ::SetEvent(widgetStop.get()) && waitUntil(widget.process(), deadline)
+            && (!hasService || (::SetEvent(gate(ChannelGate::ServiceStop)) && waitUntil(gate(ChannelGate::ServiceExited), deadline)))
+            && ::SetEvent(watchdogStop.get()) && waitUntil(watchdog.process(), deadline);
+    }
+    const auto recovery = std::min(deadline + kRecoveryTime, Clock::now() + kRecoveryTime);
+    if (!success) {
+        ::SetEvent(widgetStop.get());
+        ::SetEvent(gate(ChannelGate::ServiceStop));
+        ::SetEvent(watchdogStop.get());
+        const auto grace = std::min(recovery, Clock::now() + std::chrono::seconds{2});
+        if ((widget.process() && !waitUntil(widget.process(), grace))
+            || (watchdog.process() && !waitUntil(watchdog.process(), grace))) {
+            ::TerminateJobObject(job.get(), EXIT_FAILURE);
+        }
+    }
+    std::array<ChannelChild*, 2> direct{&widget, &watchdog};
+    constexpr std::array roles{ProcessRole::Widget, ProcessRole::Watchdog};
+    for (std::size_t index = 0; index < direct.size(); ++index) {
+        auto& child = run.children[2 * index];
+        if (direct[index]->finish(roles[index], recovery, child.streams)) {
+            child.status = LaunchStatus::Exited;
+            ::GetExitCodeProcess(direct[index]->process(), &child.exitCode);
+        }
+        direct[index]->releaseProcess();
+    }
+    // Clear direct handles before checking job accounting.
+    run.finished = success;
+    for (std::size_t index = 0; index < mappings.size(); ++index) {
+        if ((!success && index == 1) || (index != 1 && run.children[index].status != LaunchStatus::Exited)) {
+            continue;
+        }
+        MappedView<const FixtureResult> result;
+        if (result.open(mappings[index].get(), FILE_MAP_READ)) {
+            run.children[index].evidence = result.get();
+        }
+    }
+    run.children[1].exitCode = run.children[2].evidence.channels.serviceExitCode;
+    run.jobEmpty = waitForEmptyJob(job.get(), recovery);
+    run.namesReusable = run.jobEmpty && reusableName(*prefix, ProcessRole::Watchdog, ipc::Channel::Management)
+        && (!hasService || (reusableName(*prefix, ProcessRole::Watchdog, ipc::Channel::ServiceHealth)
+                            && reusableName(*prefix, ProcessRole::Service, ipc::Channel::Settings)));
+    return run;
 }
 
 } // namespace motedeck::process::test

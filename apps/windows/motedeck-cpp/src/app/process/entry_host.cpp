@@ -1,5 +1,5 @@
+#include "app/process/role_runtime.h"
 #include "app/process/entry_host.h"
-
 #include <QCoreApplication>
 #include <QScopedValueRollback>
 
@@ -84,6 +84,7 @@ void EntryHost::initializeRole() noexcept
             owner_.observeWindow(*initialized.window, initialized.windowState);
         }
         ready = initialized.ready;
+        runtimeFactory_ = initialized.runtimeFactory;
     } catch (...) {
         // A partially initialized role follows the same release path.
     }
@@ -200,6 +201,19 @@ void EntryHost::poll() noexcept
     const QScopedValueRollback<bool> inPoll(polling_, true);
     consumeWorkResult();
     checkStartup();
+    if (!releaseStarted_ && role_ == ProcessRole::Widget) {
+        if (auto* runtime = runtime_.load(std::memory_order_acquire)) {
+            const auto view = runtime->queryView();
+            const auto publication = view.publication();
+            if (publication != lastQueryPublication_) {
+                lastQueryPublication_ = publication;
+                owner_.observeQuery(view);
+            }
+        }
+    }
+    if (runtimeFailed_.load(std::memory_order_acquire)) {
+        requestShutdown();
+    }
     if (!releaseScheduled_ && !releaseStarted_ && releaseRequested_.load(std::memory_order_acquire)
         && !resources_.preparationBusy()
         && (workReclaimed_ || workState_.load(std::memory_order_relaxed) == WorkState::Empty)) {
@@ -285,16 +299,47 @@ void EntryHost::manage() noexcept
         break;
     }
 
+    std::unique_ptr<RoleRuntime> runtime;
+    if (startup == Startup::Ready && owner_.context() == EntryContext::Attach
+        && !stopping_.load(std::memory_order_acquire)) {
+        runtime = startRuntime(diagnostics);
+    }
     while (!stopping_.load(std::memory_order_acquire)) {
+        if (runtime) {
+            runtime->reclaim();
+            if (runtime->failed()) {
+                runtimeFailed_.store(true, std::memory_order_release);
+            }
+        }
         wake_.wait();
     }
     diagnostics.submit(log::EventKind::ProcessStop, log::Result::Begin);
+    if (runtime) {
+        runtime->stop();
+        while (!runtime->done()) {
+            runtime->reclaim();
+            if (!runtime->done()) {
+                wake_.wait();
+            }
+        }
+        runtime->join();
+        result_.ipcDiagnosticLosses = runtime->diagnosticLosses();
+        if (runtime->failed()) {
+            runtimeFailed_.store(true, std::memory_order_release);
+        }
+        if (runtime->usedIpc()) {
+            result_.communication = CommunicationResult::Drained;
+            diagnostics.submit(log::EventKind::ProcessCleanup, log::Result::Ok, {}, log::Stage::Ipc);
+        }
+    }
     owner_.observe(EntryPhase::ReleaseRequested);
     releaseRequested_.store(true, std::memory_order_release);
     while (!released_.load(std::memory_order_acquire)) {
         wake_.wait();
     }
-    result_.cleanup = cleanup_;
+    runtime_.store(nullptr, std::memory_order_release);
+    runtime.reset();
+    result_.cleanup = runtimeFailed_.load(std::memory_order_acquire) ? StageResult::Failed : cleanup_;
     if (cleanup_ == StageResult::Succeeded) {
         diagnostics.submit(log::EventKind::ProcessCleanup, log::Result::Ok, {}, log::Stage::Cleanup);
     } else if (cleanup_ == StageResult::Failed) {
@@ -310,6 +355,28 @@ void EntryHost::manage() noexcept
     }
     owner_.observe(EntryPhase::ExitRecorded);
     diagnostics.close(result_);
+}
+
+std::unique_ptr<RoleRuntime> EntryHost::startRuntime(EntryDiagnostics& diagnostics) noexcept
+{
+    std::unique_ptr<RoleRuntime> runtime;
+    auto* owner = owner_.runtimeOwner();
+    try {
+        if (owner && runtimeFactory_) {
+            runtime = std::make_unique<RoleRuntime>(role_, *owner, runtimeFactory_(), diagnostics.prepareRuntime(),
+                                                    stopping_, wake_);
+        }
+    } catch (...) {
+        // No endpoint is available until the role thread starts.
+    }
+    if (!runtime || !runtime->start()) {
+        runtimeFailed_.store(true, std::memory_order_release);
+        diagnostics.submit(log::EventKind::ProcessCleanup, log::Result::Failed, log::Reason::Unavailable,
+                           log::Stage::Ipc);
+        return {};
+    }
+    runtime_.store(runtime.get(), std::memory_order_release);
+    return runtime;
 }
 
 } // namespace motedeck::app

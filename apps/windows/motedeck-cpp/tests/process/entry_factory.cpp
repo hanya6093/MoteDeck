@@ -1,4 +1,4 @@
-#include "process/fixture.h"
+#include "process/channel_fixture.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -37,7 +37,8 @@ bool offscreenPluginMatches() noexcept
 
 class FixtureOwner final : public QObject, public EntryOwner {
 public:
-    explicit FixtureOwner(ProcessRole role) : role_(role)
+    explicit FixtureOwner(ProcessRole role, std::unique_ptr<fixture::ChannelFixture> channels)
+        : role_(role), channels_(std::move(channels))
     {
         connect(&stopPoll_, &QTimer::timeout, this, &FixtureOwner::checkStop);
         if (fixture::description().exitScenario == fixture::ExitScenario::RepeatedExit) {
@@ -52,7 +53,14 @@ public:
     }
 
     std::unique_ptr<diagnostics::LogPlatform> makeLogPlatform() override { return fixture::makeObservedPlatform(role_); }
-    EntryContext context() const noexcept override { return EntryContext::Idle; }
+    EntryContext context() const noexcept override { return channels_ ? EntryContext::Attach : EntryContext::Idle; }
+    RuntimeOwner* runtimeOwner() noexcept override { return channels_.get(); }
+    void configureRuntimeLog(diagnostics::ProcessLog& log) noexcept override
+    {
+        if (channels_) {
+            channels_->configureLog(log);
+        }
+    }
 
     void observe(EntryPhase phase) noexcept override
     {
@@ -68,6 +76,9 @@ public:
         }
         fixture::recordPhase(fixture::evidence().phases[static_cast<std::size_t>(phase)]);
         fixture::observeQtPhase(phase);
+        if (phase == EntryPhase::WriterClosed && channels_) {
+            channels_->closeEvidence();
+        }
         if (phase == EntryPhase::RoleInitialized && fixture::description().exitScenario == fixture::ExitScenario::RepeatedExit) {
             externalExit();
         } else if (phase == EntryPhase::BridgeBound && lateBridge_) {
@@ -112,6 +123,9 @@ private:
 
     void checkStop() noexcept
     {
+        if (channels_) {
+            channels_->poll();
+        }
         if (fixture::fixtureStopRequested()) {
             stopPoll_.stop();
             QCoreApplication::quit();
@@ -122,6 +136,7 @@ private:
     QTimer stopPoll_;
     QTimer lateRelease_;
     fixture::Handle lateBridge_;
+    std::unique_ptr<fixture::ChannelFixture> channels_;
     bool roleReleased_ = false;
 };
 
@@ -136,7 +151,14 @@ std::unique_ptr<EntryOwner> makeEntryDependencies(ProcessRole role)
     if (image == fixture::Image::Regular && !fixture::writeStreamProbes(role)) {
         return {};
     }
-    return std::make_unique<FixtureOwner>(role);
+    std::unique_ptr<fixture::ChannelFixture> channels;
+    if (fixture::description().channel.scenario != fixture::ChannelScenario::None) {
+        channels = fixture::makeChannelFixture(role);
+        if (!channels || !channels->valid()) {
+            return {};
+        }
+    }
+    return std::make_unique<FixtureOwner>(role, std::move(channels));
 }
 
 } // namespace motedeck::app

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
 
 #include "common/diagnostics/process_log.h"
@@ -8,6 +9,11 @@ class QCoreApplication;
 class QObject;
 
 namespace motedeck::app {
+
+class RoleBehavior;
+class RuntimeOwner;
+struct QueryView;
+using RoleBehaviorFactory = std::unique_ptr<RoleBehavior> (*)();
 
 enum class StageResult { NotApplicable, Succeeded, Failed, Unconfirmed };
 enum class CommunicationResult { NotOpened, Drained, Waiting };
@@ -22,6 +28,7 @@ struct EntryResult {
     int applicationExitCode = 0;
     bool guardInstalled = false;
     bool guardRestored = false;
+    std::uint64_t ipcDiagnosticLosses = 0;
 
     int exitCode() const noexcept;
 };
@@ -37,6 +44,7 @@ struct RoleInitialization {
     bool ready;
     QObject* window = nullptr;
     WindowState windowState{};
+    RoleBehaviorFactory runtimeFactory = nullptr;
 };
 
 enum class Preparation { Pending, Ready, Failed };
@@ -66,7 +74,7 @@ public:
     virtual bool release() noexcept = 0;
 };
 
-enum class EntryContext { Idle };
+enum class EntryContext { Idle, Attach };
 
 enum class EntryPhase {
     ApplicationCreated, WriterStarted, BridgeBound, RoleInitialized, ReleaseRequested,
@@ -80,6 +88,9 @@ public:
     virtual ~EntryOwner() = default;
     virtual std::unique_ptr<diagnostics::LogPlatform> makeLogPlatform() = 0;
     virtual EntryContext context() const noexcept = 0;
+    virtual RuntimeOwner* runtimeOwner() noexcept { return nullptr; }
+    virtual void configureRuntimeLog(diagnostics::ProcessLog&) noexcept {}
+    virtual void observeQuery(const QueryView&) noexcept {}
     virtual void observe(EntryPhase) noexcept {}
     virtual void observeWindow(QObject&, const WindowState&) noexcept {}
 };

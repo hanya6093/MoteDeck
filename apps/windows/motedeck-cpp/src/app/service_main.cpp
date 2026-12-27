@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 
 #include "app/process/translation_preparation.h"
+#include "app/service_status.h"
 #include "buttons/ordinary_buttons.h"
 #include "core/remote_profile.h"
 #include "services/profile_support.h"
@@ -24,7 +25,10 @@ public:
     {
     }
 
-    motedeck::app::RoleInitialization initialize() override { return {check_()}; }
+    motedeck::app::RoleInitialization initialize() override
+    {
+        return {check_(), nullptr, {}, motedeck::app::makeServiceStatus};
+    }
 
 private:
     const motedeck::app::RoleCheck check_;

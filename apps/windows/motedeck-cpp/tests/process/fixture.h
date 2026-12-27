@@ -57,9 +57,22 @@ enum class TranslationPhase : std::size_t {
 };
 enum class Stream : std::size_t { Output, Error };
 enum class WritePath : std::size_t { System, Crt };
+enum class ChannelScenario : std::uint32_t { None, Normal, Absent, Rejected, Business, TraceFirst, TraceSecond, Detailed, Count };
+enum class ChannelGate : std::size_t {
+    WatchdogReady, ServiceReady, ServiceStop, ServiceExited, Query, QueryDone,
+    Pulse, PulseDone, StateChange, StateChanged, Count
+};
 
-inline constexpr std::uint32_t kVersion = 4;
+inline constexpr std::uint32_t kVersion = 5;
 inline constexpr auto kPhaseCount = static_cast<std::size_t>(app::EntryPhase::Count);
+
+struct ChannelLaunch {
+    ChannelScenario scenario{};
+    std::array<std::uint64_t, static_cast<std::size_t>(ChannelGate::Count)> gates{};
+    std::array<wchar_t, 96> pipePrefix{};
+    std::uint64_t serviceResult{};
+    std::uint64_t watchdogPeer{};
+};
 
 struct LaunchDescription {
     std::uint32_t version;
@@ -74,6 +87,7 @@ struct LaunchDescription {
     std::uint64_t sandboxRoot;
     std::array<wchar_t, 1024> root;
     std::array<wchar_t, 96> prefix;
+    ChannelLaunch channel;
 };
 
 struct PhaseEvidence {
@@ -111,6 +125,33 @@ struct TranslationEvidence {
     bool sourceRestored = false;
 };
 
+struct QueryEvidence {
+    std::uint64_t round{};
+    unsigned step{};
+    int present = -1;
+    int receiving = -1;
+};
+
+struct ChannelEvidence {
+    std::array<std::array<unsigned, 4>, 3> endpoints{};
+    std::array<std::array<unsigned, 3>, 3> requests{};
+    std::array<QueryEvidence, 3> rounds{};
+    unsigned completedQueries{};
+    unsigned submittedQueries{};
+    unsigned pulses{};
+    unsigned stateChanges{};
+    unsigned wireRecords{};
+    unsigned serviceStarts{};
+    unsigned detailProbes{};
+    DWORD serviceExitCode = STILL_ACTIVE;
+    bool pulseOnMain{};
+    bool resourcesReturned{};
+    bool localWitness{};
+    bool rejectedFrame{};
+    bool serviceStreamsExact{};
+    bool invalid{};
+};
+
 struct FixtureResult {
     std::uint32_t version = 0;
     ProcessRole role{};
@@ -118,6 +159,7 @@ struct FixtureResult {
     DWORD mainThread = 0;
     std::array<PhaseEvidence, kPhaseCount> phases{};
     TranslationEvidence translation;
+    ChannelEvidence channels;
     PhaseEvidence windowDestroyed;
     std::array<std::array<unsigned, 2>, 2> writes{};
     std::array<std::uint64_t, 3> silentHits{};
@@ -141,7 +183,7 @@ struct FixtureResult {
 
 inline constexpr std::array kSensitiveMarkers{
     "fixture-device-3086", "fixture-token-b1ab", "fixture-path-3290",
-    "fixture-text-2528", "fixture-key-ea70"
+    "fixture-text-2528", "fixture-key-ea70", "injectedx"
 };
 
 std::string streamMarker(ProcessRole role, Stream stream, WritePath path);

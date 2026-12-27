@@ -3,6 +3,7 @@
 #include <QApplication>
 
 #include "app/process/translation_preparation.h"
+#include "app/widget_query.h"
 #include "ui/main_window.h"
 
 namespace {
@@ -18,7 +19,7 @@ public:
             window_->width(), window_->height(), window_->isHidden(),
             window_->windowFlags().testFlag(Qt::FramelessWindowHint)
         };
-        return {true, window_.get(), state};
+        return {true, window_.get(), state, motedeck::app::makeWidgetQuery};
     }
 
 private:

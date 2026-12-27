@@ -41,6 +41,12 @@ bool EntryDiagnostics::start() noexcept
     return bridge_->installed() && startResult_ != log::StartResult::InvalidRole;
 }
 
+log::EventSink EntryDiagnostics::prepareRuntime() noexcept
+{
+    owner_.configureRuntimeLog(*log_);
+    return sink_;
+}
+
 void EntryDiagnostics::submit(log::EventKind kind, log::Result result, std::optional<log::Reason> reason,
                               std::optional<log::Stage> stage) const noexcept
 {

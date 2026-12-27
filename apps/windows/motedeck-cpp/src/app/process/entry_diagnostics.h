@@ -16,6 +16,7 @@ public:
     ~EntryDiagnostics();
 
     bool start() noexcept;
+    diagnostics::EventSink prepareRuntime() noexcept;
     void submit(diagnostics::EventKind kind, diagnostics::Result result,
                 std::optional<diagnostics::Reason> reason = {},
                 std::optional<diagnostics::Stage> stage = {}) const noexcept;

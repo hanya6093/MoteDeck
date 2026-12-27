@@ -13,6 +13,9 @@
 
 namespace motedeck::app {
 
+class EntryDiagnostics;
+class RoleRuntime;
+
 class EntryHost : public QObject, private StartupSlot {
 public:
     EntryHost(QCoreApplication& application, ProcessRole role, RoleResources& resources, EntryOwner& owner);
@@ -27,6 +30,7 @@ private:
 
     bool submit(std::unique_ptr<StartupWork> work) noexcept override;
     void manage() noexcept;
+    std::unique_ptr<RoleRuntime> startRuntime(EntryDiagnostics& diagnostics) noexcept;
     void poll() noexcept;
     void checkStartup() noexcept;
     void beginPreparation() noexcept;
@@ -51,6 +55,10 @@ private:
     std::atomic<bool> stopping_{false};
     std::atomic<bool> releaseRequested_{false};
     std::atomic<bool> released_{false};
+    std::atomic<bool> runtimeFailed_{false};
+    std::atomic<RoleRuntime*> runtime_{nullptr};
+    RoleBehaviorFactory runtimeFactory_ = nullptr;
+    std::uint64_t lastQueryPublication_ = 0;
     StageResult cleanup_ = StageResult::NotApplicable;
     bool startAttempted_ = false;
     bool preparationAttempted_ = false;
