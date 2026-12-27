@@ -193,3 +193,39 @@ target_sources(motedeck_device_discovery_tests PRIVATE
 target_link_libraries(motedeck_device_discovery_tests PRIVATE
     GTest::gtest_main motedeck_device_discovery Qt5::Core
 )
+
+motedeck_add_test(motedeck_windows_paired_tests device/paired/enumeration_tests.cpp paired.)
+target_sources(motedeck_windows_paired_tests PRIVATE
+    device/discovery/allocation.cpp
+    device/discovery/allocation.h
+    device/discovery/privacy_process.cpp
+    device/discovery/privacy_process.h
+    device/manual/console_input.cpp
+    device/manual/console_input.h
+    device/manual/probe_control.cpp
+    device/manual/probe_control.h
+    device/paired/allocation_tests.cpp
+    device/paired/ble_fixture.h
+    device/paired/console_input_tests.cpp
+    device/paired/private_console_process.cpp
+    device/paired/private_console_process.h
+    device/paired/privacy_tests.cpp
+    device/paired/probe_tests.cpp
+)
+target_link_libraries(motedeck_windows_paired_tests PRIVATE
+    GTest::gtest_main motedeck_windows_paired Qt5::Core
+)
+
+add_executable(motedeck_device_probe EXCLUDE_FROM_ALL
+    device/manual/console_input.cpp
+    device/manual/console_input.h
+    device/manual/probe_main.cpp
+    device/manual/probe_control.cpp
+    device/manual/probe_control.h
+)
+motedeck_configure_target(motedeck_device_probe)
+set_target_properties(motedeck_device_probe PROPERTIES
+    EXCLUDE_FROM_DEFAULT_BUILD TRUE
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests/$<CONFIG>"
+)
+target_link_libraries(motedeck_device_probe PRIVATE motedeck_windows_paired advapi32)
