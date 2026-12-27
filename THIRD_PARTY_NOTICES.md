@@ -316,3 +316,14 @@ applicable redistribution terms.
 The build can use the pinned source URL or the same local archive selected
 through `MOTEDECK_GTEST_ARCHIVE`. GoogleTest, the test executables, and Qt's
 offscreen plugin are test dependencies only.
+
+### Unicode Character Database 15.0.0
+
+- Project: Unicode Character Database, Unicode, Inc.
+- Source: <https://www.unicode.org/Public/15.0.0/ucd/>
+- License: Unicode License v3
+- Distributed form: Static tables compiled into the C++ configuration
+  library. The tables use default full case folds, decimal block starts,
+  and the whitespace needed for legacy configuration.
+- License text: `THIRD_PARTY_LICENSES/Unicode-15.0.0/LICENSE.txt`
+- License source: <https://www.unicode.org/license.txt>
