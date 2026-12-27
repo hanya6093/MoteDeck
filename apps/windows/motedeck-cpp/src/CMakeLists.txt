@@ -1,4 +1,7 @@
 add_library(motedeck_core STATIC
+    core/input_snapshot.h
+    core/input_time.cpp
+    core/input_time.h
     core/process_role.cpp
     core/process_role.h
     core/remote_profile.h
