@@ -1,8 +1,10 @@
 #include <cstdlib>
+#include <cstring>
 
 #include <QApplication>
 #include <QByteArray>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QPushButton>
 #include <QSize>
 #include <gtest/gtest.h>
@@ -10,6 +12,11 @@
 #include "app/resources/text.h"
 #include "resources/session_test_support.h"
 #include "ui/main_window.h"
+#include "ui/widget_arguments.h"
+
+namespace motedeck::ui::test {
+int runThemeArgumentsChild(int argc, char** argv);
+}
 
 namespace {
 
@@ -183,11 +190,22 @@ TEST(MainWindow, OffscreenLifecycle)
 
 int main(int argc, char** argv)
 {
-    testing::InitGoogleTest(&argc, argv);
     if (!qputenv("QT_QPA_PLATFORM", QByteArray("offscreen"))) {
         return EXIT_FAILURE;
     }
+    if (qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR")) {
+        // The Windows offscreen plugin reads font files through FreeType.
+        const QDir windows(qEnvironmentVariable("SystemRoot"));
+        if (!qputenv("QT_QPA_FONTDIR", windows.filePath(QStringLiteral("Fonts")).toLocal8Bit())) {
+            return EXIT_FAILURE;
+        }
+    }
+    if (argc > 1 && std::strcmp(argv[1], "--theme-arguments-child") == 0) {
+        return motedeck::ui::test::runThemeArgumentsChild(argc, argv);
+    }
 
-    QApplication app(argc, argv);
+    testing::InitGoogleTest(&argc, argv);
+    motedeck::ui::WidgetArguments arguments(argc, argv);
+    QApplication app(arguments.argc(), arguments.argv());
     return RUN_ALL_TESTS();
 }

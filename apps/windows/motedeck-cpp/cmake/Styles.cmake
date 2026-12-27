@@ -1,0 +1,20 @@
+get_target_property(qt_rcc Qt5::rcc IMPORTED_LOCATION)
+motedeck_require_qt_path("${qt_rcc}" "${qt_prefix}/bin/rcc.exe" "Qt5::rcc")
+if(NOT "${CMAKE_AUTORCC_EXECUTABLE}" STREQUAL "")
+    motedeck_require_qt_path("${CMAKE_AUTORCC_EXECUTABLE}" "${qt_prefix}/bin/rcc.exe" "CMAKE_AUTORCC_EXECUTABLE")
+endif()
+
+function(motedeck_configure_styles target)
+    set_property(TARGET ${target} PROPERTY AUTORCC_EXECUTABLE "${qt_rcc}")
+    set(style_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../resources/styles")
+    foreach(style IN ITEMS common light dark)
+        set(path "${style_dir}/${style}.qss")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+        file(SHA256 "${path}" ${style}_digest)
+    endforeach()
+
+    set(private_dir "${CMAKE_CURRENT_BINARY_DIR}/style-resources")
+    configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/style_digests.h.in"
+        "${private_dir}/style_digests.h" @ONLY)
+    target_include_directories(${target} PRIVATE "${private_dir}")
+endfunction()

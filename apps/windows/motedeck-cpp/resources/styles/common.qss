@@ -1,0 +1,116 @@
+/* Fixed control heights include one pixel of border at each edge. */
+QWidget {
+    font-size: 13px;
+}
+
+QLabel[mdRole="title"] {
+    font-size: 15px;
+}
+
+QPushButton {
+    outline: none;
+    min-height: 28px;
+    max-height: 28px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0 11px;
+    font-weight: 456;
+}
+
+QPushButton[mdRole="flat"] {
+    padding: 0 7px;
+    font-weight: normal;
+}
+
+QPushButton[mdRole="primary"] {
+    padding: 0 13px;
+    font-weight: 504;
+}
+
+QPushButton[mdRole="nav"] {
+    min-width: 70px;
+    max-width: 70px;
+    min-height: 54px;
+    max-height: 54px;
+    padding: 0;
+    font-size: 11px;
+    font-weight: normal;
+}
+
+QPushButton[mdRole="nav"][mdCurrent="true"]:enabled {
+    font-weight: 504;
+}
+
+QPushButton[mdRole="chip"] {
+    min-height: 24px;
+    max-height: 24px;
+    padding: 0 11px;
+    font-size: 12px;
+    font-weight: 456;
+}
+
+QFrame[mdRole="buttonFocusRing"] {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 11px;
+}
+
+QLineEdit {
+    min-height: 28px;
+    max-height: 28px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0 6px;
+    font-size: 12px;
+}
+
+motedeck--ui--SelectionComboBox {
+    combobox-popup: 0;
+    combobox-list-mousetracking: 1;
+    min-height: 28px;
+    max-height: 28px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0 1px 0 9px;
+    font-size: 13px;
+    font-weight: normal;
+}
+
+motedeck--ui--SelectionComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 32px;
+    border: 0;
+}
+
+QAbstractItemView {
+    border: 1px solid transparent;
+    font-size: 12px;
+}
+
+QFrame[mdRole="comboPopup"] {
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+QListView[mdRole="comboOptions"] {
+    border: 0;
+}
+
+QAbstractItemView::item {
+    font-size: 12px;
+    height: 28px;
+    padding: 0 7px;
+}
+
+QCheckBox {
+    min-height: 28px;
+    max-height: 28px;
+    spacing: 6px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+}
+
+QScrollBar::handle {
+    border-radius: 4px;
+}

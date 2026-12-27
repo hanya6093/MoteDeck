@@ -1,0 +1,9 @@
+#pragma once
+
+namespace motedeck::ui {
+
+inline constexpr char commonStyleDigest[] = "@common_digest@";
+inline constexpr char lightStyleDigest[] = "@light_digest@";
+inline constexpr char darkStyleDigest[] = "@dark_digest@";
+
+} // namespace motedeck::ui

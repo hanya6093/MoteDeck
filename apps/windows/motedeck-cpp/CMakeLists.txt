@@ -33,6 +33,7 @@ function(motedeck_configure_program target)
 endfunction()
 
 include(cmake/Translations.cmake)
+include(cmake/Styles.cmake)
 add_subdirectory(src)
 
 if(TARGET motedeck_stage_translations)
