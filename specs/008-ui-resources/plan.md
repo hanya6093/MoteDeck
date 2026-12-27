@@ -167,17 +167,35 @@ Qt 5.13.2 的 `qapplication.cpp` 在控制器运行前可能载入外部样式�
 | 分隔、强边、悬停、浅选中底 | `#e6e6e6 / 白 7%`，`#d4d4d4 / 白 14%`，`黑 5% / 白 6%`，`#f0f0f0 / #242424`。透明度取最接近的 8 位 alpha。 |
 | 成功、错误 | `#16a34a / #4ade80`，`#c42b1c / #ff6764`，仅实际状态使用。普通控件和选中态保持黑白灰。 |
 
-字体沿用[原入口的字体替补](../../apps/windows/motedeck/src/motedeck/qt_settings_app.py)和[字体测试](../../apps/windows/motedeck/tests/test_system_font_packaging.py)。用 `QFontDatabase` 判断 Segoe UI Variable Text 存在才优先选择，否则用 Segoe UI。标题优先 Variable Display，其次正文字体。汉字依次用 Microsoft YaHei UI、Microsoft YaHei，缺失时交给系统替补。控制器一次建立应用字体和替补，重复切换不追加，不分发字体文件。QSS 中文字大小为 px，正文 13、输入与选项 12、导航 11。普通控件高 30、圆角 8、细线 1，聚焦不改变布局。处理盒模型使**外框**尺寸达标，勿把内容高度直接设为外框高度又另加边距。
+字体沿用[原入口的字体替补](../../apps/windows/motedeck/src/motedeck/qt_settings_app.py)和[字体测试](../../apps/windows/motedeck/tests/test_system_font_packaging.py)。用 `QFontDatabase` 判断 Segoe UI Variable Text 存在才优先选择，否则用 Segoe UI。标题优先 Variable Display，其次正文字体。汉字依次用 Microsoft YaHei UI、Microsoft YaHei，缺失时交给系统替补。控制器一次建立应用字体和替补，重复切换不追加，不分发字体文件。QSS 中文字大小为 px，正文和收起的下拉框 13、文本输入和弹出选项 12、导航 11。普通控件高 30、圆角 8、细线 1，聚焦不改变布局。处理盒模型使**外框**尺寸达标，勿把内容高度直接设为外框高度又另加边距。
 
 | 对照与选择器 | 必须核对的状态 |
 | --- | --- |
-| [CompactButton](../../apps/windows/motedeck/src/motedeck/qml/CompactButton.qml) · `QPushButton` 的 `mdRole` | 无属性按描边，`flat / outlined / primary` 左右留白分别 8、12、14。主按钮强调底反色字，悬停 `#2b2b2b / #dcdcdc`，按下 `#000000 / #c9c9c9`。描边按钮悬停和按下用内嵌底。`inverse` 用于深色主卡的“选择设备”，底色正常、悬停、按下为 `#f2f2f2 / #ffffff / #e8e8e8`，字 `#141414`。禁用字为弱文，底色透明度浅 40%、深 55%。 |
+| [CompactButton](../../apps/windows/motedeck/src/motedeck/qml/CompactButton.qml) · `QPushButton` 的 `mdRole` | 无属性按描边，`flat / outlined / primary` 左右留白分别 8、12、14。主按钮强调底反色字，悬停 `#2b2b2b / #dcdcdc`，按下 `#000000 / #c9c9c9`。描边按钮悬停和按下用内嵌底。`inverse` 用于深色主卡的“选择设备”，底色正常、悬停、按下为 `#f2f2f2 / #ffffff / #e8e8e8`，字 `#141414`。禁用字为弱文，底色透明度浅 40%、深 55%。字重和焦点环见 C3.2。 |
 | [CompactTextField](../../apps/windows/motedeck/src/motedeck/qml/CompactTextField.qml) · `QLineEdit` | 左右留白 7，输入底，获得焦点边线转强调色，选择为强调底反色字，禁用和提示为弱文。Qt 5.13 的提示文字颜色由统一的 `QPalette::PlaceholderText` 配合主题设置，不在业务控件重复设置。 |
-| [SelectionComboBox](../../apps/windows/motedeck/src/motedeck/qml/SelectionComboBox.qml) · `QComboBox`、`QAbstractItemView` 及其 item | 非编辑下拉框左 10、右 34，保留箭头区域，面板底和强边，悬停转内嵌底，键盘聚焦强调边，禁用弱文。弹出选项行高 28，选中或浏览高亮用浅选中底，文字清晰。列表选中、禁用和悬停分别核对。推荐标记、已生效项与最长选项的动态宽度归实际编辑器。 |
+| [SelectionComboBox](../../apps/windows/motedeck/src/motedeck/qml/SelectionComboBox.qml) · `QComboBox`、`QAbstractItemView` 及其 item | 非编辑下拉框左 10、右 34，保留箭头区域，面板底和强边，悬停转内嵌底，键盘聚焦强调边，禁用弱文。弹出选项行高 28，浏览行用浅选中底，文字清晰。列表选中、禁用和悬停分别核对。交互、弹出定位和与实际编辑器的边界见 C3.1。 |
 | [CompactSwitch](../../apps/windows/motedeck/src/motedeck/qml/CompactSwitch.qml)及设备页滚动区 · `QCheckBox`、`QScrollBar` | 普通复选框沿用系统勾选符，公共表统一文字、间距和焦点，主题控制勾选、悬停与禁用可辨。滚动条两方向复用轨道、滑块及悬停、按下和禁用色，尺度沿用平台度量，滑块与轨道须有区分。原页面使用的 38 × 22 开关、16 圆形滑块及实际滚动方向策略由 T04d 复现，不能拿普通复选框替换原开关。 |
 | [NavButton](../../apps/windows/motedeck/src/motedeck/qml/NavButton.qml)与[ChipGroup](../../apps/windows/motedeck/src/motedeck/qml/ChipGroup.qml) · `QPushButton` 的 `mdRole=nav / chip` | 导航样例 72 × 56，`mdCurrent=true` 采用强调色，其余为弱文，禁用不显示按下、悬停或选中反馈。实际导航不依赖按钮自我切换。外观选项高 26、左右 12，选中为面板底、细边和正文。只验证文本样例，图标、容器、动画和业务动作归后续页面。 |
 
 禁用规则优先，其他伪状态要求 `:enabled`，按下优先于悬停。选中必须在失焦后仍可辨。按钮和组合框的键盘焦点由主题模块事件过滤器在 Tab、反向 Tab、快捷键等焦点进入时设置 `mdKeyboardFocus`，鼠标按下或失焦清除。输入框直接使用 `:focus`。焦点反馈沿用原版强调线，保持外框和文本位置，禁用样例点击、Tab、空格和对应快捷键均不触发。过滤器只更新样式状态，不截获业务输入。对照[旧窗口测试](../../apps/windows/motedeck/tests/test_qt_settings_app.py)的 `test_navigation_switches_on_press_without_internal_check_state`、`test_regular_frames_share_one_hairline_width` 和 `test_windows_prefers_the_segoe_variable_ui_font`。
+
+#### C3.1  普通下拉与选项视图
+
+[旧入口](../../apps/windows/motedeck/src/motedeck/qt_settings_app.py)选用 [PySide6-Essentials 6.11.1](../../apps/windows/motedeck/requirements.txt) 的 FluentWinUI3。核对其 `ComboBox.qml` 的 `popup` 和 `Config.qml` 两种底色下的展开配置，结合旧 `SelectionComboBox.qml`、[复合动作选择](../../apps/windows/motedeck/src/motedeck/qml/CompositeActionDialog.qml)和[原测试](../../apps/windows/motedeck/tests/test_qt_settings_app.py)的 `_select_combo_option`。以下为普通非编辑列表稳定展开后的对照值。旧依赖只作源码参照，不打包它的 QML、插件、位图或字体。
+
+1. **共用接口。** 在 `src/ui/` 给 `motedeck_ui` 增加 `motedeck::ui::SelectionComboBox`，继承 `QComboBox`，保留标准模型、`currentIndex`、`highlighted`、`activated` 和 `currentIndexChanged`。由控件统一建立 `QListView` 和归该视图持有的 `QStyledItemDelegate` 子类，使用 `setView`、`setItemDelegate`。主夹具、弹窗与后续同用途控件复用这一实现。公共尺寸、边距、用途和状态继续走 C1 的三份表。专用子控件规则限定该类型或稳定用途属性，不能使普通 Qt 控件丢失原有箭头。由首次有效主题激活专用绘制、委托和几何适配。首次资源失败时原样采用基类绘制、委托及弹出路径，成功恢复时在下次展开前启用适配，不重建控件、不替换业务模型或重置索引。
+2. **普通列表。** 将 `combobox-popup` 设为 0，开启下拉列表鼠标跟踪。Qt 5.13.2 的 `qcombobox.cpp` 在 `SH_ComboBox_Popup` 为真时走菜单委托，关闭正常竖向滚动条、忽略 `maxVisibleItems` 并将当前行对齐控件。不得依靠这种模式取得行高。用普通单选、不可编辑、零行间距的列表，竖向按需滚动，禁横向滚动。行委托显式给出 28 高度，普通行左右各 7 的文字区，12 像素单行纯文本、垂直居中，不能再叠加菜单图标槽、助记符或框架的额外文字缩进。背景、边线、禁用色和选中色由公共样式及主题调色板提供。委托可用样式选项绘制无字的行底，再在精确文字区绘制内容。当前已提交项用 `QFont::DemiBold`，其他为 `Normal`。浏览只将浅选中底移到高亮行，不得让旧选中、悬停与键盘浏览留下多个高亮。禁用行用弱文，不得提交。
+3. **收起态与箭头。** 文字为 13 像素 `Normal`。从外框算，文字区左 10、右 34，保留原始文本和右端省略。核对 `SC_ComboBoxEditField`，Qt 5 样式会另扣 `::drop-down` 宽度，不能再扣一次右边距。保留整个点击区，专用控件以 `QStyleOptionComboBox` 和当前样式绘制外框、底色和文字，排除系统箭头和边框拼出的实心三角。按[旧 SvgIcon](../../apps/windows/motedeck/src/motedeck/qml/SvgIcon.qml) 的 `chevron`，仅对这个图形用抗锯齿 `QPainter`。16 × 16 逻辑框距右 10、垂直居中，20 单位视图内 `(6,8) → (10,12) → (14,8)` 等比缩到 16，笔宽 1.5 同步缩到 1.2，圆端圆角、无填充，展开也向下。两份主题表用该类的 `qproperty-chevronColor` 提供弱文色，禁用同色。无有效主题时该属性无效，使用原生路径。不得为此引入 Qt SVG、外部图标或逐控件样式。
+4. **弹出几何。** 在覆盖的 `showPopup()` 中保留 Qt 原列表及选择机制，通过公开的 `view()->window()` 和布局接口校正展示位置与可视区，不能依赖私有类名。在显示、布局完成及打开期间换主题时按所属顶层客户区重新计算。弹出面板含上下各 5、左右各 1 的总内距，包含边框，行内另计 7。普通短词宽度按控件宽，靠左对齐，必要时在客户区内平移。令 `N` 为行数，`H` 为客户区高，`Y` 为控件顶在该区内的坐标。用完整内容高度 `D = 28 × N + 10`，稳态面板高为 `min(D, H − 16)`。统一控件默认按可用高度展示，可在构造时以 `QWIDGETSIZE_MAX` 表示未指定上限，走未加载样式的基类路径时仍按 Qt 缺省十行处理。若调用者显式限制可见行数，还要受 `28 × maxVisibleItems + 10` 限制。用足够宽的整数计算，空模型、零可见行或面板扣去内距后无可用空间不展开。
+5. **定位与滚动。** 旧非编辑列表的纵向偏移取完整内容与背景隐含高度较大者的负四分之一。该版本两色的展开背景均回落到 `popup.normal.background`，普通背景高 106。优先顶坐标取 `Y − max(106, D) / 4`，再把面板限制在客户区上、下各 8 以内。只对最终坐标取整，不能按当前行号或屏幕高度重定位。超出可视区时滚动到当前项可见，行仍高 28。用基类 `hidePopup()` 完成关闭与复位。异步几何修正须绑定控件寿命，对已关闭、销毁或新一轮弹出失效，不得抢回焦点或二次发出选择信号。
+6. **交互。** 有效当前项打开时先高亮该项。展开后鼠标移动、Home、End、方向键只改变浏览行并按需滚动。点击有效选项或 Return 确认，切换到不同项时恰有一次激活和一次值变更。Esc 或点击外部取消，不触发激活和值变更，重开从已提交项开始。收起状态下方向键的正常切换仍可用。沿用 Qt 原输入和信号，不在主题过滤器内代发业务动作。空列表、整框禁用不能选择。清理时关闭弹层，不残留接收事件的独立窗口。
+7. **后续边界。** C 只用可放下的普通选项。最长标签动态扩宽、推荐文案、独立生效项和额外 18 像素标记区由实际使用者在所属页面按旧行为补齐。T04d 对照[设备选择弹窗](../../apps/windows/motedeck/src/motedeck/qml/RemoteDeviceDialog.qml)验证长设备名、当前生效与待确认的区别。T04e 对照实际编辑器验证长名称和相关标记，不把推荐或生效标记加到原来没有的选择框。语音页相关项留第三阶段。
+
+#### C3.2  普通按钮的字重与外部焦点环
+
+- `CompactButton.qml` 的文字为 13 像素。无用途、`outlined` 和普通 `inverse` 请求 `QFont::Medium`，`flat` 请求 `Normal`，`primary` 请求 `DemiBold`。字重不随焦点、按下、悬停、禁用或主题改变。Qt 5.13.2 的 `qcssparser.cpp::setFontWeightFromValue` 将数字除以 8 取整，`qfont.h` 中三者分别为 57、50、63。公共 QSS 分别用 456、`normal`、504，直接写 500、600 会得到 62、75。给专用选择器显式限定，避免继承到无关角色。导航未选和选中分别为 `Normal / DemiBold`，外观选项为 `Medium`，保留各自字号。
+- 普通按钮键盘聚焦时在外框四边向外扩 3 画 1 像素强调色细环，环外半径 11，内部透明。外框与环之间留 2 像素原底。仅焦点出现时，普通、主按钮和反色按钮仍用各自正常填色与原边线。`mdKeyboardFocus` 不得复用悬停填色或改内部边框。键盘焦点叠加悬停、空格按下分别显示相应填色并保留环。鼠标按下、失焦、隐藏、禁用或销毁时及时清除。导航及外观选项沿用自身状态规则，不套用普通按钮的外扩 3 尺寸。
+- 由 `ThemeController` 的具名处理函数在 GUI 线程维护一个跟随当前按钮的透明 `QFrame`，用稳定的 `mdRole` 和三份表提供边线、圆角和主题色。框是同一顶层客户区内的非布局子控件，设 `NoFocus` 及 `WA_TransparentForMouseEvents`，不截获输入，不增设顶层窗口。对焦点按钮和框用 `QPointer`，映射至客户区并保留按钮本体的布局、命中区和内容位置。处理按钮及祖先移动、尺寸变化、滚动、换父级、可见性、用途与主题变化。不能在已遮蔽的页面或滚动视口外留下旧环。跨窗口转焦时撤去旧框，延后刷新先核对仍为本次可见焦点对象。控制器结束先撤监听和框，不保留悬空指针。首次样式失败不启用自定义环，后续失败保留上次完整状态。
 
 ## D · 诊断、依赖与验收交接 · AC-09、AC-10
 
