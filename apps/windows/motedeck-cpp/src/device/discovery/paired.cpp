@@ -2,6 +2,7 @@
 
 #include "core/remote_profile.h"
 #include "device/discovery/identity.h"
+#include "device/discovery/selected_match_p.h"
 
 #include <algorithm>
 #include <array>
@@ -15,7 +16,7 @@ namespace {
 
 constexpr std::size_t maximumRawRows = 4096;
 constexpr std::size_t maximumCandidates = 128;
-using Container = std::array<std::uint8_t, 16>;
+using Container = detail::ContainerBytes;
 
 bool isSpace(char16_t character) noexcept
 {
@@ -319,6 +320,40 @@ SelectedResult observeSelected(const Inventory& inventory, const Entity& selecte
     return std::make_shared<const SelectedObservation>(selected.key, observation.nameMask, observation.link, count);
 }
 
+detail::MatchResult retainSelection(const Inventory& inventory, const Container& selected,
+                                   const config::EntityKey& target, SelectedResult observation,
+                                   const QueryControl* control, detail::SelectionScope scope)
+{
+    if (const auto* failure = std::get_if<Failure>(&observation)) {
+        return *failure;
+    }
+    auto selectedObservation = std::get<std::shared_ptr<const SelectedObservation>>(std::move(observation));
+    if (scope == detail::SelectionScope::ObservationOnly) {
+        return detail::SelectedMatch{std::move(selectedObservation), {}};
+    }
+    if (!selectedObservation || selectedObservation->key != target) {
+        return Failure{Step::Match, Reason::Unconfirmed};
+    }
+
+    auto owners = std::make_shared<detail::ContainerOwners>();
+    for (const auto& entry : inventory) {
+        if (const auto stopped = interruption(control)) {
+            return *stopped;
+        }
+        if (!owners->byKey.try_emplace(entry.second.key.text, entry.first).second
+            || !owners->byContainer.try_emplace(entry.first, entry.second.key.text).second) {
+            return Failure{Step::Match, Reason::IdentityConflict};
+        }
+    }
+    const auto keyOwner = owners->byKey.find(target.text);
+    const auto containerOwner = owners->byContainer.find(selected);
+    if (keyOwner == owners->byKey.end() || keyOwner->second != selected
+        || containerOwner == owners->byContainer.end() || containerOwner->second != target.text) {
+        return Failure{Step::Match, Reason::Unconfirmed};
+    }
+    return detail::SelectedMatch{std::move(selectedObservation), std::move(owners)};
+}
+
 } // namespace
 
 NameClassification classifyName(std::u16string_view name) noexcept
@@ -358,6 +393,17 @@ CandidateResult buildCandidates(const PairedBatch& batch, std::string_view profi
 SelectedResult matchSelected(const PairedBatch& batch, std::string_view profileId,
                              const config::EntityKey& target, const QueryControl* control) noexcept
 {
+    auto result = detail::matchSelectedImpl(batch, profileId, target, control, detail::SelectionScope::ObservationOnly);
+    if (const auto* failure = std::get_if<Failure>(&result)) {
+        return *failure;
+    }
+    return std::move(std::get<detail::SelectedMatch>(result).observation);
+}
+
+detail::MatchResult detail::matchSelectedImpl(const PairedBatch& batch, std::string_view profileId,
+                                             const config::EntityKey& target, const QueryControl* control,
+                                             SelectionScope scope) noexcept
+{
     if (const auto failure = validateRequest(profileId, &target)) {
         return *failure;
     }
@@ -371,7 +417,9 @@ SelectedResult matchSelected(const PairedBatch& batch, std::string_view profileI
                 return *stopped;
             }
             if (entry.second.key == target) {
-                return observeSelected(std::get<Inventory>(collected), entry.second, control);
+                const auto& inventory = std::get<Inventory>(collected);
+                return retainSelection(inventory, entry.first, target,
+                                       observeSelected(inventory, entry.second, control), control, scope);
             }
         }
         return Failure{Step::Match, Reason::NotFound};

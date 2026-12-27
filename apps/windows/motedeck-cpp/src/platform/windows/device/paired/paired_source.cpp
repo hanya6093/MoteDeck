@@ -1,7 +1,9 @@
 #include "platform/windows/device/paired/ble_api.h"
+#include "platform/windows/device/paired/paired_work_p.h"
 
 #include <winrt/base.h>
 
+#include <algorithm>
 #include <limits>
 #include <map>
 #include <new>
@@ -464,6 +466,23 @@ private:
 };
 
 } // namespace
+
+GuidProjection projectGuid(const GuidFields& guid) noexcept
+{
+    const auto text = formatGuid(guid);
+    GuidProjection result{};
+    std::copy_n(text.data.begin(), result.text.size(), result.text.begin());
+    result.bytes[0] = static_cast<std::uint8_t>(guid.data1 >> 24);
+    result.bytes[1] = static_cast<std::uint8_t>(guid.data1 >> 16);
+    result.bytes[2] = static_cast<std::uint8_t>(guid.data1 >> 8);
+    result.bytes[3] = static_cast<std::uint8_t>(guid.data1);
+    result.bytes[4] = static_cast<std::uint8_t>(guid.data2 >> 8);
+    result.bytes[5] = static_cast<std::uint8_t>(guid.data2);
+    result.bytes[6] = static_cast<std::uint8_t>(guid.data3 >> 8);
+    result.bytes[7] = static_cast<std::uint8_t>(guid.data3);
+    std::copy(guid.data4.begin(), guid.data4.end(), result.bytes.begin() + 8);
+    return result;
+}
 
 void BleApi::wait(const QueryControl& control, MonotonicDuration interval, bool draining) noexcept
 {

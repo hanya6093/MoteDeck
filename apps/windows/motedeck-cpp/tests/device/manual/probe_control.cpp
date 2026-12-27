@@ -8,6 +8,7 @@ namespace motedeck::device::manual {
 namespace {
 
 constexpr auto pollInterval = std::chrono::milliseconds(25);
+enum class ProbeMode { Paired, Interfaces };
 
 void showFailure(ProbeInteraction& interaction, Failure failure) noexcept
 {
@@ -88,13 +89,22 @@ int closeQuery(Query& query, ProbeInteraction& interaction, int code) noexcept
     return wait.status == WaitStatus::ClosedConfirmed ? code : 5;
 }
 
-int recheck(const std::shared_ptr<PairedSource>& source, ProbeOperations& operations,
-            ProbeInteraction& interaction, const config::EntityKey& key, NameClass name)
+void showRecheck(ProbeInteraction& interaction, NameClass name, const SelectedObservation& observation) noexcept
 {
-    if (interaction.interrupted()) {
-        return 3;
-    }
-    const auto query = operations.createRecheck(source);
+    interaction.write({EventKind::RecheckObservation, name, 1, observation.link});
+}
+
+void showRecheck(ProbeInteraction& interaction, NameClass name, const InterfaceSummary& summary) noexcept
+{
+    ProbeEvent event{EventKind::RecheckObservation, name, 1, summary.link};
+    event.interfaces = summary;
+    interaction.write(event);
+}
+
+template<class Query>
+int finishRecheck(const std::unique_ptr<Query>& query, ProbeInteraction& interaction,
+                  const config::EntityKey& key, NameClass name)
+{
     if (!query) {
         showFailure(interaction, {Step::Request, Reason::StartFailed});
         return 4;
@@ -114,12 +124,12 @@ int recheck(const std::shared_ptr<PairedSource>& source, ProbeOperations& operat
     if (interaction.interrupted()) {
         return closeQuery(*query, interaction, 3);
     }
-    interaction.write({EventKind::RecheckObservation, name, 1, result.value->link});
+    showRecheck(interaction, name, *result.value);
     return closeQuery(*query, interaction, 0);
 }
 
-int runPaired(Catalog& catalog, const std::shared_ptr<PairedSource>& source, ProbeOperations& operations,
-              ProbeInteraction& interaction, NameClass name)
+int runRounds(Catalog& catalog, const std::shared_ptr<PairedSource>& source, ProbeOperations& operations,
+              ProbeInteraction& interaction, NameClass name, ProbeMode mode)
 {
     if (interaction.interrupted()) {
         return 3;
@@ -168,10 +178,16 @@ int runPaired(Catalog& catalog, const std::shared_ptr<PairedSource>& source, Pro
         showFailure(interaction, *failure);
         return 4;
     }
-    return recheck(source, operations, interaction, key, name);
+    if (interaction.interrupted()) {
+        return 3;
+    }
+    if (mode == ProbeMode::Interfaces) {
+        return finishRecheck(operations.createInterfaceRecheck(source), interaction, key, name);
+    }
+    return finishRecheck(operations.createRecheck(source), interaction, key, name);
 }
 
-int runQueries(ProbeInteraction& interaction, ProbeOperations& operations, NameClass name)
+int runQueries(ProbeInteraction& interaction, ProbeOperations& operations, NameClass name, ProbeMode mode)
 {
     if (interaction.interrupted()) {
         return 3;
@@ -185,7 +201,7 @@ int runQueries(ProbeInteraction& interaction, ProbeOperations& operations, NameC
     Catalog catalog(source);
     int code = 4;
     try {
-        code = runPaired(catalog, source, operations, interaction, name);
+        code = runRounds(catalog, source, operations, interaction, name, mode);
     } catch (const std::bad_alloc&) {
         showFailure(interaction, {Step::Request, Reason::Capacity});
     } catch (...) {
@@ -194,7 +210,7 @@ int runQueries(ProbeInteraction& interaction, ProbeOperations& operations, NameC
     return closeQuery(catalog, interaction, code);
 }
 
-int runPreparedProbe(ProbeInteraction& interaction, ProbeOperations& operations) noexcept
+int runPreparedProbe(ProbeInteraction& interaction, ProbeOperations& operations, ProbeMode mode) noexcept
 {
     const auto name = chooseName(interaction);
     if (const auto code = checkInteraction(interaction)) {
@@ -211,7 +227,7 @@ int runPreparedProbe(ProbeInteraction& interaction, ProbeOperations& operations)
         return 3;
     }
     try {
-        return runQueries(interaction, operations, *name);
+        return runQueries(interaction, operations, *name, mode);
     } catch (const std::bad_alloc&) {
         showFailure(interaction, {Step::Request, Reason::Capacity});
     } catch (...) {
@@ -220,12 +236,12 @@ int runPreparedProbe(ProbeInteraction& interaction, ProbeOperations& operations)
     return 4;
 }
 
-int runWithInput(ProbeInteraction& interaction, ProbeOperations& operations) noexcept
+int runWithInput(ProbeInteraction& interaction, ProbeOperations& operations, ProbeMode mode) noexcept
 {
     const bool prepared = interaction.prepareInput();
     auto code = checkInteraction(interaction);
     if (code == 0) {
-        code = prepared ? runPreparedProbe(interaction, operations) : 2;
+        code = prepared ? runPreparedProbe(interaction, operations, mode) : 2;
     }
     ProbeEvent event{EventKind::InputCleanup};
     event.cleanup = interaction.finishInput();
@@ -249,7 +265,14 @@ std::unique_ptr<SelectedQuery> ProbeOperations::createRecheck(std::shared_ptr<Pa
 int runProbe(int argumentCount, const wchar_t* argument, ProbeInteraction& interaction,
              ProbeOperations& operations) noexcept
 {
-    if (argumentCount != 1 || !argument || std::wstring_view(argument) != L"--paired") {
+    if (argumentCount != 1 || !argument) {
+        return 2;
+    }
+    const std::wstring_view option(argument);
+    auto mode = ProbeMode::Paired;
+    if (option == L"--interfaces" && operations.supportsInterfaces()) {
+        mode = ProbeMode::Interfaces;
+    } else if (option != L"--paired") {
         return 2;
     }
     const auto permission = interaction.permission();
@@ -259,7 +282,7 @@ int runProbe(int argumentCount, const wchar_t* argument, ProbeInteraction& inter
     if (const auto code = checkInteraction(interaction)) {
         return code;
     }
-    return runWithInput(interaction, operations);
+    return runWithInput(interaction, operations, mode);
 }
 
 } // namespace motedeck::device::manual

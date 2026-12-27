@@ -1,4 +1,5 @@
 #include "probe_control.h"
+#include "probe_interfaces.h"
 #include "console_input.h"
 
 #include "platform/windows/device/paired/windows_paired.h"
@@ -77,6 +78,11 @@ const char* stepToken(Step step) noexcept
     case Step::EnumeratePaired: return "EnumeratePaired";
     case Step::ReadPaired: return "ReadPaired";
     case Step::Match: return "Match";
+    case Step::EnumerateHid: return "EnumerateHid";
+    case Step::Interface: return "Interface";
+    case Step::Container: return "Container";
+    case Step::Hardware: return "Hardware";
+    case Step::Node: return "Node";
     case Step::Cleanup: return "Cleanup";
     default: return "Unknown";
     }
@@ -94,6 +100,7 @@ const char* reasonToken(Reason reason) noexcept
     case Reason::Cancelled: return "Cancelled";
     case Reason::StartFailed: return "StartFailed";
     case Reason::NotFound: return "NotFound";
+    case Reason::NoInterface: return "NoInterface";
     case Reason::ProfileConflict: return "ProfileConflict";
     case Reason::IdentityConflict: return "IdentityConflict";
     case Reason::Capacity: return "Capacity";
@@ -117,13 +124,15 @@ const char* cleanupToken(CleanupState cleanup) noexcept
     }
 }
 
-void printFailure(const Failure& failure) noexcept
+void printFailure(const char* mode, const Failure& failure) noexcept
 {
-    std::fprintf(stderr, "paired step=%s reason=%s", stepToken(failure.step), reasonToken(failure.reason));
+    std::fprintf(stderr, "%s step=%s reason=%s", mode, stepToken(failure.step), reasonToken(failure.reason));
     if (failure.system && failure.system->domain == ErrorDomain::HResult) {
         std::fprintf(stderr, " domain=HRESULT code=0x%08lX", static_cast<unsigned long>(failure.system->code));
     } else if (failure.system && failure.system->domain == ErrorDomain::Win32) {
         std::fprintf(stderr, " domain=Win32 code=0x%08lX", static_cast<unsigned long>(failure.system->code));
+    } else if (failure.system && failure.system->domain == ErrorDomain::ConfigRet) {
+        std::fprintf(stderr, " domain=CONFIGRET code=0x%08lX", static_cast<unsigned long>(failure.system->code));
     }
     std::fputc('\n', stderr);
     std::fflush(stderr);
@@ -131,6 +140,8 @@ void printFailure(const Failure& failure) noexcept
 
 class WindowsInteraction final : public ProbeInteraction {
 public:
+    explicit WindowsInteraction(const char* mode) noexcept : m_mode(mode) {}
+
     ProbePermission permission() noexcept override
     {
         Token token;
@@ -176,22 +187,21 @@ public:
             std::puts("Type YES to recheck the same device.");
             break;
         case EventKind::RecheckObservation:
-            std::printf("paired recheck name=%s paired=true connected=%s same_container=true\n",
-                        nameToken(event.name), linkToken(event.link));
+            printRecheck(event);
             break;
         case EventKind::Failure:
-            printFailure(*event.failure);
+            printFailure(m_mode, *event.failure);
             break;
         case EventKind::Cleanup:
-            std::printf("paired cleanup=%s\n", cleanupToken(event.cleanup.state));
+            std::printf("%s cleanup=%s\n", m_mode, cleanupToken(event.cleanup.state));
             if (event.cleanup.error) {
-                printFailure(*event.cleanup.error);
+                printFailure(m_mode, *event.cleanup.error);
             }
             break;
         case EventKind::InputCleanup:
-            std::printf("paired input_cleanup=%s\n", cleanupToken(event.cleanup.state));
+            std::printf("%s input_cleanup=%s\n", m_mode, cleanupToken(event.cleanup.state));
             if (event.cleanup.error) {
-                printFailure(*event.cleanup.error);
+                printFailure(m_mode, *event.cleanup.error);
             }
             break;
         }
@@ -199,12 +209,33 @@ public:
     }
 
 private:
+    static void printRecheck(const ProbeEvent& event) noexcept
+    {
+        if (!event.interfaces) {
+            std::printf("paired recheck name=%s paired=true connected=%s same_container=true\n",
+                        nameToken(event.name), linkToken(event.link));
+            return;
+        }
+        const auto& summary = *event.interfaces;
+        std::printf("interfaces recheck name=%s paired=true connected=%s same_container=true nodes_started=%s "
+                    "interfaces_before=%zu interfaces_after=%zu vid=%04X pid=%04X rev=%04X\n",
+                    nameToken(event.name), linkToken(event.link), summary.nodesStarted ? "true" : "false",
+                    summary.rawCount, summary.interfaceCount, static_cast<unsigned>(summary.vid),
+                    static_cast<unsigned>(summary.pid), static_cast<unsigned>(summary.revision));
+    }
+
+    const char* m_mode;
     WindowsConsoleAccess m_access;
     ConsoleInput m_input{m_access, windowsInterrupt()};
 };
 
 class WindowsOperations final : public ProbeOperations {
     std::shared_ptr<PairedSource> openSource() override { return makeWindowsPairedSource(); }
+    bool supportsInterfaces() const noexcept override { return true; }
+    std::unique_ptr<InterfaceProbeQuery> createInterfaceRecheck(std::shared_ptr<PairedSource> source) override
+    {
+        return std::make_unique<InterfaceRecheck>(std::move(source));
+    }
 };
 
 } // namespace
@@ -212,7 +243,8 @@ class WindowsOperations final : public ProbeOperations {
 
 int wmain(int argc, wchar_t** argv)
 {
-    motedeck::device::manual::WindowsInteraction interaction;
+    const auto* mode = argc == 2 && std::wstring_view(argv[1]) == L"--interfaces" ? "interfaces" : "paired";
+    motedeck::device::manual::WindowsInteraction interaction(mode);
     motedeck::device::manual::WindowsOperations operations;
     return motedeck::device::manual::runProbe(argc - 1, argc == 2 ? argv[1] : nullptr, interaction, operations);
 }

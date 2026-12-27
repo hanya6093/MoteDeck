@@ -77,6 +77,7 @@ add_library(motedeck_device_discovery STATIC
     device/discovery/query_control.cpp
     device/discovery/query_control.h
     device/discovery/query_slot.h
+    device/discovery/selected_match_p.h
     device/discovery/worker.cpp
     device/discovery/worker.h
 )
@@ -85,6 +86,7 @@ target_link_libraries(motedeck_device_discovery PUBLIC motedeck_config PRIVATE m
 
 add_library(motedeck_windows_paired STATIC
     platform/windows/device/paired/ble_api.h
+    platform/windows/device/paired/paired_work_p.h
     platform/windows/device/paired/paired_source.cpp
     platform/windows/device/paired/property_names.cpp
     platform/windows/device/paired/property_names.h
@@ -95,6 +97,23 @@ add_library(motedeck_windows_paired STATIC
 )
 motedeck_configure_library(motedeck_windows_paired)
 target_link_libraries(motedeck_windows_paired PUBLIC motedeck_device_discovery PRIVATE windowsapp)
+
+add_library(motedeck_windows_hid_inventory STATIC
+    platform/windows/device/hid/association_p.h
+    platform/windows/device/hid/device_info_set.cpp
+    platform/windows/device/hid/device_info_set.h
+    platform/windows/device/hid/hardware_ids.cpp
+    platform/windows/device/hid/hardware_ids.h
+    platform/windows/device/hid/hid_api.h
+    platform/windows/device/hid/selected_interfaces.cpp
+    platform/windows/device/hid/selected_interfaces.h
+    platform/windows/device/hid/windows_hid.cpp
+)
+motedeck_configure_library(motedeck_windows_hid_inventory)
+target_link_libraries(motedeck_windows_hid_inventory
+    PUBLIC motedeck_device_discovery
+    PRIVATE motedeck_windows_paired setupapi cfgmgr32 hid
+)
 
 add_library(motedeck_services STATIC
     services/profile_support.cpp
