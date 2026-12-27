@@ -1,0 +1,5 @@
+set(ENV{PATH} "${qt_bin};$ENV{PATH}")
+execute_process(COMMAND "${generator}" "${input}" "${output}" RESULT_VARIABLE result)
+if(NOT result STREQUAL "0")
+    message(FATAL_ERROR "Application catalog key generation failed (${result}).")
+endif()
