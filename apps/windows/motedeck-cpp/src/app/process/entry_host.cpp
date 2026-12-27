@@ -1,6 +1,7 @@
 #include "app/process/entry_host.h"
 
 #include <QCoreApplication>
+#include <QScopedValueRollback>
 
 #include "app/process/entry_diagnostics.h"
 
@@ -47,16 +48,35 @@ void EntryHost::requestShutdown() noexcept
         return;
     }
     idleShutdown_.stop();
+    if (preparationAttempted_ && !roleAttempted_) {
+        const QScopedValueRollback<bool> inCancellation(cancelling_, true);
+        resources_.cancelPreparation();
+    }
     if (startup_.load(std::memory_order_relaxed) == Startup::Pending) {
         publishStartup(Startup::Cancelled);
     }
     wake_.notify();
 }
 
+bool EntryHost::submit(std::unique_ptr<StartupWork> work) noexcept
+{
+    if (!work || stopping_.load(std::memory_order_relaxed)
+        || startup_.load(std::memory_order_relaxed) != Startup::Pending
+        || workState_.load(std::memory_order_relaxed) != WorkState::Empty) {
+        return false;
+    }
+    work_ = std::move(work);
+    // Order the acceptance checkpoint before the manager can take the work.
+    owner_.observe(EntryPhase::StartupWorkAccepted);
+    workState_.store(WorkState::Queued, std::memory_order_release);
+    wake_.notify();
+    return true;
+}
+
 void EntryHost::initializeRole() noexcept
 {
     roleAttempted_ = true;
-    initializingRole_ = true;
+    owner_.observe(EntryPhase::RoleInitializing);
     bool ready = false;
     try {
         const auto initialized = resources_.initialize();
@@ -67,10 +87,6 @@ void EntryHost::initializeRole() noexcept
     } catch (...) {
         // A partially initialized role follows the same release path.
     }
-    if (ready) {
-        owner_.observe(EntryPhase::RoleInitialized);
-    }
-    initializingRole_ = false;
     if (stopping_.load(std::memory_order_relaxed)) {
         return;
     }
@@ -79,9 +95,37 @@ void EntryHost::initializeRole() noexcept
         requestShutdown();
         return;
     }
+    owner_.observe(EntryPhase::RoleInitialized);
+    if (stopping_.load(std::memory_order_relaxed)) {
+        return;
+    }
     publishStartup(Startup::Ready);
+    owner_.observe(EntryPhase::ContextAccepted);
     if (owner_.context() == EntryContext::Idle) {
         idleShutdown_.start(0);
+    }
+}
+
+void EntryHost::beginPreparation() noexcept
+{
+    preparationAttempted_ = true;
+    try {
+        preparationFailed_ = resources_.beginPreparation(*this) == Preparation::Failed;
+    } catch (...) {
+        preparationFailed_ = true;
+    }
+}
+
+void EntryHost::consumeWorkResult() noexcept
+{
+    if (workReclaimed_) {
+        return;
+    }
+    const auto state = workState_.load(std::memory_order_acquire);
+    if (state == WorkState::Delivered || state == WorkState::DeliveryFailed) {
+        workReclaimed_ = true;
+        deliveryFailed_ = state == WorkState::DeliveryFailed;
+        owner_.observe(EntryPhase::StartupWorkReclaimed);
     }
 }
 
@@ -90,27 +134,58 @@ void EntryHost::checkStartup() noexcept
     if (startup_.load(std::memory_order_relaxed) != Startup::Pending) {
         return;
     }
-    switch (bridge_.decision()) {
-    case BridgeConfirmation::State::Bound:
-        initializeRole();
-        return;
-    case BridgeConfirmation::State::Failed:
-        publishStartup(Startup::FilterFailed);
-        break;
-    case BridgeConfirmation::State::TimedOut:
-        publishStartup(Startup::FilterTimedOut);
-        break;
-    case BridgeConfirmation::State::Pending:
+    if (!preparationAttempted_) {
+        switch (bridge_.decision()) {
+        case BridgeConfirmation::State::Bound:
+            beginPreparation();
+            break;
+        case BridgeConfirmation::State::Failed:
+            publishStartup(Startup::FilterFailed);
+            requestShutdown();
+            return;
+        case BridgeConfirmation::State::TimedOut:
+            publishStartup(Startup::FilterTimedOut);
+            requestShutdown();
+            return;
+        case BridgeConfirmation::State::Pending:
+            return;
+        }
+    }
+    if (stopping_.load(std::memory_order_relaxed)) {
         return;
     }
-    requestShutdown();
+    const auto preparation = resources_.preparation();
+    if (deliveryFailed_ || preparationFailed_ || preparation == Preparation::Failed) {
+        publishStartup(Startup::RoleFailed);
+        requestShutdown();
+        return;
+    }
+    if (preparation != Preparation::Ready || resources_.preparationBusy()) {
+        return;
+    }
+    if (!workReclaimed_ && workState_.load(std::memory_order_relaxed) != WorkState::Empty) {
+        if (!observedWorkWait_) {
+            observedWorkWait_ = true;
+            owner_.observe(EntryPhase::RoleWaitingForStartupWork);
+        }
+        return;
+    }
+    initializeRole();
 }
 
 void EntryHost::releaseRole() noexcept
 {
+    releaseScheduled_ = false;
+    if (polling_ || cancelling_ || resources_.preparationBusy()) {
+        return;
+    }
+    const QScopedValueRollback<bool> inRelease(polling_, true);
     releaseStarted_ = true;
-    if (roleAttempted_) {
+    if (preparationAttempted_) {
         cleanup_ = resources_.release() ? StageResult::Succeeded : StageResult::Failed;
+    }
+    if (deliveryFailed_) {
+        cleanup_ = StageResult::Failed;
     }
     owner_.observe(EntryPhase::RoleReleased);
     released_.store(true, std::memory_order_release);
@@ -119,12 +194,17 @@ void EntryHost::releaseRole() noexcept
 
 void EntryHost::poll() noexcept
 {
-    if (initializingRole_) {
+    if (polling_ || cancelling_) {
         return;
     }
+    const QScopedValueRollback<bool> inPoll(polling_, true);
+    consumeWorkResult();
     checkStartup();
-    if (!releaseStarted_ && releaseRequested_.load(std::memory_order_acquire)) {
-        releaseRole();
+    if (!releaseScheduled_ && !releaseStarted_ && releaseRequested_.load(std::memory_order_acquire)
+        && !resources_.preparationBusy()
+        && (workReclaimed_ || workState_.load(std::memory_order_relaxed) == WorkState::Empty)) {
+        // Release in a later application-thread dispatch, after notifications already posted by cancellation.
+        releaseScheduled_ = QMetaObject::invokeMethod(this, &EntryHost::releaseRole, Qt::QueuedConnection);
     }
     if (!windows::entryThreadFinished(manager_)) {
         return;
@@ -140,6 +220,9 @@ EntryResult EntryHost::takeResult(int applicationExitCode)
 {
     requestShutdown();
     finishing_ = true;
+    if (manager_.joinable()) {
+        owner_.observe(EntryPhase::FinishingLoop);
+    }
     while (manager_.joinable()) {
         // An additional application quit can invalidate exec(), but cannot disable dispatch for cleanup.
         finishingLoop_.processEvents(QEventLoop::ExcludeUserInputEvents | QEventLoop::ExcludeSocketNotifiers
@@ -149,16 +232,35 @@ EntryResult EntryHost::takeResult(int applicationExitCode)
     return result_;
 }
 
+void EntryHost::runStartupWork() noexcept
+{
+    workState_.store(WorkState::Running, std::memory_order_relaxed);
+    owner_.observe(EntryPhase::StartupWorkRunning);
+    const auto result = work_->run();
+    work_.reset();
+    const bool delivered = result == StartupWorkResult::Delivered;
+    // Capture the terminal edge before making it visible to the application.
+    owner_.observe(delivered ? EntryPhase::StartupWorkDelivered : EntryPhase::StartupWorkDeliveryFailed);
+    workState_.store(delivered ? WorkState::Delivered : WorkState::DeliveryFailed, std::memory_order_release);
+}
+
 void EntryHost::manage() noexcept
 {
     EntryDiagnostics diagnostics{role_, owner_};
     const bool installed = diagnostics.start();
     bridge_.publish(installed);
 
-    auto startup = startup_.load(std::memory_order_acquire);
-    while (startup == Startup::Pending) {
-        wake_.wait();
+    Startup startup;
+    for (;;) {
         startup = startup_.load(std::memory_order_acquire);
+        if (workState_.load(std::memory_order_acquire) == WorkState::Queued) {
+            runStartupWork();
+            continue;
+        }
+        if (startup != Startup::Pending) {
+            break;
+        }
+        wake_.wait();
     }
     switch (startup) {
     case Startup::Ready:

@@ -2,7 +2,17 @@
 
 #include <QMessageLogger>
 
+#include <atomic>
+
 namespace motedeck::process::test {
+
+void recordPhase(PhaseEvidence& phase) noexcept
+{
+    static std::atomic<unsigned> sequence{0};
+    ++phase.count;
+    phase.sequence = sequence.fetch_add(1, std::memory_order_relaxed) + 1;
+    phase.thread = ::GetCurrentThreadId();
+}
 
 std::string streamMarker(ProcessRole role, Stream stream, WritePath path)
 {

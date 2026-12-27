@@ -39,9 +39,29 @@ struct RoleInitialization {
     WindowState windowState{};
 };
 
+enum class Preparation { Pending, Ready, Failed };
+enum class StartupWorkResult { Delivered, DeliveryFailed };
+
+class StartupWork {
+public:
+    virtual ~StartupWork() = default;
+    virtual StartupWorkResult run() noexcept = 0;
+};
+
+class StartupSlot {
+public:
+    virtual ~StartupSlot() = default;
+    virtual bool submit(std::unique_ptr<StartupWork> work) noexcept = 0;
+    virtual void requestShutdown() noexcept = 0;
+};
+
 class RoleResources {
 public:
     virtual ~RoleResources() = default;
+    virtual Preparation beginPreparation(StartupSlot&) { return Preparation::Ready; }
+    virtual Preparation preparation() const noexcept { return Preparation::Ready; }
+    virtual void cancelPreparation() noexcept {}
+    virtual bool preparationBusy() const noexcept { return false; }
     virtual RoleInitialization initialize() = 0;
     virtual bool release() noexcept = 0;
 };
@@ -50,7 +70,9 @@ enum class EntryContext { Idle };
 
 enum class EntryPhase {
     ApplicationCreated, WriterStarted, BridgeBound, RoleInitialized, ReleaseRequested,
-    RoleReleased, ExitRecorded, BridgeUnbound, WriterClosed, Count
+    RoleReleased, ExitRecorded, BridgeUnbound, WriterClosed,
+    StartupWorkAccepted, StartupWorkRunning, StartupWorkDelivered, StartupWorkDeliveryFailed,
+    StartupWorkReclaimed, RoleInitializing, ContextAccepted, FinishingLoop, RoleWaitingForStartupWork, Count
 };
 
 class EntryOwner {

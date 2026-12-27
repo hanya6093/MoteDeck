@@ -152,6 +152,25 @@ motedeck_configure_target(motedeck_process_fixture)
 target_include_directories(motedeck_process_fixture PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(motedeck_process_fixture PUBLIC motedeck_common Qt5::Core PRIVATE motedeck_windows)
 
+if(TARGET motedeck_stage_translations)
+    set(process_catalog_commands)
+    set(test_catalog_dir "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/translations")
+    foreach(folder IN ITEMS process process-guard)
+        set(destination "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/${folder}/translations")
+        list(APPEND process_catalog_commands
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${destination}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "${test_catalog_dir}/motedeck_zh_CN.qm" "${test_catalog_dir}/qt_zh_CN.qm" "${destination}"
+            COMMAND "${CMAKE_COMMAND}" -E compare_files
+                "${test_catalog_dir}/motedeck_zh_CN.qm" "${destination}/motedeck_zh_CN.qm"
+            COMMAND "${CMAKE_COMMAND}" -E compare_files
+                "${test_catalog_dir}/qt_zh_CN.qm" "${destination}/qt_zh_CN.qm"
+        )
+    endforeach()
+    add_custom_target(motedeck_stage_process_translations ${process_catalog_commands} VERBATIM)
+    add_dependencies(motedeck_stage_process_translations motedeck_stage_translations)
+endif()
+
 function(motedeck_add_process_images role program)
     foreach(variant IN ITEMS process guard)
         set(target motedeck_${variant}_${role})
@@ -165,6 +184,21 @@ function(motedeck_add_process_images role program)
             motedeck_process_fixture motedeck_process motedeck_common motedeck_core motedeck_windows
             motedeck_ipc Qt5::Core kernel32 ${ARGN}
         )
+        if(role STREQUAL "widget" OR role STREQUAL "service")
+            target_sources(${target} PRIVATE process/translation_fixture.cpp)
+            target_link_libraries(${target} PRIVATE motedeck_process_translations)
+            add_dependencies(${target} motedeck_deployed_pair_expectations)
+            if(TARGET motedeck_stage_process_translations)
+                add_dependencies(${target} motedeck_stage_process_translations)
+            endif()
+            if(role STREQUAL "widget")
+                target_compile_definitions(${target} PRIVATE MOTEDECK_FIXTURE_WIDGET)
+            else()
+                target_compile_definitions(${target} PRIVATE MOTEDECK_FIXTURE_SERVICE)
+                target_include_directories(${target} PRIVATE "${catalog_fixtures}")
+                add_dependencies(${target} motedeck_fixture_catalog_keys motedeck_catalog_fixtures)
+            endif()
+        endif()
         if(variant STREQUAL "guard")
             set(folder process-guard)
             target_sources(${target} PRIVATE
@@ -189,7 +223,10 @@ set_source_files_properties(process/guard_boundary.cpp PROPERTIES
 
 add_executable(motedeck_process_tests process/entry_tests.cpp process/launch.cpp)
 motedeck_configure_target(motedeck_process_tests)
-target_compile_definitions(motedeck_process_tests PRIVATE "MOTEDECK_TEST_QT_PREFIX=L\"${qt_prefix}\"")
+target_compile_definitions(motedeck_process_tests PRIVATE
+    "MOTEDECK_TEST_QT_PREFIX=L\"${qt_prefix}\""
+    "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\""
+)
 target_link_libraries(motedeck_process_tests PRIVATE
     GTest::gtest_main motedeck_process_fixture motedeck_common motedeck_windows Qt5::Core kernel32
 )
