@@ -1,7 +1,6 @@
 #include "process/fixture.h"
 
 #include <algorithm>
-#include <atomic>
 #include <cstdlib>
 
 #include <QCoreApplication>
@@ -67,7 +66,7 @@ public:
             lateRelease_.stop();
             roleReleased_ = true;
         }
-        record(fixture::evidence().phases[static_cast<std::size_t>(phase)]);
+        fixture::recordPhase(fixture::evidence().phases[static_cast<std::size_t>(phase)]);
         fixture::observeQtPhase(phase);
         if (phase == EntryPhase::RoleInitialized && fixture::description().exitScenario == fixture::ExitScenario::RepeatedExit) {
             externalExit();
@@ -89,14 +88,7 @@ public:
     }
 
 private:
-    void record(fixture::PhaseEvidence& observed) noexcept
-    {
-        ++observed.count;
-        observed.sequence = sequence_.fetch_add(1, std::memory_order_relaxed) + 1;
-        observed.thread = ::GetCurrentThreadId();
-    }
-
-    void windowDestroyed() noexcept { record(fixture::evidence().windowDestroyed); }
+    void windowDestroyed() noexcept { fixture::recordPhase(fixture::evidence().windowDestroyed); }
 
     void externalExit() noexcept
     {
@@ -127,7 +119,6 @@ private:
     }
 
     ProcessRole role_;
-    std::atomic<unsigned> sequence_{0};
     QTimer stopPoll_;
     QTimer lateRelease_;
     fixture::Handle lateBridge_;

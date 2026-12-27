@@ -164,7 +164,11 @@ bool confirmFixture(ProcessRole role, Image image) noexcept
         || fields.stopEvent == fields.resultMapping || fields.sandboxRoot == fields.resultMapping
         || fields.stopEvent == descriptor || fields.sandboxRoot == descriptor
         || (fields.exitScenario != ExitScenario::Idle && fields.exitScenario != ExitScenario::RepeatedExit
-            && fields.exitScenario != ExitScenario::LateBridge)) {
+            && fields.exitScenario != ExitScenario::LateBridge)
+        || fields.translationScenario >= TranslationScenario::Count
+        || (fields.translationScenario != TranslationScenario::Normal
+            && (fields.role != ProcessRole::Widget && fields.role != ProcessRole::Service))
+        || (fields.translationScenario >= TranslationScenario::KeysFull && fields.role != ProcessRole::Service)) {
         return false;
     }
     Handle stop{reinterpret_cast<HANDLE>(static_cast<std::uintptr_t>(fields.stopEvent))};

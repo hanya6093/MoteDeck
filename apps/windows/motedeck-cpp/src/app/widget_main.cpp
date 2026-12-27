@@ -2,13 +2,15 @@
 
 #include <QApplication>
 
-#include "app/process/entry.h"
+#include "app/process/translation_preparation.h"
 #include "ui/main_window.h"
 
 namespace {
 
-class WidgetResources final : public motedeck::app::RoleResources {
+class WidgetResources final : public motedeck::app::TranslationRoleResources {
 public:
+    WidgetResources() : TranslationRoleResources(motedeck::resources::Audience::Widget) {}
+
     motedeck::app::RoleInitialization initialize() override
     {
         window_ = std::make_unique<motedeck::ui::MainWindow>();
@@ -19,13 +21,12 @@ public:
         return {true, window_.get(), state};
     }
 
-    bool release() noexcept override
+private:
+    void releaseConsumers() noexcept override
     {
         window_.reset();
-        return true;
     }
 
-private:
     std::unique_ptr<motedeck::ui::MainWindow> window_;
 };
 

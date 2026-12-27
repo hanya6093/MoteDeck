@@ -63,11 +63,29 @@ Handle createJob() noexcept
     return job;
 }
 
-bool jobEmpty(HANDLE job) noexcept
+bool waitForEmptyJob(HANDLE job, Clock::time_point deadline) noexcept
 {
-    JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
-    return ::QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &accounting, sizeof(accounting), nullptr)
-        && accounting.ActiveProcesses == 0;
+    for (;;) {
+        JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
+        if (!::QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &accounting, sizeof(accounting), nullptr)) {
+            return false;
+        }
+        if (accounting.ActiveProcesses == 0) {
+            return true;
+        }
+        const auto now = Clock::now();
+        if (now >= deadline) {
+            return false;
+        }
+        std::this_thread::sleep_until(std::min(deadline, now + std::chrono::milliseconds{1}));
+    }
+}
+
+void readExit(HANDLE process, const FixtureResult& evidence, ChildRun& observed) noexcept
+{
+    if (::GetExitCodeProcess(process, &observed.exitCode) && observed.exitCode != STILL_ACTIVE) {
+        observed.evidence = evidence;
+    }
 }
 
 class AttributeList {
@@ -278,7 +296,8 @@ bool copyField(std::array<wchar_t, Size>& output, const QString& input)
 } // namespace
 
 ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbox& sandbox,
-                  Clock::time_point deadline, ExitScenario exitScenario, InvalidDescription invalid)
+                  Clock::time_point deadline, ExitScenario exitScenario, InvalidDescription invalid,
+                  TranslationScenario translationScenario)
 {
     ChildRun observed;
     const auto executable = imagePath(role, image);
@@ -324,7 +343,7 @@ ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbo
     Handle input{::CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
                                OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
     auto& fields = *new (&description.get()) LaunchDescription{
-        kVersion, sizeof(LaunchDescription), sizeof(FixtureResult), role, image, exitScenario,
+        kVersion, sizeof(LaunchDescription), sizeof(FixtureResult), role, image, exitScenario, translationScenario,
         reinterpret_cast<std::uintptr_t>(childResult.get()), reinterpret_cast<std::uintptr_t>(childStop.get()),
         reinterpret_cast<std::uintptr_t>(childRoot.get()), {}, {}
     };
@@ -399,10 +418,19 @@ ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbo
         observed.status = LaunchStatus::Exited;
     }
 
-    observed.jobEmpty = jobEmpty(job.get());
+    thread.reset();
+    if (waitUntil(process.get(), Clock::now())) {
+        readExit(process.get(), result.get(), observed);
+        // Job accounting may still include the exited child while its process object has references.
+        process.reset();
+    }
+    const auto jobDeadline = observed.status == LaunchStatus::Exited ? deadline : Clock::now();
+    observed.jobEmpty = waitForEmptyJob(job.get(), jobDeadline);
     if (!observed.jobEmpty) {
         job.reset();
-        waitUntil(process.get(), recoveryDeadline);
+        if (process) {
+            waitUntil(process.get(), recoveryDeadline);
+        }
     }
     const bool outputComplete = output.finish(recoveryDeadline);
     const bool errorComplete = errors.finish(recoveryDeadline);
@@ -412,8 +440,8 @@ ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbo
         observed.streams[0] = output.inspect(role, Stream::Output);
         observed.streams[1] = errors.inspect(role, Stream::Error);
     }
-    if (::GetExitCodeProcess(process.get(), &observed.exitCode) && observed.exitCode != STILL_ACTIVE) {
-        observed.evidence = result.get();
+    if (process) {
+        readExit(process.get(), result.get(), observed);
     }
     return observed;
 }

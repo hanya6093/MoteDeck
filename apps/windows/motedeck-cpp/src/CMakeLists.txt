@@ -155,6 +155,13 @@ if(MOTEDECK_DEFAULT_LANGUAGE STREQUAL "zh_CN")
     target_compile_definitions(motedeck_translations PRIVATE MOTEDECK_HAS_APPLICATION_KEYS)
 endif()
 
+add_library(motedeck_process_translations STATIC
+    app/process/translation_preparation.cpp
+    app/process/translation_preparation.h
+)
+motedeck_configure_library(motedeck_process_translations)
+target_link_libraries(motedeck_process_translations PUBLIC motedeck_translations PRIVATE Qt5::Core)
+
 add_library(motedeck_process STATIC
     app/process/bridge_confirmation.h
     app/process/entry.cpp
@@ -174,21 +181,25 @@ function(motedeck_add_entry role source)
     target_link_libraries(${target} PRIVATE motedeck_process Qt5::Core ${ARGN})
 endfunction()
 
-motedeck_add_entry(widget app/widget_main.cpp motedeck_ui)
-motedeck_add_entry(service app/service_main.cpp motedeck_services motedeck_buttons)
+motedeck_add_entry(widget app/widget_main.cpp motedeck_ui motedeck_process_translations)
+motedeck_add_entry(service app/service_main.cpp motedeck_services motedeck_buttons motedeck_process_translations)
 motedeck_add_entry(receiver receiver/main.cpp)
 
 add_executable(MoteDeckWidget WIN32 $<TARGET_OBJECTS:motedeck_entry_widget> app/process/entry_factory.cpp)
+target_sources(MoteDeckWidget PRIVATE app/process/translation_factory.cpp)
 motedeck_configure_program(MoteDeckWidget)
 target_link_libraries(MoteDeckWidget PRIVATE
     motedeck_core motedeck_windows motedeck_ipc Qt5::Core motedeck_ui motedeck_process motedeck_common
+    motedeck_process_translations
 )
 
 add_executable(MoteDeckService WIN32 $<TARGET_OBJECTS:motedeck_entry_service> app/process/entry_factory.cpp)
+target_sources(MoteDeckService PRIVATE app/process/translation_factory.cpp)
 motedeck_configure_program(MoteDeckService)
 target_link_libraries(MoteDeckService PRIVATE
     motedeck_core motedeck_windows motedeck_ipc Qt5::Core motedeck_services motedeck_buttons
     motedeck_process motedeck_common
+    motedeck_process_translations
 )
 
 add_executable(MoteDeckReceiver WIN32 $<TARGET_OBJECTS:motedeck_entry_receiver> app/process/entry_factory.cpp)

@@ -43,10 +43,22 @@ private:
 
 enum class Image : std::uint32_t { Regular, Guard };
 enum class ExitScenario : std::uint32_t { Idle, RepeatedExit, LateBridge };
+enum class TranslationScenario : std::uint32_t {
+    Normal, ReadyFirst, ReclaimFirst,
+    StopBeforeLaunch, ExitBeforeLaunch, StopDuringRead, ExitDuringRead, ExitAtHandoff,
+    StopBeforeDelivery, StopAfterReclaim, StopAfterReady, StopInInstall, StopAfterStart,
+    RejectPromise, ThrowLaunch, InvalidFuture, DeferredFuture, ThrowGet, MissingStandard, MissingApplication,
+    FailedReadyFirst, FailedReclaimFirst, FailedStopReading, FailedStopBeforeReclaim,
+    KeysFull, KeysNoAction, KeysNoDefault, KeysNoFirst, Count
+};
+enum class TranslationPhase : std::size_t {
+    Started, Ready, Forwarded, Cancelled, Stopped, Destroyed, Checkpoint, Responsiveness,
+    BeforeLaunch, BeforeDelivery, BeforeReclaim, DeferredExecuted, LateForwardAttempt, Count
+};
 enum class Stream : std::size_t { Output, Error };
 enum class WritePath : std::size_t { System, Crt };
 
-inline constexpr std::uint32_t kVersion = 2;
+inline constexpr std::uint32_t kVersion = 4;
 inline constexpr auto kPhaseCount = static_cast<std::size_t>(app::EntryPhase::Count);
 
 struct LaunchDescription {
@@ -56,6 +68,7 @@ struct LaunchDescription {
     ProcessRole role;
     Image image;
     ExitScenario exitScenario;
+    TranslationScenario translationScenario;
     std::uint64_t resultMapping;
     std::uint64_t stopEvent;
     std::uint64_t sandboxRoot;
@@ -76,12 +89,35 @@ struct DebugEvidence {
     bool invalid = false;
 };
 
+struct ResourceNoticeEvidence {
+    unsigned kind = 0;
+    unsigned result = 0;
+    unsigned error = 0;
+    DWORD thread = 0;
+};
+
+struct TranslationEvidence {
+    std::array<PhaseEvidence, static_cast<std::size_t>(TranslationPhase::Count)> phases{};
+    std::array<PhaseEvidence, 9> work{};
+    std::array<PhaseEvidence, 2> reads{};
+    std::array<PhaseEvidence, 2> installed{};
+    std::array<PhaseEvidence, 2> removed{};
+    std::array<ResourceNoticeEvidence, 4> notices{};
+    unsigned noticeCount = 0;
+    unsigned gateTimeouts = 0;
+    unsigned language = 0;
+    bool admittedEarly = false;
+    bool textVerified = false;
+    bool sourceRestored = false;
+};
+
 struct FixtureResult {
     std::uint32_t version = 0;
     ProcessRole role{};
     Image image{};
     DWORD mainThread = 0;
     std::array<PhaseEvidence, kPhaseCount> phases{};
+    TranslationEvidence translation;
     PhaseEvidence windowDestroyed;
     std::array<std::array<unsigned, 2>, 2> writes{};
     std::array<std::uint64_t, 3> silentHits{};
@@ -111,6 +147,7 @@ inline constexpr std::array kSensitiveMarkers{
 std::string streamMarker(ProcessRole role, Stream stream, WritePath path);
 bool containsMarker(std::string_view bytes);
 void syntheticWarning();
+void recordPhase(PhaseEvidence& phase) noexcept;
 
 Image fixtureImage() noexcept;
 void observeQtPhase(app::EntryPhase phase) noexcept;

@@ -35,6 +35,7 @@ struct ChildRun {
 
 ChildRun runChild(ProcessRole role, Image image, const diagnostics::test::Sandbox& sandbox,
                   Clock::time_point deadline, ExitScenario exitScenario = ExitScenario::Idle,
-                  InvalidDescription invalid = InvalidDescription::None);
+                  InvalidDescription invalid = InvalidDescription::None,
+                  TranslationScenario translationScenario = TranslationScenario::Normal);
 
 } // namespace motedeck::process::test
