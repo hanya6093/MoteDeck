@@ -176,3 +176,6 @@ motedeck_add_process_images(widget MoteDeckWidget motedeck_ui)
 motedeck_add_process_images(service MoteDeckService motedeck_services motedeck_buttons)
 motedeck_add_process_images(receiver MoteDeckReceiver)
 motedeck_add_process_images(watchdog MoteDeckWatchdog)
+
+motedeck_add_test(motedeck_config_entity_allocation_tests config/entity_key_allocation_tests.cpp config.)
+target_link_libraries(motedeck_config_entity_allocation_tests PRIVATE GTest::gtest_main motedeck_config Qt5::Core)
