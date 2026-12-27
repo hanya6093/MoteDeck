@@ -316,3 +316,50 @@ Service 按第 3 节完成撤销和本地清理后关闭。未确认而必须退
 2. **固定比较值。** 首轮在任何 IPC 调用前以不可变值保存首次 `WorkerRandomReady` 的句柄总数及首次 `ColdStart` 的线程总数。每轮命名后、五对原始传输各自销毁后及两个正式终点，进程两项总量均逐项严格等于该值，也等于本轮 `WorkerRandomReady`。本轮终点相对首次冷读数的句柄变化须与首次两次系统调用的实测变化一致。第二轮起，进入用例及两次独立调用后的三处总量也都必须等于首次固定值。禁止滚动重取、取最小值、失败后重置或用最终读数反推起点。已经处于打开或重连中的样点保留原观察，不适用空闲总量等式。
 3. **两处回收。** `WaitClosed` 在全部 `Complete`、18 条受测工作线程零等待核实退出且监测句柄已归还时采样，会话仍在。随后在 `ScenarioDestroyed` 采样。两个终点保留同一组四个失效视图。先收齐样本再作总量断言。继续逐项核对原 10 类资源的取得、成功关闭、在用、失败和重复关闭，核对线程退出及观测完整性。固定顺序在原 13 点的冷起点后插入两个样点，`Timeline` 容量及预期序列同步为 15，两个终点的快照取得与成功归还累计分别为 14、15，其他预期次数不变。总量相等不免除所有权检查。
 4. **反例。** 在独立对照采样结束后，用与真实 C 相同的无副作用比较函数检查合成计数。完全相同且有效时成立，分别只改一个终点多一个句柄、多一条线程、少一个句柄、失去有效标记、下一轮起点偏移一项时均须拒绝。两段增量一增一减而总差不变也不能通过独立核对。原 API 故障、观察失败、漏收及重复关闭仍直接判失败。不得为验证比较器而遗留真实句柄或线程，第二阶段故障注入范围不变。
+
+## 9. 后续增补 · 013 A 的 Settings 配置通信 · AC-12 至 AC-15
+
+第 1–8 节及既有验收仍适用原 v2。[013 第 1–3 节](../013-settings-protocol/plan.md)只为 Settings 增加以下消息和本地凭据。第 4 节的原控制 JSON 子集保持不变。新增类型采用单独的固定解析分支。未完成[联动审查](../013-settings-protocol/tasks.md)前不修改公共接口。以下路径沿用第 1 节的工程根。
+
+### 9.1 消息与字节预算
+
+在 `src/ipc/protocol/messages.h/.cpp` 追加封闭的消息值、`MessageType`、`MessageRule`、类型访问器和方向表，在 `src/ipc/codec/` 增加对应的逐字段读写。值用定长数组、实际长度、枚举、可选量及定型分支表示，不向 `Message` 添加动态 JSON、通用文本或可能抛出的深拷贝。下表类型码为十六进制。每行均为 Widget（Connector）请求，Service（Creator）回复，不能用于握手、事件、其他通道或自动答复。
+
+| 请求 | 原柄回复 | 成功分支 | 最大正文字节，分别为请求和回复 |
+| --- | --- | --- | --- |
+| 0110 ConfigBegin | 0111 ConfigBegun | Open | 384 / 384 |
+| 0112 ConfigRead | 0113 ConfigPart | Pending、Part | 384 / 1008 |
+| 0114 ConfigReadEnd | 0115 ConfigReadDone | Granted、Viewed | 384 / 384 |
+| 0116 ConfigWrite | 0117 ConfigWritten | More、Parsing | 1008 / 384 |
+| 0118 ConfigCheck | 0119 ConfigChecked | Pending、Prepared | 384 / 384 |
+| 011A ConfigApply | 011B ConfigApplied | Queued | 384 / 384 |
+| 011C ConfigResult | 011D ConfigOutcome | Pending、Final | 384 / 1008 |
+| 011E ConfigAbort | 011F ConfigAborted | Aborted | 384 / 384 |
+
+- 每型复用 v2 的 40 字节基础头和 16 字节诊断扩展。正文从偏移 56 开始，`payloadSize` 只计正文。沿用 `MessageRule::headerSize() + maximumPayload`，发送分别预留 440 或 1064 字节。接收仍按真实帧长计费。每方向至多 16 个在途，普通队列分别受 64 条、65536 字节双限，绝不挪用 ReceiverControl 的专留位置。每个请求、回复的原 5 秒预算及起算点不变。GetStatus 和 Status 的正文字节上限仍为 2 和 19。
+- 字段顺序、必填项、拒绝分支、整数及枚举按 [013 第 2 节](../013-settings-protocol/plan.md) 唯一表。紧凑 UTF-8 JSON，首字段为数值 `"v":1`，拒绝错版、BOM、附加字段、错序、重复、空白、尾随、非法数字和未列分支。flow 是非零 u64 十进制字符串。Device、Buttons 的 Begin 总长为零，Edit 为 1–134217728。bytes、offset、next 按字节表示为 JSON 整数。检查本帧内可知的范围和溢出。已接纳最大 flow、实际剩余量、轮次、连接内重组及语义由 013 B–D 检查，006 不缓存跨帧正文。
+- 只有 ConfigWrite、ConfigPart 的 Part 分支有 `text`。解除外层转义后为 1–400 字节完整 UTF-8 标量，最多 800 字节外层内容。仅允许转义双引号和反斜杠，拒绝裸控制字符、非最短编码、代理及越界。保留片首 U+FEFF 和跨片的内层转义。其他文本不接受转义。逐字节检查上限后再复制。最长合法片段仍须通过实际编码器验证总长。
+- 票据、版本和 Final 的固定表示按 013 第 4、5 节及 [010 第 8.3 节](../010-config-transactions/plan.md)。票据依次为非全零服务代次的 32 个小写十六进制字符、非零 attachment 与 id 的 u64 十进制字符串，三项组成数组。首次 Apply 的 repeatOf 为 null，显式重复带首次票据。`ConfigApplied/Queued` 的新票据 id 在编码和解码时都须等于该回复头的 requestId。Final 依序携带 delivery、outcome、availability、revision、issues、current，至多 5 个六字段受限问题。检查第 5 节列明的结构、组合及可空性。使用独立线枚举，不链接 007、010 或反序列化为业务树。Denied 只携带子版本、回显字段、状态和受限原因，不能凭 Queued 或一次协议成功推断已保存。
+
+### 9.2 会话路由、匹配和诊断
+
+1. 在 `channel_session.cpp` 现有 GetStatus、QueryService 请求白名单之外只增加表内八个请求，仍以就绪、通道、方向、容量和结构共同准入。按第 3、4 节在 `channel_worker.cpp` 和 `channel_messages.cpp` 复核身份、帧、目标、序号及原请求。小于等于本方向已接纳最大请求号的原帧不再交付。每片、每次轮询与显式重复都是新请求，独立取号、分配序号和诊断扩展。不得顺延原柄或重发旧帧。
+2. 以原有 `Request`、`Incoming` 的定长附加字段保存本次外层回显键，ConfigResult 为完整 ticket，其他为 flow。拒绝分支同样核对。原柄、类型、键或待答状态不匹配的本地回复返回 `Invalid`，不得消费有效答复机会。入队与实际写前复查原期限和槽。到期或关闭按第 4 节结算。收到已匹配 v2 请求的错误业务回显时按协议错误关闭 Settings，不完成成功回复、不记成功关联，已写未确认按 `Unknown` 结算一次。不同于外层回显键，v2 诊断扩展失配仍按第 4 节拒绝该回复，不能提前终结原请求。依赖活动传输的偏移和阶段等由 013 复核，失配按对应业务规则处理。
+3. 复用第 6 节诊断、早到回复暂存和计数。合法否定也按本端请求先于回复配对，协议拒绝不带引用。全零扩展原样回显并各端一次降级，业务仍可正常领取、判重和结算。只可交出已核实的四项 `ValidatedRequest`，由 009 追加本地 span 组成 [005](../005-process-logging/plan.md) 完整引用。诊断丢失或拥塞不能代替或阻止业务。任何路径均不得输出独立原号、视图、票据、配置片段或其变形。首次提交事件归 010，不用查询和重复请求补号。
+4. [009](../009-process-integration/plan.md) 的 QueryService、匹配存在答复、GetStatus 及布尔结果保留，receiving 为假不代表不能读配置。006 不拉起角色或执行配置。只有 013 所有者按原顺序取得有效状态并匹配 ConfigBegun 才继续。旧端拒绝、失联或不答复时停止扩展，不协商改版、不直读文件。旧 Widget 对新 Service 仍只走原查询。正式 Idle 和受控开启条件不因增加消息表改变。
+
+### 9.3 本地连接视图和一次领取
+
+- `ChannelSession::settingsPeer(ConnectionGeneration)` 返回 `std::shared_ptr<const SettingsPeer>`。在 `channel_state.h` 保留本端唯一的活动对象。仅 Settings 两端在握手和身份最后复核成功、发布本地 Ready 的同次状态转换中建立，构造失败按候选失败排空。视图固定本次打开代次、已核验的连接号和双方角色，含本端独立的短锁及可永久关闭的有效位。同代重复查询返回同一对象，其他通道、未就绪、错代或关闭返回空。重开另建对象，不能凭相同数字复用。旧视图不持有 Session、唤醒、线程、系统句柄、投递容量或进程证明。
+- `ChannelSession::claimSettingsApply(RequestHandle)` 返回 `std::optional<ApplyEvidence>`。仅 Service 当前 ConfigApply 的 `onMessage` 分派线程可以领取。分派前在会话锁内完成原身份和期限复核，记下当前原柄、类型及分派线程，锁外调用接收者，退出即清除。领取时在同一会话锁内逐项校验就绪、代次、入站非内部原柄、当前回调、真实入站槽、ConfigApply、未领取、未排答复、未撤销及严格早于原期限。只成功一次。失败返回空，不制造号、不延期。成功不归还槽、不消耗原答复权，不延长 CapacityReceipt。
+- `ApplyEvidence` 由会话内部构造，仅可移动。固定本地原柄、Widget 发起身份、不可复用的 peer、本次非零 `Incoming::wireId`、原单调期限和可选诊断引用。非零合法 trace 才有引用，禁止用本地 serial、日志、flow、repeatOf 或其他连接的票据重建原号。首次业务号使用本次 wireId。重复的物理交付仍须用新的原柄及 wireId，只有 013 C 能根据服务端首次索引向 010 提供原业务号。
+- `SettingsPeer::valid() const` 仅供调度检测，不授权。`SettingsPeer::lock() const` 返回不可复制的作用域守卫，使用者保留原视图到守卫退出。`Guard::valid()` 在锁内复核本次连接，`Guard::consume(ApplyEvidence&)` 仅对当前同一对象的一次有效凭据返回真并消费资格，不接受调用者指定的时钟、入站号或决定。设置有效性、登记当前分派及作废均为会话内部操作。
+- peer 在短锁内仅保留本次分派的活动标记和一次消费位。仅在原回调及原线程、原槽仍可答复且未到期时，010 可在持有本地状态锁后取得该守卫，核对对象身份及有效性并消费一次证据。活动期只借用原 `IpcClock::monotonic()` 的无锁读数复核，等于期限已失效。回调返回、答复成功入队、过期、撤销或关闭都会按同一锁序封闭未消费的资格，同时断开对活动时钟的借用，旧对象不得再次消费。入队后的事务只保留结算所需的值，证据失效不重复处理事务。原 IPC 回复仍按原时限结算，业务结果另用新号查询。
+
+### 9.4 失效、兼容及验证
+
+006 仅按会话锁 → peer 短锁，010 仅按配置状态锁 → 同一 peer 短锁。双方不互取主锁。守卫内只允许读取固定事实、无锁读时钟和提交一次状态转换，禁止进一步加锁、分配、析构大对象、I/O、通知和外部回调。010 对读取确认、入队、选择裁决、`tryFinishNoChange` 及 `tryBeginPublish` 各自都重新核对有效性。不得只在进入适配器时取一次布尔值。
+
+所有离开 Ready 的路径，包括主动关闭、身份或传输失效及工作线程异常，在 `closingLocked` 的同一次裁决内先永久作废 peer，再排空，不能等到 `onClosed`。失效先赢不得再取发布权，已经取得发布权的事务按 010 继续提交或恢复。009 负责检测失效、撤下意图、detach 和通知等待者。通信层不等待文件线程，其他连接尤其已放行的 ReceiverControl 不因 Settings 失效而停止。
+
+按 [013 第 7 节和清单](../013-settings-protocol/tasks.md) 在 `src/ipc/CMakeLists.txt`、`tests/CMakeLists.txt` 按需增列 IPC 源及 `tests/ipc/` 的 `core.SettingsWire` 测试，保留原受限入口、发现和超时。继续使用 C++17、已有标准库、Windows API 和锁定的 GoogleTest。不得新增 Qt、配置、角色实现或通用 JSON 依赖。全量重新编译使用扩展 `Message` 的目标，记录对象、队列及栈占用、Release 静态库、四入口字节与导入变化。按清单用独立向量、真实分派、受控时钟及原五组 Windows 管道验证。旧验收不证明这些新路径。
