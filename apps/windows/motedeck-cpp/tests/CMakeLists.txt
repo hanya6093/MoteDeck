@@ -61,18 +61,47 @@ motedeck_add_test(motedeck_buttons_tests buttons_tests.cpp buttons.)
 target_link_libraries(motedeck_buttons_tests PRIVATE GTest::gtest_main motedeck_buttons)
 
 motedeck_add_test(motedeck_ui_tests ui_tests.cpp ui.)
-target_link_libraries(motedeck_ui_tests PRIVATE GTest::gtest motedeck_ui)
+target_compile_definitions(motedeck_ui_tests PRIVATE "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\"")
+target_link_libraries(motedeck_ui_tests PRIVATE GTest::gtest motedeck_ui motedeck_translations)
 
 motedeck_add_test(motedeck_resources_tests resources/catalog_tests.cpp resources.)
-target_sources(motedeck_resources_tests PRIVATE
-    ../src/app/resources/catalog_guard.cpp
-    ../src/app/resources/catalog_guard.h
-    ../src/app/resources/text.h
-)
-target_include_directories(motedeck_resources_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+target_sources(motedeck_resources_tests PRIVATE resources/translation_session_tests.cpp resources/exact_key_tests.cpp)
 target_compile_definitions(motedeck_resources_tests PRIVATE "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\"")
-target_link_libraries(motedeck_resources_tests PRIVATE GTest::gtest Qt5::Core)
+target_link_libraries(motedeck_resources_tests PRIVATE GTest::gtest motedeck_translations)
 configure_file(resources/catalog_expectations.tsv "${CMAKE_BINARY_DIR}/tests/catalog_expectations.tsv" COPYONLY)
+add_custom_target(motedeck_deployed_pair_expectations
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/tests/$<CONFIG>"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/catalog_expectations.tsv"
+        "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/catalog_expectations.tsv"
+    VERBATIM
+)
+add_dependencies(motedeck_resources_tests motedeck_deployed_pair_expectations)
+
+set(catalog_fixture_sources "${CMAKE_CURRENT_SOURCE_DIR}/resources/keys")
+set(catalog_fixtures "${CMAKE_BINARY_DIR}/tests/$<CONFIG>/key-fixtures")
+motedeck_generate_catalog_keys(motedeck_fixture_catalog_keys "${catalog_fixture_sources}/full.ts"
+    "${catalog_fixtures}/fixture_catalog_keys.h")
+target_include_directories(motedeck_resources_tests PRIVATE "${catalog_fixtures}")
+add_dependencies(motedeck_resources_tests motedeck_fixture_catalog_keys)
+
+set(fixture_qms)
+foreach(fixture IN ITEMS full no-action no-default no-first no-second explicit-sibling)
+    set(input "${catalog_fixture_sources}/${fixture}.ts")
+    set(qm "${catalog_fixtures}/${fixture}.qm")
+    add_custom_command(OUTPUT "${qm}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${catalog_fixtures}"
+        COMMAND "$<TARGET_FILE:Qt5::lrelease>" ${motedeck_lrelease_options} "${input}" -qm "${qm}"
+        DEPENDS "$<TARGET_FILE:Qt5::lrelease>" "${input}"
+        VERBATIM
+    )
+    list(APPEND fixture_qms "${qm}")
+endforeach()
+add_custom_target(motedeck_catalog_fixtures DEPENDS ${fixture_qms})
+add_dependencies(motedeck_resources_tests motedeck_catalog_fixtures)
+configure_file(resources/keys/expectations.tsv "${CMAKE_BINARY_DIR}/tests/key_expectations.tsv" COPYONLY)
+
 if(TARGET motedeck_stage_translations)
     add_dependencies(motedeck_resources_tests motedeck_stage_translations)
+    add_dependencies(motedeck_ui_tests motedeck_stage_translations)
 endif()
