@@ -1,6 +1,6 @@
 # 009 · 四进程接入任务与验收记录
 
-依据[规格](spec.md)、[方案](plan.md)和 [002 第一阶段 T02c](../002-client-architecture/tasks.md)。本页 T 和 AC 均为 009 局部编号，外部任务另标规格号。首审 R1–R6 已在二审独立复核通过。三审 A、B、C 均获独立 `PASS`。T02R 的 A 已通过，B、C 修订 R7 后均已独立复审通过。A 的 T04 第三轮及 T05 独立验收均为 `PASS`。X01 的双方修订版均已独立复审通过，共用入口已由 X02–X04 验收。B 首版 T07 要求修改，六项修订中 BR1-P、BR3-P、BR4-P、BR6-P 已独立通过，BR2-P、BR5-P 待复审。
+依据[规格](spec.md)、[方案](plan.md)和 [002 第一阶段 T02c](../002-client-architecture/tasks.md)。本页 T 和 AC 均为 009 局部编号，外部任务另标规格号。首审 R1–R6 已在二审独立复核通过。三审 A、B、C 均获独立 `PASS`。T02R 的 A 已通过，B、C 修订 R7 后均已独立复审通过。A 的 T04 第三轮及 T05 独立验收均为 `PASS`。X01 的双方修订版均已独立复审通过，共用入口已由 X02–X04 验收。B 首版 T07 要求修改，六项修订中 BR1-P、BR3-P、BR4-P、BR6-P 已独立通过，BR2-P、BR5-P 待复审。本隔离树 BR4-R 首审要求修改，BR4-P2 待独立复审。
 
 ## 交付规则与前置
 
@@ -58,12 +58,14 @@ A、B、C 的设计可同时送审，分别记录结论。每项的 CMake 变更
 - [ ] BR3-R · 依赖 BR3-I。按 R 独立审查本组清单、VB3 和上列回归。
 - [ ] BR3-V · 依赖 BR3-R 通过。按 V 独立执行 VB3、M 与上列回归，按本组 AC 逐项通过才验收。
 
-**B-R4 · AC-04、AC-09、AC-15**
+**B-R4 · AC-03、AC-04、AC-09、AC-10、AC-15**
 
 - [x] BR4-P · 依前述共同前置，按 P 核对 AC、方案第 8 节 B-R4、VB4 和下项交付范围。
-- [ ] BR4-I · 依赖 BR4-P 通过。按 I 修改角色运行环境、`tests/process/`。交付打开准入和两种停止的边界。验 VB4、B1。
-- [ ] BR4-R · 依赖 BR4-I。按 R 独立审查本组清单、VB4 和上列回归。
-- [ ] BR4-V · 依赖 BR4-R 通过。按 V 独立执行 VB4、M 与上列回归，按本组 AC 逐项通过才验收。
+- [x] BR4-I · 依赖 BR4-P 通过。按 I 修改角色运行环境、`tests/process/`。交付打开准入和两种停止的边界。验 VB4、B1。
+- [ ] BR4-P2 · 依赖 BR4-R 首审记录、本轮 AC-15、第 8 节 B-R4 和 VB4。按 P 独立复审单次读取、排队终态、角色证据、下项范围及与其余增量的共用接点。仅在此登记版本和结论，逐项 `PASS` 后交实施。
+- [ ] BR4-I2 · 依赖 BR4-P2 通过。以 BR4-I 候选为基线，按 I 限改 `src/app/process/` 中的 `EntryHost`、`RoleRuntime` 及其内部停止状态、`src/app/widget_query.*` 和 `tests/process/` 的隔离工厂、驱动、描述与测试。保留原反例，交付同一停止快照、已受理查询取消、VB4 独立发现及各进程回收证据。自查 M、A、VX、B1 和 VB4，提交独立差异与同版清单，不改 006、构建或其他修订的业务内容。
+- [ ] BR4-R · 首次依赖 BR4-I，首审记录见末节。复审依赖 BR4-I2。按 R 核对新清单、VB4 全部独立时序、各角色实际回收、A、VX 和 B1，四项发现均关闭且无新阻断才可交验。
+- [ ] BR4-V · 依赖 BR4-R 通过。按 V 独立执行 VB4、M、A、VX 和 B1，按本组 AC 逐项通过才验收。
 
 **B-R5 · AC-10、AC-16**
 
@@ -195,7 +197,27 @@ B6 · `ProcessPrivacy.QueryDetailCounts` 在独立运行中重复 B1、B2。三�
 2. 主动停止已就绪的 Widget 时，用隔离传输把一次本地排空的完成时刻推迟到第一次真实 `waitClosed` 超时。收到管理线程的 `Waiting` 进度后才允许继续，期间应用线程有独立通知回执，原端、角色、日志与槽均保留，无清理终态。放行后成功收回一次，最终不再等待。另核对重复超时同轮、不丢端点。禁止靠固定延时判断超时或提前标记完成。
 3. 仅在隔离传输已真实 `cancelAndDrain` 返回成功后，以固定非零合成系统码模拟本地失败。分别在主动关闭、先有受控传输断因、就绪前失败的已受理端点验证。保留真正的首因，原有失败码与另注入的排空码须可区分。每端只回收一次，另一个端点正常不能冲掉错误。最终 `Drained`，`stage=ipc` 只有一次 `failed / io` 且码匹配，`process.exit/failed`、清理失败、实际退出 1。用同源结果合并逻辑单验缺值、`NotRun` 和矛盾结果均为未确认、无伪造错误码。
 
-**VB4 · `ProcessChannels.StopBeforeOpen`。** 在隔离工厂提供的真实身份检查完成后、提交新端点前，分别使进程停止位单独为真和角色停止位单独为真。用真实 `RoleRuntime` 及调用者的独立进程停止原子值控制，第一种保持管理端尚未调用 `stop`。分别覆盖首个端点、已有健康连接时的第二端点。检查 `Closing`、目标传输 `open` 和新可用通知零次、无新查询，先前受理的端点各回收一次。另在刚受理打开、尚未完成握手时停止，必须仍有该端唯一关闭和回收，无晚到就绪或业务。不得靠只设置两种停止位同时为真通过。
+**VB4 · `ProcessChannels` 的停止时序。** 每个下列名称均为独立 GoogleTest，沿用 `process.` 前缀。保留 `StopBeforeOpen` 给原第一例。用 `ctest --test-dir $build -C $mode -N -R '^process[.]ProcessChannels[.]Stop'` 逐名核对，再用同一过滤器执行并附 `--output-on-failure --no-tests=error`。每例可单独选中，首次失败不能跳过其他时序，不以循环、总数或一次完整通过代替逐名证据。
+
+| CTest 中 `ProcessChannels.` 后的名称 | 真实操作和判据 |
+| --- | --- |
+| `StopBeforeOpen` | 首端工厂实际验身后、准入前只锁存进程停止，运行环境尚未被管理者要求停止。 |
+| `StopBeforeOpenRuntime` | 同一首端时点，只由管理者调用 `RoleRuntime::stop`，进程位始终为零。 |
+| `StopBeforeOpenProcessAfterHealth` | 双端 ServiceHealth 已就绪，Watchdog 将开 Management 时只锁存进程停止。 |
+| `StopBeforeOpenRuntimeAfterHealth` | 同一第二端时点只调用角色停止。 |
+| `StopAfterAdmission` | 独立 Watchdog 的 Management 已受理、原生打开已开始，无对端、未握手，此时只锁存进程停止。 |
+| `StopWordProcessFirst` | 同一实际状态对象依次锁存进程、重复进程、角色，逐次验证旧值、完整快照和两种停止的判定，第二次进程停止不触发首次处理。 |
+| `StopWordRuntimeFirst` | 先锁存角色，再锁存进程及重复进程。只有角色位时运行环境已停止且进程仍可执行首次退出。两位置位后不丢失任一位。 |
+| `StopQueuedQueryProcess` | Widget 在真实 Management 就绪通知内取得 `Queued`，返回角色调度前只锁存进程位。 |
+| `StopQueuedQueryRuntime` | 同一排队时点仅锁存角色位。 |
+| `StopQueuedQueryBoth` | 同一排队时点先后锁存两位，确认调度恢复前均已为真。 |
+| `StopQueuedQueryControl` | 同一 Widget 与已证实无 Service 的 Watchdog，查询完成前均未停止。实际开始一次，答复确认缺席后正常收回。 |
+
+1. **准入与在途关闭。** 前四例真实身份核验必须命中。只在隔离驱动中安排本轮取证后、目标开管前的停止。每次核实目标返回 `Closing`，原生 `open`、打开通知、迟到可用、业务和目标回收均为零，单独停止不误报启动失败。首端例无端点和可用通知。健康端例只有先前的一次可用。第五例以 `Queued`、`Opened` 和真正进入原生打开为依据，得到一次打开、零就绪、一次关闭、一次回收，无可用和业务。保持仅一个停止位置位至该轮确实排空，使用另一种停止兜底只能判失败。独立审查还须逐处确认生产末次读取**只有一次**，不依赖测试负载碰到两次读取间的暂停。
+2. **时序证据。** 隔离 Watchdog 使用测试行为与真实 `RoleRuntime`。健康端例先仅建立健康端，双方实际就绪后由驱动在新的接入调度中发起第二端。`onReady` 只发回执，不在回调等待。合入 B-R2 时按新接口移交原实例并复核原代，不能再次启动 Service。Service 以两项事实均已发生才置本场景的 `ServiceReady`，即自身健康端实际就绪且 Settings 已首次进入原生打开。第五例在测试行为的 `attach` 中等候驱动放行，位置在 `open` 返回之后、行为返回之前。驱动见实际首次打开和 `Opened` 后才锁存停止并放行。事件只用于隔离同步，不伪造 006 结果。不得在传输持锁区、IPC 回调或 Qt 线程内等待。
+3. **真实查询与取消。** 按方案第 8 节专用槽表先启动 `Absent` Watchdog，再启动独立 Widget 探针。真实 `makeWidgetQuery` 由测试侧计数并转交，包括 `beginQuery`。前三个排队停止例必须看到一次 `Queued`、零次 `beginQuery`、无新进行中发布、零请求、零 Settings 打开。观察器记录行为入口、`queryCompleted` 实值和结束时本轮值，核对发起和对端观察的业务帧均为零。代码审查另查接管至取消分支没有发布进展的路径，不以事后单次读取推断中间状态。只得一次首轮 `queryCompleted`，失败步骤 Management、两值空、已结束。随后再查立即拒绝，无第二次完成。对照例应见一次开始、一次真实 Management 查询、一个请求终态、一次确认缺席，无 Settings。对端按真实帧与日志各验证请求和答复一次。停止发生于已提交请求之后的原句柄仍按 B1 和第 2、5 节结算，不把排队取消虚构为一次 IPC 请求。界面接收者释放后不得收到结果，合版用 VB1 的实际宿主交付观察另查停止边界。
+4. **逐进程证据。** 在每个实际启动的角色内，从本进程实际 `Opened` 求和，逐端点核对 `Closed` 与 `Reclaimed` 均同数。与独立预期、`ResourceObservation.workerStarts`、`workerExits` 四者相等。首端先停的 Watchdog 为 0，先受理的 Watchdog 为 1，健康端例 Watchdog 为 1、独立 Service 为 2（ServiceHealth 和 Settings 各一，Settings 无连接者），排队例 Widget 与 Watchdog 各为 1。双端 ServiceHealth 及排队例 Management 各收到一次真实就绪。不能因 `probe` 跳过任一比较，也不得用默认全零当合法空样本。核对观察器确实启用和采集、观测错误零、各类句柄归还且无重复或失败。
+5. **父端复核。** 各角色结果必须可读、版本和角色一致、描述已核实，`resourcesReturned` 成立、`invalid` 为假。对 Service 显式读取自己的结果区与上述计数，另查启动者捕获、实际退出、日志和写权。空闲宿主与独立探针的记录各按真实来源核对。保留第 6 节的标准流、作业清零、同名端点复用、日志独占重开及隐私证据。时序或资源证据缺失即失败。
 
 **VB5 · `ProcessChannels.LaunchSlots`、`LaunchEventMode`、`LaunchAccess`。**
 
@@ -598,7 +620,7 @@ Release 以 T05 中文验收产物和同工具链重建的 `5105d46` 英文基�
 | AC-12 | B-R1、VB1、合版 T07 和 T08 待验证 | D2 相交范围待回归 |
 | AC-13 | B-R2、VB2、合版 T07 和 T08 待验证 | D2 相交范围待回归 |
 | AC-14 | B-R3、VB3、合版 T07 和 T08 待验证 | D2 相交范围待回归 |
-| AC-15 | B-R4、VB4、合版 T07 和 T08 待验证 | D2 相交范围待回归 |
+| AC-15 | BR4-R 首审要求修改，BR4-P2 至 BR4-V、VB4、合版 T07 和 T08 待验证 | D2 相交范围待回归 |
 | AC-16 | B-R5、VB5、合版 T07 和 T08 待验证 | D1 相交范围待回归 |
 | AC-17 | B-R6、VB6、合版 T07 和 T08 待验证 | D1 相交范围待回归 |
 
@@ -733,3 +755,34 @@ T06 为实施者自查。交全新 Sol 执行 T07，审查通过后由另一位 
 | BR5-P | 零等待加复位或置位不能识别自动复位事件，成功读取 PID 也不能排除原句柄越权。AC-16、方案第 8 节 B-R5 和 VB5 改为各接收方在首次使用前只读核实事件模式、初态及原授权，补实际继承和转交反例。 | 待独立复审。BR5-I 不依赖 006 增量。 |
 
 006 R3 草稿在 `.build/work-006r3/specs/006-local-ipc/`，本轮对照 `spec / plan / tasks` 的 `3A675B067EFE / 620696153231 / C67B2847E7C1`。BR2-P 与 006 R3-01 可同时对照同版方案审查，不互设通过前置。BR2-I 须再核对 006 R3-04 实物。BR5 可与其并行，涉及同文件的实施逐项整合。两项均按各自 I、R、V 交付、独立验收和单独提交，方案与实现分开。本轮仅修订方案与任务，未执行构建、运行或实机检查。
+
+### BR4-I 实施者复现与待审候选
+
+2026-12-27，隔离工作树 `.build/work-009br`，分离 HEAD `b0fb508`。原 T06 的 33 项按 `9358405C9C3D` 清单逐文件核对后复制。BR4-P 依据为 `review_009br` 的独立 `PASS`，同步的批准文档 `spec / plan / tasks` 摘要依次为 `7AD309369574 / 609395105010 / F28FDB60157D`。
+
+先以首版 `role_runtime.cpp` 和同一 VB4 夹具执行 `ctest --test-dir .build/br4-zh -C Debug -R '^process[.]ProcessChannels[.]StopBeforeOpen$' --output-on-failure --no-tests=error`。退出 8。仅进程停止的首端和已有健康连接时的第二端仍返回 `Queued` 并产生打开通知。仅运行环境停止的首端会按启动失败处理。在打开已先受理的分支还能观察到停止之后的新可用通知。证据为 `t06-Debug-VB4.log` 和同名退出码记录。
+
+修订把最终 `stopping()` 核验移到端点表锁内、紧邻 006 的 `open`，并在角色接入可用通知、查询推进及请求提交边界复核停止。在停止前已受理的端点继续交由原回收流程。隔离 Watchdog 的具名事件分别只锁存进程停止或只调用运行环境 `stop`，后续场景使用真实 Service 和已完成握手的 ServiceHealth。四个准入前停止分支均为 `Closing`，目标传输实际 `open` 和可用通知均无新增。先受理、握手未完成的分支得到一次关闭和一次回收，无就绪或查询。已就绪的健康端同样各回收一次。
+
+| 实施者自查 | 实测 |
+| --- | --- |
+| AC-04、AC-09、AC-15 · VB4、B1 | `ProcessChannels.StopBeforeOpen` 五个分支通过，`BackgroundQueries` 通过。中文 Debug 用 `ctest --repeat until-fail:6` 复跑 VB4 通过 6/6。 |
+| M · 双语双配置 | VS 2022 x64 v143、Windows SDK 10.0.26100.0、Qt 5.13.2 MSVC x64、CMake/CTest 3.24.2、GoogleTest 1.14.0。用 `cmake --build <树> --config <配置> --parallel 5 --verbose`，显式构建 `motedeck_check_translations`，再执行 `ctest --test-dir <树> -C <配置> -N`、VB4/B1、入口分组及全量 CTest，运行均使用 `--output-on-failure --no-tests=error`。四组合各全量 137/137、入口 19/19、VB4/B1 2/2、译文校验 17 条。保留 T06 的 136 个测试名，新增 VB4 一项。旧版合成对照 51/51、4/4、69/69。 |
+| M · 产物 | 48 个正式、常规隔离及保护观察映像的入口对象、直接导入、CRT、`asInvoker` 及按语言部署检查通过。与 T06 相比两种语言的正式 Release 均为 Widget +1,024 字节，其余三角色各 +512 字节，合计 +2,560 字节，直接导入相同。正式 Release PDB 均非空。既有 Qt 启动库 `LNK4099` 仍可见。 |
+
+证据目录为隔离工作树下 `.build/br4-evidence/`，含构建、测试、`audit.log`、`release.tsv` 和映像报告。八项 T06→BR4 源码与测试增量的 `delta-sha256.tsv` 摘要为 `B2A5A7D8D8FC1BB8D3A97BA1AFCE796EB3FF4B529CCDA184B8AB9381E6F02AC9`。完整 33 项候选 `candidate-source-sha256.tsv` 摘要为 `456E38F44252A42367545845017DFE01EE44ABB91451111EEE37A92A6C4785AF`。独立 `t06-to-br4.patch` 摘要为 `5DA434492010E5158A4F46136D402FF42CA991002BADFEB2BE1D87B0E56DBDE3`，反向 `git apply --check` 与 `git diff --check` 通过。批准文档和候选文档分别留有完整摘要清单。
+
+本记录只完成 BR4-I。BR4-R 与 BR4-V 待独立完成。
+
+### BR4-R 首次独立代码审查及返审
+
+2026-12-27，`code_review_br4` 首审 `CHANGES_REQUIRED`。隔离树 `.build/work-009br` 基准 `b0fb508`，原 T06 清单 `9358405C9C3D`，BR4-I 的 33 项候选 `456E38F44252`，与上节完整摘要对应。`.build/br4-evidence/candidate-documents-sha256.tsv` 的 SHA-256 为 `7FACB169C24038E2E2AED259A882CEDDA4038E86D0E317205C93DC1FD73AD9F3`，本轮改动前 `spec / plan / tasks` 为 `7AD309369574 / 609395105010 / 48E7FA3C0FB6`。保留首次 BR4-P、BR4-I 的版本和原自查。其通过数不代表本轮增补已验证。
+
+| 审查问题与旧候选证据 | 返审处置 |
+| --- | --- |
+| `role_runtime.cpp` 的 `stopping()` 先读角色位为假，角色随后停止，末次读进程位仍为假，与方案的末次读取裁决不符。 | AC-15 和第 8 节 B-R4 改为同一原子字、独立锁存、一次读取。复核开管、宿主首次退出及通知次序，VB4 保留单位置位证据。 |
+| `RoleRuntime::run` 第 461–475 行在停止清理前把 `Requested` 交给 `beginQuery`。`widget_query.cpp` 随即启动新轮并发布进行中。原 Watchdog 探针没有真实 Widget 查询。 | 单设已受理未开始的取消路径，独立 Widget 实际排队、停止和正常对照验证一次终态。 |
+| `channel_tests.cpp` 第 333 行起同一 `TEST` 循环五种时序，前一硬断言可跳过其余分支。 | 按原 VB 要求拆成五个独立发现的用例，新增时序也分别发现。 |
+| Service 只查退出及流，`channel_fixture.cpp` 的 `probe` 放过工作线程与已开端点数不符。 | 各角色核对原生打开、工作线程、端点、句柄及本角色结果，必须取到 Service 自身证据。 |
+
+本轮只补 B-R4 的需求、方案与任务，未构建、运行或提交。BR4-P2 待独立复审。BR4-I2、BR4-R 与 BR4-V 均未完成。单项无新增提供方前置，各增量独立验收提交。合版 T07、T08 再复核 B-R1 的轮次和 GUI、B-R2 的健康复用与停止封口、B-R3 的回收等待、B-R5 的槽表和 B-R6 的截止。其他组仍按各自审批版本交接。
