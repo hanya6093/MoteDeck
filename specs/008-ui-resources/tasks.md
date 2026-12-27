@@ -1,6 +1,6 @@
 # 008 · 界面资源任务与验收记录
 
-对应[规格](spec.md)和[方案](plan.md)。承接 [002 T04a](../002-client-architecture/tasks.md) 与 [001 T03–T05](../001-client-conventions/tasks.md)。编号只属本清单。首轮 A、B、C 均为 `CHANGES_REQUIRED`。第二轮 A 方案通过独立复审后，A02 交付的首版代码在 A03 收到 `CHANGES_REQUIRED`。本轮 A01-R 已通过独立方案复审，A02-R 已交付。A03 复审与 A04 独立验证已在隔离副本通过，主仓同步和集成回归待执行。原 A01、A02 勾选保留为历史进度。
+对应[规格](spec.md)和[方案](plan.md)。承接 [002 T04a](../002-client-architecture/tasks.md) 与 [001 T03–T05](../001-client-conventions/tasks.md)。编号只属本清单。首轮 A、B、C 均为 `CHANGES_REQUIRED`。第二轮 A 方案通过独立复审后，A02 交付的首版代码在 A03 收到 `CHANGES_REQUIRED`。本轮 A01-R 已通过独立方案复审，A02-R 已交付。A03 复审与 A04 独立验证已在隔离副本通过，主仓同步和集成回归待执行。原 A01、A02 勾选保留为历史进度。 已验 A 记录不变。B01、B02 的勾选仅表示首版完成。B03 首轮为 `CHANGES_REQUIRED`，K、P 修订及其合版已通过 B03 复审和 B04 隔离验证。合入共用入口另按 X。
 
 ## 分工与版本
 
@@ -10,7 +10,7 @@
 - 三份设计文档与实现分开提交。A、B、C 的实现分别独立提交，每项包含自己的测试和必要构建接线，均须可单独验收。A 不依赖 B、C，B 不依赖 C。后项不得提前修改前项的待审文件。交接时列出提交号，或基准提交及本项全部新增和修改文件的相对路径、逐文件 SHA-256 及内容摘要。共享文件按本次前后版本说明差异，验证者核对同版再执行。只追加记录不改变已审技术范围。未获提交授权时仍分别交付文档、A、B、C 的独立清单，不执行提交。
 - 每轮记录人员、日期、版本、问题、证据及修订。审查结论仅用 `PASS`、`CHANGES_REQUIRED`、`BLOCKED`。需修改时补复现、AC、方案与任务，独立复审后再改代码并重验，记录受影响的正常回归。阻塞时列解除条件，其他独立任务可继续。不得以本项一处通过代替另一项、真实集成或第二阶段结论。
 
-## 第一阶段 · 三个独立交付
+## 第一阶段 · 三个资源交付和共用入口接线
 
 下列路径相对 `apps/windows/motedeck-cpp/`，根目录文件另注。实施项的验证方法供交付核对及下一轮执行，实际独立验证只由各 04 项承担。
 
@@ -25,10 +25,13 @@
 
 ### B · 001 T04 Widget 与 Service 语言加载
 
-- [ ] B01 · AC-04、AC-05、AC-09、AC-10 · 前置为三份文档、A 的词条和部署契约。独立审查规格 B、方案 B/D、V0/V2/V4。核对角色、首个消费者、线程、早停、译者与字节所有权、005 结果映射及 004/后续入口的接合点。记录独立意见，当前设计 `PASS` 才交 B02。
-- [ ] B02 · AC-04、AC-05、AC-09、AC-10 · 依赖 B01、A04。修改 `src/CMakeLists.txt`、`src/app/resources/`、`src/app/widget_main.cpp` 和 `service_main.cpp`、`tests/CMakeLists.txt`、`tests/resources/` 及 UI 测试源。交付 A4 运行守卫、读取和任务启动接口、可替换的安装注册器、标准按钮上下文适配、会话与结果、受限观察者、两入口顺序、Core 与离屏测试。以 V2 检查先装译者后取词、英文不读盘、逆序销毁及异常出口。保留 A 的可用性、004 隐藏窗口及已接入的入口生命周期，交付独立清单。
-- [ ] B03 · AC-04、AC-05、AC-09、AC-10 · 依赖 B02。全新 Sol 独立审查 B02、已审 A 接口和 V2/V4 的期待值，重点核对无界面线程等待读盘、旧通知失效、无路径回退、无日志自由字段、无 Service GUI 链接。附版本和逐项意见，只有 `PASS` 才交 B04。
-- [ ] B04 · AC-04、AC-05、AC-09、AC-10 · 依赖 B03。另一位 Sol 复核同版，执行 V0、V1 回归及 V2。分别记录两种应用入口、Core 菜单取词、Widget 离屏与声明的诊断结果。语言和生命周期均通过且可单独提交才交 C02，实际托盘和真实日志仍留 V5。
+- [x] B01 · AC-04、AC-05、AC-09、AC-10 · 前置为三份文档、A 的词条和部署契约。独立审查规格 B、方案 B/D、V0/V2/V4。核对角色、首个消费者、线程、早停、译者与字节所有权、005 结果映射及 004/后续入口的接合点。记录独立意见，当前设计 `PASS` 才交 B02。
+- [x] B02 · AC-04、AC-05、AC-09、AC-10 · 依赖 B01、A04。修改 `src/CMakeLists.txt`、`src/app/resources/`、`src/app/widget_main.cpp` 和 `service_main.cpp`、`tests/CMakeLists.txt`、`tests/resources/` 及 UI 测试源。交付 A4 运行守卫、读取和任务启动接口、可替换的安装注册器、标准按钮上下文适配、会话与结果、受限观察者、两入口顺序、Core 与离屏测试。以 V2 检查先装译者后取词、英文不读盘、逆序销毁及异常出口。保留 A 的可用性、004 隐藏窗口及已接入的入口生命周期，交付独立清单。
+- [x] B01-R · AC-04、AC-05、AC-09、AC-10 · 前置为 B03 首轮意见与本轮三份文档。独立审查 B1–B4、D、V2-R、F02。K 逐项核对省略注释、双向缺键、同文歧义、生成依赖和 A 不变边界。P 核对 Windows 本地与 UNC 路径、错误分类和测试进程。分别记录 K、P 同版结论，只有对应方案 `PASS` 才交实施，X 另审。
+- [x] B02-RK · AC-05、AC-09、AC-10 · 依赖 B01-R 的 K 通过和首版 B02。在 `src/CMakeLists.txt`、新增 `tools/translations/catalog_keys.cpp`、`src/app/resources/` 的应用索引、加载器和会话、`tests/CMakeLists.txt` 及 `tests/resources/` 内交付 B3 键表生成、工作线程匹配、安装前交接、精确查询和 V2-R K 用例。复用 A 已验接口，不能修改 A 源文件、工具目标或部署协议。交付相对 B02 的独立清单、构建图和自查，原词条与合成夹具分列。
+- [x] B02-RP · AC-04、AC-05、AC-09、AC-10 · 依赖 B01-R 的 P 通过和首版 B02。在 `src/app/resources/catalog_source.cpp` 及其内部路径辅助、`tests/resources/` 和必要的测试接线内交付 B4 路径转换、真实精确读取和 V2-R P 用例。不得改为可指定目录的生产接口。与 K 串行维护共享清单，交付独立增量与自查。
+- [x] B03 · AC-04、AC-05、AC-09、AC-10 · 首轮依赖 B02。复审分别依赖 B02-RK、B02-RP。全新 Sol 依次独立审查两个可单独提交的修订及其合版，附逐项摘要、K/P 结论和 B02 全量意见。按 B1–B4、D、V2/V2-R/F02 核对无界面线程等待读盘、无缺省键冒领、无路径回退、旧通知失效、无日志自由字段、无 Service GUI 链接及 A 不变。只有相应代码 `PASS` 才交独立验证。
+- [x] B04 · AC-04、AC-05、AC-09、AC-10 · 依赖 B03 对应版本通过。另一位 Sol 分别验收 K、P 的 V2-R，合版执行 V0、V1 回归、V2、V2-R。记录两种入口、Core 菜单取词、离屏与诊断、构建图、部署文件和 Release 增量。复核实际版本与 K、P 独立清单，只有两项及合版均通过才交 C02 与 X02。完整共享入口、实际托盘和真实日志仍各自待验。
 
 ### C · 001 T05 共享 QSS 与三种外观
 
@@ -36,6 +39,16 @@
 - [ ] C02 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C01、B04。修改客户端和 `src/CMakeLists.txt`、资源编译所需 `cmake/`、`resources/motedeck_styles.qrc`、`resources/styles/`、`src/ui/`、`src/app/widget_main.cpp`、`tests/CMakeLists.txt` 和 UI 测试源。交付应用参数隔离、静态资源注册、受控读取、主题控制器、实例提示色、字体与控件状态及独立入口和离屏夹具。按 V3 对照各类控件及禁用状态，核对入口不增加产品样例和真实配置读写，提交独立版本清单。
 - [ ] C03 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C02。全新 Sol 独立审查 C02 全部接线及测试。核对静态库优化、字号和外框、QSS 状态优先级、调色板反馈、首次失败及恢复、无逐控件样式或语音路径。对照 V3/V4 给出本版结论，只有 `PASS` 才交 C04。
 - [ ] C04 · AC-06、AC-07、AC-08、AC-09、AC-10 · 依赖 C03。另一位 Sol 同版执行 V0、V1、V2 回归和 V3，分别保留中英文、跟随系统两种底色、固定浅深、禁用控件和两配置的证据。通过且可单独提交后汇总 008 第一阶段结果，向 002 T04a 和 001 T03–T05 交回已验证范围。未实测的集成、异常、发布项继续单列。
+
+### X · 与 009 A 共用入口，独立于 B04 的合入验收
+
+主仓按 007 → 008 A → 009 A 集成。B04 基于独立 004 副本。下列编号与 009 的同号 X 任务对应同一交付清单和同一组证据，不能重复实现。X 的设计与代码、B 两项修订及 X 的接线实现分别交付和提交。集成树保留 009 A 的入口历史，不能将只适用于 004 的两个 B 入口直接并到主仓。
+
+- [ ] X01 · AC-11 · 首轮双方均为 `CHANGES_REQUIRED`。复审前置为 008、009 修订后的三份文档和 008 B、009 A 的对应接口清单。双方对同版 X、VX 分别独立审查，逐条核对本页 X-R1 至 X-R3、009 第 5、7 节及其 VX。留存两侧版本、审查结论和未决差异。两边同版均 `PASS` 才算本项通过。
+- [ ] X02 · AC-11 · 依赖 X01、008 B04 和 009 A 的 T05 均通过。在含 009 A 的隔离树保留 B 已审的库及测试，串行适配共用的 CMake、`src/app/`、`src/app/process/` 和入口测试。交付 X 的 `CatalogLoader` 适配、共享入口就绪与停止接线、真实回收和 VX 双配置夹具。清单逐项区分原样继承、004 专用入口未采用部分和本次接线。不得改 A 的部署契约、005 的事件目录或引入 C 的实现。 以本页和 009 的 VX 在独立树自查两语言各 Debug、Release，运行显式翻译检查、三项进程用例和全量 CTest。逐项附发现数、顺序与异常退出证据、四角色部署及导入、Release 体积、文件摘要与共享文件差异。核对交付版本与两侧前置相符、无跳过或未解决失败、能独立提交才送 X03。自查与独立验证分开记录。
+- [ ] X03 · AC-11 · 依赖 X02。全新 Sol 以同一版本独立审查两侧接线、完整构建图、正式与隔离目标、正常与早停下真实 future 的最终持有者及所有失败出口。逐项复核 X-R1 至 X-R3、VX 的可控次序和退出码，确认隔离工厂不进入正式程序，记录 X02 文件摘要和两侧 AC 对照。只有 `PASS` 才交 X04。
+- [ ] X04 · AC-11 · 依赖 X03。另一位 Sol 复核同一 X02 清单，在新树独立执行本页 VX 及 009 同版加强后的 VX 全部步骤。核对两侧 X01 处置，记录每项实际命令、按序事件、终态、退出码和失败原因。双语言各 Debug、Release 全量、入口生命周期和回收证据均通过，双方清单均有记录后方可合入。差异退回对应设计或代码审查，不以任一方原验证替代。
+
 
 ## 验证方法
 
@@ -110,6 +123,24 @@ git status --short --branch
 
 异步用例由测试事件循环驱动，使用有界单次超时并将超时视为失败，不靠固定睡眠。按 V0 核实真实入口也使用同一会话，Widget 建窗及骨架退出不能抢先，Service 无 Widgets 导入。原生托盘、后台和故障注入不由这些用例代替。
 
+### V2-R · B03 首轮两项定向回归
+
+以下用例是第一阶段 B04 的必验项。每项单独记录前后版本、命令、退出结果和两语言双配置的断言，故障扩展留 F02。测试不得更改用户目录、已验的 A、Qt 安装或真实生产译稿。
+
+**K · AC-05、AC-09、AC-10，消歧键。**
+
+1. 在 `tests/resources/` 使用独立英文键和合成译文 TS、独立期待表。通过 P 的 `lrelease -nounfinished -nocompress` 为完整和逐项省略的 TS 生成不同的应用 QM。用 B3 工具从**完整**的夹具 TS 生成测试键表，运行部分 QM 时仍须用该表，不能从删减稿重新推断生产键。测试目标和生成物只在 `BUILD_TESTING` 下、与产品和部署目录隔离。对所有夹具先过 A4。用空注释和非空注释的实际记录及未保护的 Qt 查询留存首版误命中证据。
+2. `resources.TranslationSession.ExactKeys` 在应用线程通过真实注册器、会话和 `QCoreApplication::translate` 取值。测试入口通过已有加载器接口交付按生产索引构造函数、已验快照及上述完整测试表建立的结果，无生产替身开关。同组 `MoteDeckTray / Open %1` 含真实空注释和 `tray-action`，两条译文应明显不同。完整时分别正确代入产品名，`nullptr` 与空串等价，未知注释只得 `Open MoteDeck`。仅漏 `tray-action` 时该项必须英文，缺省仍中文。仅漏缺省项重编后检查物理注释确被省略，缺省查询为英文，仍存在的带注释项为正确中文。每例另查 `Quit completely` 保持可用，验证停止后均回英文。英文构建同例无加载、全英文。
+3. `resources.TranslationSession.StrippedComment` 另建没有默认项的组，分别只含一个和含两个不同非空注释，源码顺序与字典序相反。完整、仅删第一条、仅删第二条分别编译，实际检查省略位置。完整组即使两条译文相同也能按键命中。删减后若有两个原键可对应完全相同的物理空记录，该条拒绝猜测并记 `InstalledWithGaps / BadEntry`。另测相同译文但物理注释明确的兄弟项仍可用。正常缺键只返回英文，不冒充文件损坏。保留 V2 的真实标准按钮检查。
+4. 另用 V1 第 4 项的独立源码副本，将带消歧的测试词和对应英文可提取调用加入副本，按 A 流程显式维护、补译和检查。用该副本的正式键表、真实加载器及测试调用验证完整和仅删除带注释项的部署副本，缺键不借用缺省译文。只改消歧译稿确认表更新并重链，再改无消歧的普通译文确认部署更新而表字节和时间不变。双配置、只建 Widget 或 Service 各自核对单一生成规则，在副本单独构建中文翻译库时将 TS 破坏为不闭合 XML，确认键表生成失败，不能编译链接成功或采用旧表，随后恢复并重建。受审原件的 17 条、TS 字节、时间和原有 A 检查均保持。正式关闭测试矩阵归 I03。
+
+**P · AC-04、AC-05、AC-09、AC-10，真实长目录。**
+
+1. `resources.TranslationSession.DeployedPath` 逐字比较盘符、UNC、两种已有扩展前缀的目录与两个固定文件名拼接结果。覆盖卷根、共享根、空格、非 ASCII、混合分隔符、短目录和两个文件在长度阈值两侧的情形。非法目录不得从工作目录补全。UNC 拼接是纯路径验证，不访问共享。
+2. `resources.TranslationSession.LongDirectory` 在临时目录生成包含空格和非 ASCII 的多级本地绝对目录，按 UTF-16 代码单元计长，确保短名测试程序路径小于 260、两个实际 QM 路径各自至少 260，所有分量合法。复制本配置资源测试程序为 `b.exe` 及中文的两份已部署 QM，英文不放译本。不同工作目录放同名无效诱饵。由有界子进程仅运行 `--gtest_filter=TranslationSession.DeployedPair`，核对真正执行一个测试并正常退出，不递归启动父测试。保留实际路径长度、配置和净化后的运行证据。
+3. `resources.TranslationSession.DeployedPair` 在该进程用无参生产工厂、真实异步加载器和注册器验证两个 ID。用 Widget 角色核对中文两项 `Installed` 和原应用、标准词取值，卸载后用 Service 角色核对仅应用中文。英文两轮均零读取。该用例也能在普通 CTest 目录独立通过，不依赖父进程专用开关、父目录的期待表或 GUI。标准按钮实际渲染仍按 V2 验证。
+
+
 ### V3 · C 离屏画面与操作
 
 在 `motedeck_ui_tests` 的同一应用内使用测试专属窗口和对话框。每个用例销毁自己创建的控件，再按逆序释放控制器和译者，恢复测试前的环境。仅用 Qt 5 已有事件、布局、绘制和字体度量接口。捕获并统计 Qt 样式解析、未知属性和资源告警，出现即失败，不打印原始消息。断言用独立常量和合成数据，不能只查 QSS 字符串存在。
@@ -124,6 +155,37 @@ git status --short --branch
 | `ui.Theme.NoInlineStyles` | 以受审生产文件清单检查样式写入点仅应用级控制器，通用样式只来自三份表。核对普通目标无演示控件、额外 UI 工程或语音资源。可用静态检查步骤代替本条测试名，记录具体检查项与结果。 |
 
 保留合成界面在同一 DPI 的裁剪图或脱敏渲染记录，标明语言、模式、实际明暗、字体、状态及旧文件对应位置。主窗口、实际导航竖条、全部页面、应用编辑、真实麦克风热点和托盘没有在本夹具中验收。
+
+### VX · 008 与 009 共用入口
+
+X02 自查和 X04 独立验证各用自己的干净构建树。按 V0 的选项为 `zh_CN` 和 `en` 分别配置，每树依次执行 Debug、Release 的构建、显式翻译检查、发现列表、各已交付组和全量 CTest。按 009 同版任务清单 VX 的隔离进程与因果顺序检查四角色，不沿用 004 的直接退出。每种组合追加 `ctest --test-dir $build -C $mode -R '^process[.]EntryResources[.]' --output-on-failure --no-tests=error`。确认下表三项都已发现并执行，不能只看退出码。正式程序无测试参数，隔离工厂通过受控事件和有界等待复现各时序。不要用固定睡眠、阻塞应用线程或改变会话定时器来安排顺序。
+
+| 009 共用用例 | 008 必须核对的结果 |
+| --- | --- |
+| `process.EntryResources.SharedStartup` | 核对正式与隔离程序共用入口对象和部署规则，日志与桥在先，每个角色仅建一次会话。中文 Widget 两文件、Service 仅应用，英文均零读。核对成功交付和转送就绪两种到达顺序，缺其一时不初始化，齐备后每个角色仅建窗或自检一次，再宣告本地就绪。真实 17 词中 `Open %1` 空注释按语言正常代入，缺失注释 `tray-action` 保持 `Open MoteDeck`。无正向消歧生产词。退出先销毁消费者再卸载。Receiver、Watchdog 无翻译接入。 |
+| `process.EntryResources.EarlyStop` | 中文用可阻塞源和真实 `makeCatalogLoader()`，执行下列早停矩阵。应用线程先停未就绪会话，解除阻塞前取得独立事件回执，不能抢先析构、拆桥或宣告就绪。英文在异步就绪前停止，零槽、零读、零回收。启动 `NotApplicable`、清理 `Succeeded`、退出 0。 |
+| `process.EntryResources.LoaderOutcomes` | 中文分别在提交前拒绝、真实启动抛出或返回无效或 deferred、真实取值抛出、单文件读取失败、代理交付失败时核对下列断言。隔离工厂另验消歧索引。英文不进入读取分支，确认主动英文及零任务。 |
+
+**早停矩阵。** 使用 009 的隔离事件，记录受理点、真实 `launch/get`、代理可终结、回收通知、会话停止和析构、资源清理确认、拆桥及进程结果的顺序和所属线程。会话实际 `ready`、向宿主转送、角色初始化、本地就绪和业务受理分别计数。
+
+1. 中文对已受理但管理线程尚未 `launch`、已启动且读取中两个位置各设放行点。每个位置覆盖主循环仍运行和主循环外部提前返回后按 009 第 5 节运行收尾循环。锁存停止后先收到应用线程停止确认和独立投递事件的回执，再解除阻塞。此时尚未提交的请求均已取消一次，无就绪。放行后即便受理时已临近停止，管理线程仍 `launch` 和 `get` 各一次、交付一次、确认一次。提前结束主循环不能使通知丢失或被消费两次。
+2. 分别在读取完成与停止交界、已回收而就绪尚未转送、资源就绪而回收通知尚未到达时先锁存停止再放行另一事件。禁止迟到初始化、进程就绪或业务受理。资源尚未终结时取消，已终结不重报。安装中由隔离注册器同步请求停止，确认 B2 返回后撤销本次注册，安装与回调退出后才析构。所有路径先确认资源清理，再拆桥、关日志和退出管理线程。正常路径不能靠强制提前返回主循环才能完成。
+
+**读取与交付结果。** 以下使用外部退出码 0，其他入口条件正常。核对 009 的 `EntryResult`、实际退出码、进程清理和退出日志，资源结果用 B 的内存观察者单列。
+
+1. 提交前未受理不启动、不回收，B 为 `WorkerStart`。已受理而启动失败的分项同为 `WorkerStart`，没有真实异步取值。真实 `get` 抛出时各请求项为 `ReadException`。后两组都把普通结果兑现并发一次成功回收通知。单文件读取失败时核对 D 的逐项保留或撤销。未早停且代理交付正常时，按 B 语言结果初始化一次，启动与清理均 `Succeeded`，退出 0。
+2. 在真实 `get` 完成后、`set_value` 前让隔离交付器抛出。确认独立失败状态先于释放未满足的 promise，随后每轮只发布一次失败回收通知。分别强制下表三种次序。三者均不得建窗、自检、宣告本地就绪或受理业务。`cleanup=Failed`，`process.cleanup` 为 `failed / stage=cleanup / reason=unavailable`，`process.exit` 为 `failed`，MSVC 实际退出 1。
+
+| 次序 | 控制与判据 |
+| --- | --- |
+| 先见代理异常 | 仅让管理线程在释放 promise 后有界暂缓发布失败通知，等应用线程实测各请求项 `ReadException`、资源 `ready` 一次且已转送给宿主。确认尚未初始化再放行。启动 `Failed`，终态不改为取消。 |
+| 宿主先见失败通知 | 具名转送器暂存送往宿主的 `ready`，正常发布失败通知。宿主先锁存失败、立即停止并撤销转送，释放转送点后宿主零次消费就绪。B 已提交时可观察到 `ReadException` 与一次资源 `ready`，未提交时仅取消且无资源 `ready`。按实测先后逐项核对，启动 `Failed`。 |
+| 应用先停 | 在读取尚未完成时停止，再放行真实读取和交付异常，验证资源只取消一次，无迟到就绪。另测管理线程已锁存失败、应用尚未收到通知时先停，再放行通知。两者启动均保持 `NotApplicable`，清理失败不得被先停吞掉。 |
+
+**索引传递。** 仅 `LoaderOutcomes` 的隔离 Service 工厂使用 V2-R K 的 `full / no-action / no-default / no-first` 四份应用 QM 和同一完整测试表。按方案 X 经受审槽移交整个结果，经真实注册器在应用线程查询。先对照独立 UTF-8 期待表分别检查空注释和 `tray-action`，再检查仅缺后者、仅缺前者时缺键回英文且兄弟项可用。`no-first` 验证 `Pair / a-second` 仍命中、`z-first` 回英文，`Same` 同文歧义退回英文并保留 `InstalledWithGaps / BadEntry`。不改生产 TS、部署目录或 17 词的真实期待。
+
+再跑 B04 的 V1、V2、V2-R，核对共享部署、单目标构建、两配置启动及 Release 导入和体积。双方独立记录引用同一 X02 版本和 X04 证据。X 不替代 F02、I01 或 I02。
+
 
 ## 后续验收和记录
 
@@ -143,6 +205,8 @@ git status --short --branch
   2. 用同版工具生成仅省略一条、仅含空白字符或参数错误的应用 QM 副本，覆盖 V1-R 的全角和混合写法。空白夹具在 `translation` 内明确填入三个 U+0020，核实该记录的译文长度为 6 字节。空白和错参应为 `BadEntry`，缺条则正常未命中。逐项核对只有该条回到英文，菜单为 `Open MoteDeck`，无参数残文，其他中文和标准“取消”仍可用。另用空 `<translation/>` 观察实际长度标记，若为 `0xffffffff` 则必须是 `Format`，整份回退且不调用 Qt 装入。若工具生成正常零长度，另用受控的空值标记副本核对 `Format`，不得混作空白正例。测试不绕过正式加载守卫。
   3. 用 `CatalogLoader` 替身拒绝启动、延迟交付或整份失败，`CatalogSource` 分项抛异常，`TranslatorRegistry` 在有效译本安装前或注册后模拟失败。验证应用失败撤销标准译者、终态只有一次、无残留指针。分别在开始前、读取中、安装时及就绪后停止并重试停止。应用线程按 D 核对每个资源和错误码、英文主动选择、没有迟到就绪或重复移除，日志缺席仍清理完毕。
   4. 在真实中文和英文 Windows 分别运行两种构建，核对首屏、真实对话框和菜单。与进程区域模拟分列。
+  5. 重跑 V2-R K。分别对带缺省词、无缺省词、同组两词译文相同的副本删改一条或只改顺序。保留一条空注释停用历史项触发 Qt 保留完整消歧键。增加同源不同上下文、复数、占位符非法或仅空白的同组项。核对明确的物理键仍可用，缺失和歧义项不借用其他译文，实际按钮及未受影响的菜单项仍正确。按 D 区分正常未命中、`BadEntry` 和 `Format`，恢复完整版本后重跑。
+  6. 重跑 V2-R P。长目录精确文件分别缺失、拒绝共享读取、读取异常，工作目录保留有效同名译本，按 `Missing / Access / Io` 及 B2 核对回退，恢复后重试。真实 UNC 长目录只用已有且授权的隔离共享，沿用短名进程和两条实物路径检查，不创建共享或更改系统长路径策略。未具备条件标待实测，不用路径字符串断言代替真实 UNC。
 - [ ] F03 · AC-06、AC-07、AC-08、AC-09 · 前置 C04，多 DPI 页面另需 I02。扩展 UI 测试与受控 `StyleSource`，交付下列实测及 V3 回归证据。
   1. 用 V3 同一构造路径和临时外部 QSS 诱饵，在新测试进程逐项传入 `-stylesheet path`、`--stylesheet path`、`-stylesheet=path`、`--stylesheet=path`、重复项及含空格路径。核实传给 Qt 的参数中没有这些项。触发实际应用样式初始化，检查首次内嵌读取前与强制首次读取失败后 `styleSheet()` 为空，控件呈现与无参数的 Qt 默认对照一致，未应用诱饵。正常应用后仅有两份内嵌表。
   2. 分别令三表缺失、不可读、空、UTF-8 无效或字节变动。检查失败保留旧表、字体和控件值，同请求重试恢复及一次恢复事件。在样式副本故意产生源语法错误，确认渲染告警检查能检出，修正后重跑。
@@ -150,9 +214,9 @@ git status --short --branch
 
 ### V5 · 真实接线、桌面与发布
 
-- [ ] I01 · AC-04、AC-05、AC-06、AC-08、AC-09 · 依赖 B04、C04、002 T02a/T02c。T04c 先同步 005 和入口规格、方案、任务并独立审查，按 D 扩展受控事件目录及适配器，复用 005 接收端。仅在此契约通过后核对 Debug、Release 真正启动、过滤和清理记录。分别验证两译本成功、缺失、任务不可用、安装后撤销、样式恢复、日志不可用。屏蔽前后行，单条终态仍须辨认具体资源、结果和适用模块错误码。复核普通日志、降级输出和导出不含合成敏感值。集中故障与 F02、F03 同步。不得以观察者结果代替实际适配验收。
-- [ ] I02 · AC-01、AC-04、AC-05、AC-06、AC-07、AC-09 · 依赖 A04、B04、C04 和相应 T04b–T04f 交付。由 001 T06、002 T11 在同一 DPI、主题、档案和配置下对照 v0.4.9，分别检查冷启动、隐藏重开、实际托盘、外观读取与保存、未连接与连接、设备选择、按键编辑、弹窗及禁用语音导航和两页麦克风热点。保持 14 键可操作。模拟、离屏、Windows 桌面、遥控器分别留证，实机未做标待实测。
-- [ ] I03 · AC-02、AC-03、AC-10 · 依赖 C04，关闭测试复核随 002 T13，正式包另需 001 T08。按 [002 的关闭测试命令](../002-client-architecture/tasks.md)用新目录分别配置两种语言，显式指定 `-DBUILD_TESTING=OFF`。构建 Release 并执行 `cmake --build $build --config Release --target motedeck_check_translations --verbose`。应正常重新提取、独立编译并核对产物，未获取或链接 GoogleTest。隔离副本故意缺一译项时显式目标须失败，恢复后重跑。发布前复核相同检查、中文部署、英文无中文运行要求、四程序依赖、许可材料、解包和压缩字节差、无开发工具 Windows 启动及样式。缺项不能用开发机结果代替。
+- [ ] I01 · AC-04、AC-05、AC-06、AC-08、AC-09 · 依赖 B04、C04、X04、002 T02a/T02c。T04c 先同步 005 和入口规格、方案、任务并独立审查，按 D 扩展受控事件目录及适配器，复用 005 接收端。仅在此契约通过后核对 Debug、Release 真正启动、过滤和清理记录。分别验证两译本成功、缺失、任务不可用、安装后撤销、样式恢复、日志不可用。屏蔽前后行，单条终态仍须辨认具体资源、结果和适用模块错误码。复核普通日志、降级输出和导出不含合成敏感值。集中故障与 F02、F03 同步。不得以观察者结果代替实际适配验收。
+- [ ] I02 · AC-01、AC-04、AC-05、AC-06、AC-07、AC-09 · 依赖 A04、B04、C04、X04 和相应 T04b–T04f 交付。由 001 T06、002 T11 在同一 DPI、主题、档案和配置下对照 v0.4.9，分别检查冷启动、隐藏重开、实际托盘、外观读取与保存、未连接与连接、设备选择、按键编辑、弹窗及禁用语音导航和两页麦克风热点。保持 14 键可操作。模拟、离屏、Windows 桌面、遥控器分别留证，实机未做标待实测。
+- [ ] I03 · AC-02、AC-03、AC-10 · 依赖 C04、X04，关闭测试复核随 002 T13，正式包另需 001 T08。按 [002 的关闭测试命令](../002-client-architecture/tasks.md)用新目录分别配置两种语言，显式指定 `-DBUILD_TESTING=OFF`。构建 Release 并执行 `cmake --build $build --config Release --target motedeck_check_translations --verbose`。应正常重新提取、独立编译并核对产物，未获取或链接 GoogleTest。中文生产目标可生成和使用 B3 键表，英文生产目标不依赖该工具。隔离副本故意缺一译项时显式目标须失败，恢复后重跑。发布前复核相同检查、中文部署、英文无中文运行要求、四程序依赖、许可材料、解包和压缩字节差、无开发工具 Windows 启动及样式。缺项不能用开发机结果代替。
 
 上述项目留在所属阶段和功能的独立验收中，不作为 A04、B04、C04 的前置。第三阶段语音相关翻译、样式与真实操作由 001 T09 和 002 T12 另行验收。
 
@@ -167,7 +231,12 @@ git status --short --branch
 | C 首轮，C1–C3 及 D | `review_008`，2026-12-27，`CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 | R5–R7 |
 | A 第二轮，A1–A4、D、V0/V1、F01/I03 | `review_008`，2026-12-27，`PASS`。基准 `e2f511f`，二审摘要见下文。 | `implement_008a`，2026-12-27，[A02 实施交付清单](#a02-实施交付清单) | `code_review_008a`，2026-12-27，首版 `CHANGES_REQUIRED` | 未启动 | 二审确认 R1–R7 的设计处置。T04c/I01 真实日志接线前按计划复审。 |
 | A 本轮，A2–A4、B2 夹具、V1-R、F01/F02 | `review_008`，2026-12-27，`PASS`。审查基准和三份摘要见下。 | `implement_008a`，2026-12-27，[A02-R 实施交付清单](#a02-r-实施交付清单) | `code_review_008a`，2026-12-27，`PASS` | `verify_008a`，2026-12-27，隔离副本 `PASS` | [A03 复审与 A04 独立验证](#a03-复审与-a04-独立验证)。主仓同步及集成回归待执行。 |
-| B 第二轮，A4、B1–B2、D、V2、F02/I01 | 待复审 | 待实施 | 待交付 | 待验证 | 待填 |
+| B 第二轮，A4、B1–B2、D、V2、F02/I01 | `review_008`，2026-12-27，`PASS`。二审版本见下文。 | `implement_008b`，2026-12-27，[B02 实施交付清单](#b02-实施交付清单) | `code_review_008b`，2026-12-27，首版 `CHANGES_REQUIRED` | 未启动 | 核对 R1、R3、R4、R7。A01-R 独立复审确认 B2 与 F02 的空白夹具及空值长度标记处理。 |
+| B 修订 K，B2/B3、V2-R K、F02 | `review_008`，2026-12-27，`PASS` | [B02-RK](#b02-rk-消歧键交付) | `code_review_008b`，`PASS` | verify_008b，PASS | 消歧匹配与 A 已验边界 |
+| B 修订 P，B1/B4、V2-R P、F02 | `review_008`，2026-12-27，`PASS` | [B02-RP](#b02-rp-长路径交付) | `code_review_008b`，首轮 `CHANGES_REQUIRED`，见 [P 测试数据修订](#b03-分项首轮结论与-p-测试数据修订) | verify_008b，PASS | 测试数据修订后 B03 PASS，真实 UNC 待 F02 |
+| B 合版 | K、P 同版 PASS | B02-RK/RP 合版及 P 测试数据修订 | code_review_008b，PASS | verify_008b，PASS | 见 B04 独立验证记录 |
+| X 首轮 · 008 和 009 | `review_008_009_entry`，2026-12-27，双方 `CHANGES_REQUIRED` | 未开始 | 未开始 | 未开始 | X-R1 至 X-R3 |
+| X 修订 · 008 和 009 | 待 X01 双方同版独立复审 | 待 X02 | 待 X03 | 待 X04 | 与 B04 分列 |
 | C 第二轮，C1–C3、D、V3、F03/I01 | 待复审 | 待实施 | 待交付 | 待验证 | 待填 |
 
 首审版本为上表基准 `e2f511f`，本目录 `spec.md`、`plan.md`、`tasks.md` 的 SHA-256 前 12 位依次为 `0A4B8AF24299`、`A0594DB47216`、`29D20413A969`。第二轮由 `t04a_design` 于 2026-12-27 修订同目录三份文档，进入复审时的 SHA-256 前 12 位依次为 `2DC2B0F94442`、`C98C854F27D2`、`3206E4A8FAFE`。下表保留首轮意见和第二轮的设计处置。
@@ -200,13 +269,14 @@ git status --short --branch
 | AC-01 | A04 V0/V1/V1-R 隔离验证通过 | F01、I02 待验证 |
 | AC-02 | A04 V0/V1 隔离验证通过 | F01、I03 待验证 |
 | AC-03 | A04 V1/V1-R 隔离验证通过 | F01、I03 待验证 |
-| AC-04 | B04 V2 待验证 | F02、I01、I02 桌面待实测 |
-| AC-05 | B04 V2 英文与生存期待验证 | F02、I01 回退待验证，I02 桌面待实测 |
+| AC-04 | B04 V2、V2-R P 隔离验证通过 | X04、F02（含真实 UNC）、I01、I02 桌面待实测 |
+| AC-05 | B04 V2、V2-R K/P 隔离验证通过 | F02、I01 回退待验证，I02 桌面待实测 |
 | AC-06 | C04 V3 待验证 | F03、I01、I02 待验证 |
 | AC-07 | C04 V3 待验证 | F03、I02 桌面及遥控器待实测 |
 | AC-08 | C03 防护待审，C04 V3 完整样式待验证 | F03、I01 异常及恢复待验证 |
-| AC-09 | B04 V2、C04 V3 记录器待验证 | F02、F03、I01、I02 真实诊断待验证 |
-| AC-10 | A04 V0 隔离验证通过。B04、C04 待验证 | F01、I03 体积和干净机待验证 |
+| AC-09 | B04 V2、V2-R 记录器通过，C04 V3 待验证 | F02、F03、I01、I02 真实诊断待验证 |
+| AC-10 | A04、B04 隔离验证通过，C04 待验证 | F01、I03 体积和干净机待验证 |
+| AC-11 | X01 首轮要求修改，X04 双语言双配置 VX 待验证 | 合入共用入口待确认 |
 
 ### A02 实施交付清单
 
@@ -293,3 +363,149 @@ verify_008a 于 2026-12-27 在 .build/work-008a 验证同一受审版本，隔�
 | AC3-3 | 在副本 TS 同一上下文插入两条分别含 obsolete、vanished 的历史长度变体，显式检查退出 0、只计 17 条，QM 摘要与基线一致。单独将当前 Open %1 的正文改为长度变体，原上下文和键保留，显式检查以有效长度变体错误退出 1。恢复原稿后退出 0，再次计 17 条。 |
 
 V1-R 详细日志见 fixture2-logs/，双语言资源复跑见 isolated-regression/。源码和工具变体均位于独立副本，受审实现与 Qt 安装均按验证前版本保留。git diff --check 以及 15 份文件的尾部空白和文件尾换行检查通过。主仓同步、同版复核及集成后的最终回归待执行。F01/F02 集中异常、B/C、真实托盘和桌面对照、实机、实际发布材料和干净机验证仍待各自任务。
+
+### B02 实施交付清单
+
+B01 由 `review_008` 于 2026-12-27 完成独立二审，结论为 `PASS`。二审版本的三份摘要为本页上文所列的 `2DC2B0F94442`、`C98C854F27D2`、`3206E4A8FAFE`。A01-R 的独立复审另外确认了 B2 与 F02 第 2 项的单条空白和整份空值长度标记场景。
+
+实施位于 detached 工作树 `.build/work-008b`，基准为 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498`。B02 从 A04 通过的 `.build/work-008a` 照录 A02-R 的 15 份实施文件和三份文档，逐份核对 SHA-256。作为 B 输入的 `spec.md`、`plan.md`、`tasks.md` 摘要前 12 位分别为 `08E3985841AF`、`896FF04EA586`、`36CF8C001AD4`。本页随后回填 B01 和 B02 记录。
+
+以下是相对已验 A 的 14 份实施文件。`tests/CMakeLists.txt` 的前值见 A02-R 清单，其他 14 份 A 实施文件沿用原摘要。规格增量为本页记录，共 15 份 B 文件，可独立交审和提交。
+
+| 仓库相对路径 | SHA-256 | B02 内容 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/src/CMakeLists.txt` | `DD5DB6A84587B043B6CEC85BFEE3DB83FC2154F46A329E20DE2B52E4E5153D29` | 新增 Qt Core 静态翻译库，向 Widget 和 Service 接线。构建语言仅传入翻译目标的私有编译定义。 |
+| `apps/windows/motedeck-cpp/src/app/widget_main.cpp` | `572244F942EE66EF360B35C852724617A8E216ADD31A8267CFF6F585A6DDF5AD` | 翻译就绪后创建隐藏主窗并调度退出，窗口先于译者销毁。 |
+| `apps/windows/motedeck-cpp/src/app/service_main.cpp` | `FFF051A89153E1ED22BC88942695525FC8EC23BFEF980BE2F61570B573C1FD26` | 翻译就绪后运行原业务自检并调度退出，继续使用 QCoreApplication。 |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_source.h` | `5F224068841C308AFF30F8EDCE726814E518A79C489DA280DC566D7D8499B611` | 定义受限的读取源、读取结果及生产工厂。 |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_source.cpp` | `D7FB95ABFFEFC2CB40A3A5BFBD34485ADC72060639637D937CF36A7CDAD84B7E` | 从程序目录按固定文件名打开，核对文件大小和完整读取，返回封闭结果。 |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_loader.h` | `5A5021597C5CA70319FF00BD3D075C4B7EF0EE51E1A7EA5DECA38C73C706AC80` | 定义唯一异步结果及可替换的译者装入、安装和移除接口。 |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_loader.cpp` | `3011C474E3A6F859080FEFD054BD382B6B38C51D4733F2C79B264E90A452BA35` | 汇总每份译本的异步读取与 A4 结构检查，以同一快照装入 Qt。 |
+| `apps/windows/motedeck-cpp/src/app/resources/resource_notice.h` | `DFC0DFAE180E87DC8AF100C28B8B6C98ED01A2537D962D72D2E6F50CDE91023D` | 定义资源、结果和错误码枚举及值观察者。 |
+| `apps/windows/motedeck-cpp/src/app/resources/translation_session.h` | `E211FFB362BDFD055699C5A021B5E010E9784BE1BF6737B8B286934C08AE82A3` | 定义会话、两个角色、状态和结果。 |
+| `apps/windows/motedeck-cpp/src/app/resources/translation_session.cpp` | `EB27C34FF08C140D2D15D321D99D1374BDDA8AD37F6264E684D2648B9E17D12A` | 管理读取、应用线程注册、上下文适配、逐条回退、撤销、取消和逆序清理。 |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | `2C754F6AC4CA9BDBBD3C7C06FAA9B6A8F28470758F2C228A4BA29482DA907088` | 将资源和 UI 测试链接到同一翻译库并共用部署目标，从资源测试移除重复编译的守卫。 |
+| `apps/windows/motedeck-cpp/tests/resources/session_test_support.h` | `0785A8E22FFBE31FEC2C7EA7A810E538714A822576BC4CF1E7456CE48877751D` | 提供有界事件循环、独立词条数据、区位与目录夹具、读取及观察记录。 |
+| `apps/windows/motedeck-cpp/tests/resources/translation_session_tests.cpp` | `F90AB03D6DD377978D156DBF924322AA61D97214AE0F4C5CD639845A77122D7A` | 验收 Service 菜单取词、进程会话占用、语言选择、销毁与复用。 |
+| `apps/windows/motedeck-cpp/tests/ui_tests.cpp` | `90F6C85F594466DA31B3A524A518D4E218A4408553962DD53A965922FCA18A4F` | 验收 Widget 建窗时取词、真实标准取消按钮、诊断顺序和卸载。 |
+
+实施自查使用 CMake/CTest 3.24.2、VS 2022 v143 x64、MSVC 19.44.35214.0、Windows SDK 10.0.26100.0、Qt 5.13.2 MSVC x64 及固定 GoogleTest v1.14.0 本地归档。中英文使用隔离副本中的 `.build/b02-zh` 与 `.build/b02-en`，各自保留 `selfcheck-*` 日志。
+
+| AC | 自查方法与结果 |
+| --- | --- |
+| AC-04 | 中英文 Debug、Release 的 `resources.TranslationSession.ServiceBeforeMenu` 与 `ui.TranslationSession.WidgetBeforeWindow` 通过。模拟英语区域和变更工作目录后，菜单、导航及设备和主题文字在就绪后首次取值，销毁并重建消费者仍符合独立期待表。离屏使用真实 `QDialogButtonBox::Cancel`，中文为“取消”，英文和卸载后为 Cancel。 |
+| AC-05、AC-09 | 四种组合的 `resources.TranslationSession.Lifecycle` 和 `ui.TranslationSession.Diagnostics` 通过。模拟中文区域并从不同工作目录运行。内存观察记录器核对线程、资源顺序、终态后一次就绪、重复启动与停止、逆序卸载及无观察者时的等价结果。英文提供可通过 A4 的中文应用夹具时读盘次数仍为零。工作目录诱饵位于测试临时目录。F02 集中异常待执行。 |
+| AC-10 | 每种组合执行 `cmake --build $build --config $mode --parallel 4`、`cmake --build $build --config $mode --target motedeck_check_translations --parallel 4`、`ctest --test-dir $build -C $mode --output-on-failure --no-tests=error`。四次检查各核对 17 条译文，四次 CTest 各 11/11。使用 Windows 平台插件启动四个真实入口，16 次启动均在 10 秒内退出 0。受审 TS 的摘要及 UTC 修改时间 `2026-12-26T21:14:16.9164232Z` 与 A 副本一致。 |
+| AC-10 依赖与体积 | 同语言同工具链下相对 A，中文 Release 的 Widget 为 89,600 字节（+69,120），Service 为 83,968 字节（+69,120）。英文 Release 的 Widget 为 81,408 字节（+60,928），Service 为 76,800 字节（+61,952）。Receiver 与 Watchdog 两语言均为 14,336 字节（增量 0）。中文两份部署译本合计 118,418 字节，与 A 一致。英文外置译本为 0。`dumpbin /DEPENDENTS` 确认 Widget 直接导入 Widgets 和 Core，三后台程序仅导入 Qt Core。Widget 和 Service 增加对已有 Qt Core 依赖中 `MSVCP140.dll` 的直接导入，Service 另直接导入其已有 UCRT 字符串 API 集。这两项原已由 Qt Core 引入。Release 沿用 qtmain 的 LNK4099 警告。 |
+
+首版交付时，B03 全新 Sol 代码审查和 B04 另一位 Sol 的同版独立验证待执行。C、F02、I01、I02 及实际发布由各自任务留证。
+
+### B03 首轮代码审查与本轮设计处置
+
+`code_review_008b` 于 2026-12-27 对 `.build/work-008b` 的 B02 进行静态审查，结论 `CHANGES_REQUIRED`。基准 `e2f511f`，受审三份文档 SHA-256 前 12 位依次为 `08E3985841AF`、`896FF04EA586`、`58C4F3AFFE8A`。实施文件为上方 B02 清单 14 项，另有任务记录。下列为 `t04a_design` 同日在 B 副本的设计修订，未改已验 A 或 B 实施文件。复审版本随本轮清单交付。后续逐次追加方案审查、实施版本、代码复审和独立验证结果。
+
+| 意见 | 复现与影响 | 处置及待验范围 |
+| --- | --- | --- |
+| K · AC-05、AC-09、AC-10 | `translation_session.cpp` 只检查基类已经回退后的文字。同上下文和 `Open %1` 缺少 `tray-action` 可借用空注释译文。Qt 编译又可能省略首项注释。 | B2/B3 保留生产逻辑键、核对 A4 快照中的物理键。V2-R K、F02 第 5 项。仅复用 A 的 `readTs` 和 `CheckedCatalog`。若需改 A 接口、守卫或 QM 格式，须先单列 A 后续规格、独立审查并验证，不能在 B 直接改动。 |
+| P · AC-04、AC-05、AC-09、AC-10 | `catalog_source.cpp` 转换分隔符后直接打开，约 238 字符的实际目录可使两个译本超限而程序本身仍可启动。 | B1/B4 明确扩展绝对路径与原错误分类。V2-R P、F02 第 6 项，路径转换、本地进程与实际 UNC 分开记录。 |
+| 后续 X · AC-11 | 009 A 的共享入口、管理线程和 004 直接退出入口有差异。 | 与 `t02c_design` 对齐 X01–X04 和 VX，独立于本轮 K、P。未审、未实施、未验证。 |
+
+### B02-RK 消歧键交付
+
+`review_008` 于 2026-12-27 对 B01-R 的 K、P、V2-R 和 F02 设计分别给出 `PASS`。受审 `spec.md`、`plan.md`、`tasks.md` 摘要前 12 位依次为 `C223F8000961`、`194F6B379036`、`4CFB34884E99`。修订在 `.build/work-008b` 完成，HEAD 为 `e2f511f32e4fd6a2a5dc48b344101ff88b6f9498`。两项均基于上文 B02 首版交付，其任务记录摘要前 12 位为 `58C4F3AFFE8A`。
+
+K 先于 P 实施，共 17 份实施增量。生产使用经 A4 检查的应用 QM 建索引，物理显式键直接命中，省略注释的记录按完整 TS 的逻辑键和摘要唯一归属。构建图为 Qt Core 键表工具和 TS → 每配置的私有生产头 → 翻译静态库 → Widget、Service。英文产品只使用空逻辑键表。测试用同一工具生成独立键表，并用同版 `lrelease -nounfinished -nocompress` 编译六套合成 QM。
+
+| 相对首版 B02 的实施路径 | SHA-256 |
+| --- | --- |
+| `apps/windows/motedeck-cpp/src/CMakeLists.txt` | `6553D39FD35DA93B821DEF18F0C51FCDE71CD44FC74E68518460E0196FF0307F` |
+| `apps/windows/motedeck-cpp/src/app/resources/GenerateCatalogKeys.cmake` | `78847B5229F21F711AD06C498AEFA8BB2EE474224313963EBEAE43071B91C4A6` |
+| `apps/windows/motedeck-cpp/src/app/resources/application_key_index.cpp` | `AC5DF42615E5129655CFC8C47EC901EB874559A60173253D45FA29F425018191` |
+| `apps/windows/motedeck-cpp/src/app/resources/application_key_index.h` | `BF40260C5886EE89934D1251A67C15DBBD8AB0E9EF74E0BF71BECB5810EECCD1` |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_loader.cpp` | `249A93AB80DA52ED134EDD2F19AA4FA2152622C2AB4647192BB44CE7EE87F0F2` |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_loader.h` | `7B3C7B76CFF02B90FBB1E529475D5ED0D0872372F69E5C3B45237ED519F85DC2` |
+| `apps/windows/motedeck-cpp/src/app/resources/translation_session.cpp` | `A2C99FE949B4FBB621CCF87F0193273A65209D048D79769A5B885415AEA9A737` |
+| `apps/windows/motedeck-cpp/tools/translations/catalog_keys.cpp` | `C3BCE4756E38D42CC783C3BCB22AD818DBDA8356DBE520FAFE7F8A62995824AC` |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | `066061BD2DFBE7ED9EEF839BAA96F1E076956D923A1B6805F3F0391B6C1D91E8` |
+| `apps/windows/motedeck-cpp/tests/resources/exact_key_tests.cpp` | `E7AA4731B4DD9775ED1705B145A64430C2775D47ECA954F0FCB4E96EF94D1538` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/full.ts` | `1ADD1A89241CBF39E14E6F9B52FBAAE6ECCFC85AD646E6DBD38F072A584191F1` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/no-action.ts` | `036ECD9DDF12F7CCFAAA2E54CAD3AD90806181013C9234007BB47561BCF2BF51` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/no-default.ts` | `415BC696E1B4367F22E4CBB6B94B48449C5AF069F8FE132322F4D43701D419EB` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/no-first.ts` | `A010D6FBC0339E406541070C1A72BE8E0E3180B4FC0E9C19CCC444C4072842B4` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/no-second.ts` | `F360CF37520A8BEA54E14DE57383FC304010ACE7FC1E36C017F423C00AF3E062` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/explicit-sibling.ts` | `43C5EBE6F2225EC0CB24BDFE5E17719648C3763A86D5DEB4624C0FF3D6D63829` |
+| `apps/windows/motedeck-cpp/tests/resources/keys/expectations.tsv` | `6328730F496B1F8D52369F8F6C65B7EEB44D749A7EE9A0803E559FBD977AE998` |
+
+- 中英文 Debug、Release 的 `cmake --build $build --config $mode --parallel 5` 和全量 CTest 各 13/13（`.build/b02-{zh,en}/rk-*.log`）。`ExactKeys` 对照首版 Qt 缺省重试，验证两种缺键方向、空注释、未知注释和停止后英文。`StrippedComment` 验证反字典序的省略位置、单一带注释键、同文完整组、同文歧义的 `BadEntry` 以及物理注释明确的兄弟项。英文读取任务次数为零。
+- 在本副本的 `.build/rks` 中加入合成的可提取带注释调用，显式维护、补译后核对 18 条。用正式生成表与真实加载器检查完整及仅漏 `tray-action` 的部署副本，两个测试均通过。改消歧译稿后私有头和 Widget 更新。改无消歧译文后仅 QM 更新，私有头和 Widget 的摘要与修改时间一致。TS 截断时单建 `motedeck_translations` 失败，诊断指出输入 XML 错误，恢复后目标和显式检查通过。独立构建树分别只建 Widget 或 Service，各自的 Debug、Release 都得到二份原名 QM。证据见 `.build/rk-source-selfcheck.log` 与 `.build/rks-w/rk-malformed.log`。
+- 原受审生产 TS 仍为 17 条，SHA-256 为 `BF7E66B8000007F1D7F701F95AFD063BFF3D96EF9B0BA3872ACA91F04443B599`，UTC 修改时间为 `2026-12-26T21:14:16.9164232Z`。原 A 工具、守卫、TS 和 QM 部署协议沿用 A04。
+
+### B02-RP 长路径交付
+
+P 相对首版 B02 有以下 3 份实施增量，与 K 路径集合无交集。路径转换只接受捕获的绝对安装目录与受限目录项，按 Win32 扩展盘符或 UNC 路径打开。生产读源保持无参工厂和原错误分类。
+
+| 相对首版 B02 的实施路径 | SHA-256 |
+| --- | --- |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_path.h` | `38B2C355FFD637547D9C0B20A88E572464B2AB71E804F99C6925FEA20AE2C130` |
+| `apps/windows/motedeck-cpp/src/app/resources/catalog_source.cpp` | `DC6CC74AF90118C5AD52B46BBBDA64B090730747BE9C9B900912D576D6370787` |
+| `apps/windows/motedeck-cpp/tests/resources/translation_session_tests.cpp` | `A123BD307E3D405F44BA9D44C27A0F72C64A48143995D467938BD2C498473C0C` |
+
+在隔离的 `.build/rps` 源码副本核对共享源文件恢复为 B02 的原摘要，只保留 P 增量。中英文分别在 `.build/rps-zh` 和 `.build/rps-en` 单建资源测试。以 `--gtest_filter=TranslationSession.Deployed*:*LongDirectory` 运行四种组合，各通过 3 项。子进程只执行一个 `DeployedPair` 并退出 0。本地安装目录、短名程序、Qt QM 和应用 QM 分别为 238、244、263、269 个 UTF-16 代码单元。工作目录含两个同名无效文件。中文两份长路径文件实际打开，英文两角色零读取。盘符和 UNC 前缀的纯路径用例通过，真实 UNC 属 F02 待实测。证据见 `.build/rps-{zh,en}/p-*-cases.log`。
+
+### B02-RK/RP 合版交付
+
+合版以两份实施清单的并集为准，共 20 份实施文件，另含本页任务记录。K 和 P 的源码摘要与各自清单一致。独立代码审查可分别使用本副本内的 .build/review-k 和 .build/rps。B01-R 受审的 `spec.md`、`plan.md` 摘要保持一致。实际代码复审和独立验证分别交 B03、B04。
+
+仍用原 B02 的 Qt 5.13.2 MSVC x64、CMake/CTest 3.24.2、VS 2022 v143 x64、Windows SDK 10.0.26100.0、固定 GoogleTest v1.14.0。合版中英文 Debug、Release 各执行全量构建、`motedeck_check_translations` 和 CTest。四次分别检查 17 条译文，各通过 16/16。四个真实入口共 16 次启动均在 10 秒内正常退出。证据见 `.build/b02-{zh,en}/combined-*.log`。
+
+| 语言 | Widget Release 字节（相对 B02） | Service Release 字节（相对 B02） | 两份外置 QM 合计 |
+| --- | ---: | ---: | ---: |
+| 中文 | 104,960（+15,360） | 98,816（+14,848） | 118,418 |
+| 英文 | 95,744（+14,336） | 90,624（+13,824） | 0 |
+
+Receiver、Watchdog 的 Release 均为 14,336 字节。`dumpbin /DEPENDENTS` 显示 Widget 直接导入 Qt Widgets 和 Core，三后台程序仅直接导入 Qt Core。Release 键表生成工具为 40,960 字节，位于构建工具目录。Release 沿用 qtmain 的 LNK4099 警告。B03、B04、C、X、F02 和实际日志接线的验收状态见各任务。
+
+### B03 分项首轮结论与 P 测试数据修订
+
+`code_review_008b` 于 2026-12-27 独立复审 K、P 及合版。交审三份文档的 SHA-256 前 12 位依次为 `C223F8000961`、`194F6B379036`、`D16DD0FDA810`。K 的结论为 `PASS`。P 与合版为 `CHANGES_REQUIRED`。唯一修改项是 `DeployedPair` 将两条中文期望写入测试源码，须按 A2 和 V2-R P 改用独立 UTF-8 数据。
+
+P 的测试修订复用 A04 的 `tests/resources/catalog_expectations.tsv`。CTest 的普通配置目录会在资源测试构建时把表放到可执行文件旁。`LongDirectory` 把同一份表复制到短名子进程旁，`DeployedPair` 只以自身程序目录定位表，并按上下文与源文选取对应语言列。K 的隔离审查版本沿用上一个清单。下表列出当前 P 和合版相对上一轮的两份文件，两者的 CMake 摘要分别记录。
+
+| 实施文件 | P 独立版本 SHA-256 | K/P 合版 SHA-256 |
+| --- | --- | --- |
+| `apps/windows/motedeck-cpp/tests/CMakeLists.txt` | `4750B51BF2C2866E3514687893CC794AA756E565CD926144D8B45AC026258D69` | `C94C91EA2AF9C0FE2059C0B2847EF332A64697F7A29911E80DE000EE3E3ED6BE` |
+| `apps/windows/motedeck-cpp/tests/resources/translation_session_tests.cpp` | `2A710EE3959674F110E2A3D3F109DE03AFF799D28588D808EF1C43570A13C682` | `2A710EE3959674F110E2A3D3F109DE03AFF799D28588D808EF1C43570A13C682` |
+
+P 独立审查副本为 `.build/rps`。中英文 Debug、Release 单建资源测试，各通过 `DeployedPath`、`DeployedPair`、`LongDirectory` 三项。合版在原中英文构建目录重跑两配置的全量构建、显式译文检查和 CTest，各通过 16/16 并核对 17 条应用译文。各配置随测试部署的 TSV 摘要均与 A04 原件 `8B8EB874AAB3AC0C55FAADA7B5BB45CED9897C7FA7B1B5C68866EA1535E12528` 一致。证据为两组构建目录中的 `rp1-*.log`。P 和合版的 B03 修订复审待执行。
+
+### B04 独立验证记录
+
+2026-12-27，verify_008b 在隔离副本 .build/work-008b 验证 B04，结论 PASS。基准 e2f511f，验证前 spec.md、plan.md、tasks.md 的 SHA-256 前 12 位分别为 C223F8000961、194F6B379036、C3487D73CB18。code_review_008b 在 P 改用独立 UTF-8 期待表后对 K、P 及合版的 B03 结论均为 PASS。对照 A02-R、B02、K/P 增量和最终修订，核对合版 41 份实施文件的 SHA-256，包含本轮 B 的 K/P 合版增量 20 份。另核对只读的 .build/review-k 和 .build/rps 中独立分项实施清单。同版使用 CMake/CTest 3.24.2、VS 2022 v143 x64、MSVC 19.44.35214.0、SDK 10.0.26100.0、Qt 5.13.2 MSVC x64。MOTEDECK_GTEST_ARCHIVE 指向只读固定归档，SHA-256 为 8AD598C73AD796E0D8280B082CEBD82A630D73E73CD3C70057938A6501BBA5D7。证据路径相对隔离副本。
+
+| 方法与 AC | 独立执行及结果 |
+| --- | --- |
+| V0、V1 · AC-10 | 在 .build/vb/{zh_CN,en} 按 V0 新建 VS 多配置树，中文用缺省、英文显式 -DMOTEDECK_DEFAULT_LANGUAGE=en。四种语言和配置组合的全量构建、motedeck_check_translations、CTest 发现、四个分组及全量均退出 0。每组发现 16 项并通过 16/16，core、buttons、resources、ui 分别为 3、1、9、3，无跳过或超时。每次显式检查核对 17 条，同前缀独立 lrelease -nounfinished -nocompress 的 QM 与生成文件逐字节一致。resources.Catalog.SourceAndDeployment、resources.Catalog.PlaceholderSyntax 四次均通过。受审 TS 的 SHA-256 恒为 BF7E66B8000007F1D7F701F95AFD063BFF3D96EF9B0BA3872ACA91F04443B599，UTC 修改时间恒为 2026-12-26T21:14:16.9164232Z。普通构建无 lupdate，VS 项目显示应用 QM 的唯一生成目标 motedeck_qm。中文 bin、tests 各配置目录中的应用与 Qt QM 分别为 1,078 和 117,340 字节，摘要各自与生成文件和 Qt 原件一致。英文 bin、tests 无译本部署目录。证据见 .build/vb 各配置日志与 artifacts/。 |
+| V1 单目标、维护与 V1-R 回归 · AC-10 | .build/vs 的两个新树分别只建 MoteDeckWidget、MoteDeckService，各跑 Debug、Release 首建及重建，均退出 0，另一程序未生成。每轮两份部署文件、键表和程序的摘要及时间一致。只在 .build/vsrc 的临时源码副本执行显式更新，无修改的首次维护保留原 TS 摘要和时间。加入头、C++、UI 各一项，恰三项待译，补齐后显式核对 20 项，lconvert 回读三条与期待一致。截断 UI 令原始 lupdate 退出 0 并报告解析错误，仍提取 17 键，显式检查和维护分别退出 1，原稿摘要及时间一致，修复后均退出 0。非法占位符、活动长度变体分别退出 1，恢复后各通过 17 项。停用长度变体合法，仍为 17 项且 QM 摘要一致。证据见 .build/vs/<角色>/<配置>-proof.log 与 .build/vf/ 各相应日志。 |
+| V2 · AC-04、AC-05、AC-09 | 四种组合均通过 ServiceBeforeMenu、WidgetBeforeWindow、Lifecycle、Diagnostics。Core 菜单和离屏小窗均在就绪后首次取词，重建取词对象仍符合双语期待。实际 QDialogButtonBox::Cancel 中文为“取消”，英文与清理后为 Cancel。两套区域和不同工作目录模拟通过。记录器证实中文 Widget 按 Qt、应用各读一次，Service 只读应用，英文两角色零读且只报一次英文正常终态。真实读取在工作线程，装卸和通知在应用线程，终态后一次就绪，重复启停不重复通知，销毁消费者后逆序卸载。四个正常入口在隔离目录用 Windows 平台插件启动，共 16 次退出 0，最长 316 ms，低于 10 秒上限。证据见 .build/vb 各配置的 resources、ui 日志与 artifacts/startup-dependents.tsv。 |
+| V2-R K · AC-05、AC-09、AC-10 | K 独立新树 .build/vkp/k-{zh_CN,en} 对每配置单建 motedeck_resources_tests 并用 CTest -R 运行 ExactKeys、StrippedComment，四组各 2/2。复现无守卫 Qt 对缺少的注释误取缺省项。正式会话通过真实注册器验证两方向缺键、空及未知注释、参数代入、完整同文、删减后的歧义 BadEntry 及可识别兄弟项。英文全源文且零加载。K 入合版后重跑相同定向用例。另在 .build/vsrc 添加独立带注释合成词，经显式更新、补译和检查得到 18 键。Debug、Release 的真实生产索引、正式加载器分别通过完整、仅缺 tray-action、恢复三个检查，缺项只让该项回到 Open MoteDeck。分建 Widget、Service 的两种配置均生成正确私有表及两份 QM。改消歧译文后表与程序更新，改普通译文仅更新外置 QM，表和程序的摘要、时间一致。两配置单建 motedeck_translations 时截断 TS 均以键表 XML 错误退出 1，恢复后该库与 18 项显式检查通过。证据见 .build/vkp 的 cases 日志、.build/vb 的 v2r 日志及 .build/vf/matrix.log、real 和 malformed/recover 日志。 |
+| V2-R P · AC-04、AC-05、AC-09、AC-10 | P 独立新树 .build/vkp/p-{zh_CN,en} 每配置单建资源测试并用 CTest -R 运行 DeployedPath、DeployedPair、LongDirectory，四组各 3/3。合版四组定向各 5/5。盘符和 UNC 的纯路径拼接、扩展前缀和非法目录检查通过。本地安装目录、短名 b.exe、Qt QM、应用 QM 实测分别为 238、244、263、269 个 UTF-16 代码单元。不同工作目录放两份无效同名诱饵，子进程仅执行 DeployedPair 且退出 0。中文读取两个实际长路径文件，Service 每轮仅应用，英文两角色均零读。普通配置目录的 UTF-8 期待表摘要为 8B8EB874AAB3AC0C55FAADA7B5BB45CED9897C7FA7B1B5C68866EA1535E12528，子进程从自身目录读取所复制的表。证据见 .build/vkp 的 cases 日志及 .build/vb 的 v2r 日志。 |
+| V0/V4 范围内的依赖与防护 · AC-05、AC-09、AC-10 | dumpbin /dependents 在两语言双配置确认 Widget 直接导入 Qt Widgets、Core，三个后台程序仅直接导入 Qt Core。项目图确认翻译库仅接 Widget、Service，中文生产表仅由独立工具目标生成，英文产品无生产表依赖。校验器、测试夹具及 GoogleTest 均在独立构建目录。核对生产入口的消费者生命周期、读取前结构守卫、固定资源类别、错误码与回退路径，以及源码格式和第三方说明。四个 Release 入口均有独立 PDB，沿用 Qt qtmain.pdb 的 LNK4099。证据见 .build/vb/artifacts/targets.log、startup-dependents.tsv、dumpbin 输出及 Release-build.log。 |
+
+Release 实测及与同工具链 A04、B02 证据的差值均为字节。共享外置 QM 只计一次，测试、开发工具和 PDB 分列。
+
+| 语言 | Widget 实测（相对 A04 / B02） | Service 实测（相对 A04 / B02） | Receiver、Watchdog 实测 | 外置 QM 实测（相对 A04 / B02） |
+| --- | ---: | ---: | ---: | ---: |
+| zh_CN | 104,960（+84,480 / +15,360） | 98,816（+83,968 / +14,848） | 各 14,336（均 +0） | 118,418（+0 / +0） |
+| en | 95,744（+75,264 / +14,336） | 90,624（+75,776 / +13,824） | 各 14,336（均 +0） | 0（+0 / +0） |
+
+完整 009 共用入口由 X04 验证，主仓同步与集成回归另行执行。F02 集中故障与真实 UNC 待实测，I01 真实资源日志、I02 真实托盘及 Windows 桌面矩阵、I03 发布和关闭测试矩阵均留对应节点。此次记录只关闭 B03、B04，008 的后续任务按各自条件推进。
+
+### X01 首轮联审与本轮方案修订
+
+`review_008_009_entry` 于 2026-12-27 对 008、009 X01 分别给出 `CHANGES_REQUIRED`。首轮两侧 `spec.md / plan.md` 的 SHA-256 前 12 位分别为 008 的 `C223F8000961 / 194F6B379036` 和 009 的 `3635E890292F / 6525A0E889E5`。当时两侧任务记录仍在追加，未锁定任务清单摘要。008 本轮修订以 `.build/work-008b` 的 B04 闭合记录为输入，基准 `e2f511f`，修订前 `tasks.md` 前 12 位为 `637A68E868DA`。本次 `t04a_design` 仅修订 X，与 `t02c_design` 对齐约定，A/B 证据和原有行为保持。两侧新文档版本和独立复审结论待交审登记。
+
+| 首轮意见 | 008 修订与复审点 |
+| --- | --- |
+| X-R1 · 资源异常与交付失败可混淆 | AC-11、方案 X/D 和 VX 区分真实取值与代理交付，按两个条件准入。核对失败锁存、释放 promise、独立回收通知、三种次序、进程终态与日志。 |
+| X-R2 · 停止后可能迟收或两线程互等 | X 第 5、6 项和 VX 早停矩阵要求应用线程当场停止并响应独立事件。核对受理未启动、读取中、两条事件循环、通知交界、安装重入和安全析构。 |
+| X-R3 · 真实部署和消歧夹具混用，交付检查不全 | X 的链接工厂、X02 自查、X04 和双方 VX 指定真实 17 词与四份隔离译本的不同判据，分开核对资源信号和宿主准入。 |
