@@ -27,7 +27,7 @@
 | `classifyName(u16string_view)` | B 将带长度的 Windows 名称交给 A 的纯函数。按下述两种旧版规则分别返回分类。缺名等同空串。 |
 | `CatalogView` | 阶段 `Never / Refreshing / Ready / Failed / Cancelled / Closed`、可空的 `Failure`、只读有序候选和仅 Ready 持有的 `Round`。每行仅含 `EntityKey`、固定档案、两种名称的出现位和连接观察值。不可外部构造有效 Round。 |
 | `checkChoice` | 成功只返回 `Eligible`，失败返回原因。每次复核调用者传入的完整键、档案和轮次，不能依据可修改行、下标或短标签。 |
-| `matchSelected(batch, profileId, key)` | 在已明确选定目标的前提下，给 B 的实机复核和 C 的接口核对返回 `SelectedObservation{key, nameMask, link, endpointCount}` 或 `Failure`。没有反向生成候选或可复用授权的接口。 |
+| `matchSelected(batch, profileId, key)` | 在已明确选定目标的前提下，公开结果仍为 `SelectedObservation{key, nameMask, link, endpointCount}` 或 `Failure`。第 4 节的工作线程内部函数复用同一匹配实现，供 C 核对原容器。没有反向生成候选或可复用授权的接口。 |
 
 **名称。** 沿用 [identity.normalize_name](../../apps/windows/motedeck/src/motedeck/identity.py) 和 [007 的字符约定](../007-config-compatibility/plan.md)。两端空白为 U+0009–000D、001C–0020、0085、00A0、1680、2000–200A、2028、2029、202F、205F、3000。先去两端空白，空串记 Blank。沿用 007 对照的 UCD 15.0.0。候选按 `strip().lower()`，只需将 A–Z 转小写，两名称均无字母 k。已选复核按 [旧版 _candidate_records](../../apps/windows/motedeck/src/motedeck/chromecast_device_windows.py) 的 `strip().casefold()`。除 A–Z 外，为命中这两个固定词，另将 U+017F 转为 s、U+FB05 和 U+FB06 均展开为 st。其他非 ASCII 映射无法组成这两个完整名称。逐码元与两个常量比较，折叠后必须完整相等，不需要引入新的字符表或引用 007 私有实现。两条路径对内嵌零、孤立代理项、全宽字符、内部多余空白均判 Other，不按零截断，不做规范化。以 `Chromecaſt Remote` 为例，候选为 Other，已选为 Chromecast。原名称不外传。
 
@@ -91,11 +91,36 @@ Worker 首次需要时启动，空闲在条件变量上等待，最多一项工�
 7. 名称按显式长度调用 A，保留 candidate 和 selected 两项分类。端点 ID 作为不透明值，只在工作线程内按旧规则检查不区分 ASCII 大小写的 `BluetoothLE#` 前缀并按原码元精确判重。不同 ID 分配从 1 开始的本批编号，空 ID 或内有零字符视为缺 ID。B 不把 ID 或原名传给 A，不拼接设备地址。完成批次即释放临时索引。
 8. 合成源与真实源遵守同一内存上限。配对原始行最多 4096，单个 ID 或名称最多 32768 个 UTF-16 码元，索引内持有的不同 ID 合计至多 4 Mi 个码元。分配前检查数量、累加与字节乘法。超限或分配失败为 Capacity。此为新增异常输入保护，正常候选容量仍按去重后 128 个容器判断，不按原始行截断。
 
-B 加入 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。C 复用同一工作线程内的 `read` 与 `matchSelected`，无需在已有槽内再启动槽。匹配成功的内部值额外持有规范容器供同一工作内比较，B 对外结果仅含第 2 节的观察值。任何外部输入不得直接构造“已匹配”的容器证据交给 C。
+B 的 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。B 独立版本对外只给出观察值。C 在自己的工作线程和请求槽内重用同一次配对读取、匹配和可选的名称核对。任何外部输入不得直接构造“已匹配”的容器证据交给 C。
+
+### 第 4 版 · C 所需的私有配对接口
+
+第 2 版预留了规范容器的内部交接。实际 A 的 `paired.cpp` 以 16 字节 UUID 为 `Inventory` 的键，成功后公开的 `matchSelected` 已丢弃该键。实际 B 的 `readBatch`、`confirmUniqueName` 和 `formatGuid` 只在各自翻译单元内可用。C 只比较实体键会漏掉跨来源的矛盾。重新枚举会把不同时间的观察拼在一起，复制 A、B 规则又容易让普通复核和接口检查出现分歧。以下改动随 C 交付，保留 A、B 的公开签名和既有行为。
+
+**A 负责匹配和归属。** 在 `device/discovery/selected_match_p.h` 声明 `motedeck::device::detail` 内的下列值和函数，实现在已有 `paired.cpp`。下文各路径均相对 C++ 工程的 `src/`。
+
+| 工作侧类型或函数 | 约定 |
+| --- | --- |
+| `ContainerBytes`、`ContainerOwners` | 前者为 `std::array<std::uint8_t, 16>`，顺序与规范 UUID 文本的字节对一致。后者按完整键文本和规范 UUID 分别建有序索引，各自持有对侧值。每项用自有存储，按完整值判等，不能保留 `Inventory`、行、字符串视图或系统对象的引用。 |
+| `SelectionScope`、`SelectedMatch` | 范围为 `ObservationOnly` 或 `ForInventory`。成功值持有 `shared_ptr<const SelectedObservation>` 和 `shared_ptr<const ContainerOwners>`。前者始终有效。后者只在 ForInventory 成功时有效。失败用 `Failure`，两者组成 `MatchResult`。移动结果不分配，禁止把 MSVC Debug 下可能分配的容器按值穿过无抛边界。 |
+| `matchSelectedImpl(batch, profileId, target, control, scope) noexcept` | 前四项类型同已有 `matchSelected`，末项为 `SelectionScope`，返回 `MatchResult`。将已有匹配主体移入该函数。公开函数固定 ObservationOnly 并投影为原 `SelectedResult`，B 的普通复核也用此模式，均不创建归属索引。候选构建不变。 |
+
+沿用 `validateRequest`、`collectInventory` 和 `observeSelected` 的顺序、错误及容量。仅当已选观察成功且为 ForInventory 时，在原 `Inventory` 析构前，复制本批每个有效配对容器的 `entry.first` 和 `entry.second.key.text` 到两项索引。保留非目标容器用于发现跨来源矛盾，不带端点、名称和无效行。索引各至多 4096 项，不按候选 128 项截断。逐项检查 `control`，两个方向均须一一对应。矛盾为 Match/IdentityConflict，无法取得已选观察或其容器为 Match/Unconfirmed。构造失败丢弃全部局部值，分配异常为 Match/Capacity，其他异常为 Match/Unexpected。成功前检查已选完整键确为目标并在两个索引内互指。不得为取得 UUID 再验算一遍配对记录。宿主对候选的另一次归类仍按第 7 节。
+
+**B 负责一次读取和同批确认。** 在 `platform/windows/device/paired/paired_work_p.h` 声明 `motedeck::device::paired_detail` 的两个工作函数。只允许下列同步调用，无新线程、时钟、回调或缓存。
+
+1. `readSelected(PairedSource* source, const config::EntityKey& target, std::optional<NameClass> requiredUniqueName, const QueryControl& control, detail::SelectionScope scope) noexcept` 返回 `detail::MatchResult`。在 `selected_query.cpp` 提取既有 `ReadSelected` 的工作主体。B、C 各自的槽持有源和目标，受理阶段按第 3 节核对外来档案和键，工作内只用 `kRemoteProfileId`。B 调 ObservationOnly 并投影，C 调 ForInventory。空源为 ReadPaired/Unexpected，非法名称位为 Match/Unconfirmed，均不读源。按原序调用 `readBatch` 一次、检查中断、保留源首错，成功分支空批次指针为 ReadPaired/Malformed。只对本批调用一次 A 的 `matchSelectedImpl`。指定分类时还须对同一批和观察调用原 `confirmUniqueName`，不得放宽候选门槛。若失败，连同归属表一起丢弃临时成功值。普通查询不做此项。返回前释放批次，保留原错误转换与第 3 节的结算顺序。
+2. `projectGuid(const GuidFields&) noexcept` 在 `paired_source.cpp` 用 B 现有 `formatGuid` 生成精确 36 字节的分组文本，连同 `ContainerBytes` 以固定数组返回。字节取 Data1、Data2、Data3 的 4、2、2 个字节，各字段高位在前，末 8 字节按 Data4 原序。字段复用 `ble_api.h` 中已有的 `GuidFields`。C 逐字段装入，禁止结构内存转储、依赖结尾零或拼接第二套 UUID 文本。配对侧的属性读取与字符串入口不改。HID 侧键只由 007 公开函数从同一分组文本取得。
+
+上述私有头只供对应实现、C 的工作实现及其离线测试显式包含，不经公开头转引，不安装。A 保持纯 C++ 与原实体 API 的边界。B 无需依赖 C。所有公开 start、poll、匹配结果、宿主事件和线上协议均不增加 UUID、归属表、证明入参或测试开关。
 
 ## 5. C · 已选容器和 HID 节点
 
-`src/platform/windows/device/hid/` 的 `SelectedInterfaces` 复用请求槽，每轮只接收明确档案和完整目标键。内部 `inspectSelected` 先调用 B 取得新批次，使用 A 在工作线程生成本轮容器证据。失败立即停止，HID 枚举次数为零。成功才通过可注入的 `HidInventoryApi` 枚举当前本机接口。由 `associateInterfaces` 执行下面的去重、比对和拒绝逻辑，输入为归一化记录，不依赖系统窗口、按键报告或配置文件。
+`src/platform/windows/device/hid/` 的 `SelectedInterfaces` 复用请求槽，每轮须有明确档案和完整目标键。内部 `inspectSelected` 调第 4 节的 `readSelected`，不调用 B 的异步入口、不启动第二个槽。整轮共用控制对象和第 3 节的期限。普通路径不传名称限制，手工路径按第 7 节传入。源须按第 4 节在自身清理未确认时报告清理错误并返回失败，有主错则保留主错。失败、空证据或交接时已中断均在任何 HID 调用前停止。成功时按完整目标键从只读表取得已验证的 UUID，首次调用 `HidInventoryApi` 前再次查中断。由 `associateInterfaces` 执行下面的去重、比对和拒绝逻辑，输入为归一化记录，不依赖系统窗口、按键报告或配置文件。
+
+**同轮核对。** 每条活动接口先按本节完成容器类型和长度检查，调用 `projectGuid`。NULL、Root 按下文专门规则处理。其余调用 `entityKeyFromContainer`，Capacity 为 Container/Capacity，意外拒绝合法非保留值为 Container/Malformed。沿用先路径、后节点的一致性检查，再将该键和 UUID 同时比对本轮配对索引和已登记的 HID 归属。任一方向已登记但对侧不同，均为 Container/IdentityConflict，不读任何节点型号或状态。两值完全一致可重复。两值都未登记则记为独立 HID 归属，仍须参与后续冲突核对。HID 自有索引同样双向，至多 4096 项，与配对上限分开。归属登记分配失败为 Container/Capacity。只有两值都等于已选目标时才进入目标节点集合。其他容器即使型号相同也排除。
+
+将上述双向比较作为 C 内部纯判断，接受归一化值和本轮索引。仅测试该判断时可直接构造矛盾的合成键值对，无需改变 007、替换真实转换或给外部调用者传入证明的能力。归属表及其索引不进入 `LocalInterfaces`，正常、异常、迟到或撤回时均在同一工作调用内释放，随后才能交槽结算或确认排空。超时或撤销已先结算时按第 3 节丢弃迟到负载。
 
 ### 只查元数据
 
@@ -165,11 +190,13 @@ B 加入 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。C �
 | B | `motedeck_windows_paired` 在 `src/platform/windows/device/paired/`。公开链接 A，私有 `windowsapp` 用于 C++/WinRT。Windows SDK 提供头和导入库，不引入 NuGet 或 Python WinRT。 | `motedeck_windows_paired_tests`，`tests/device/paired/`，前缀 `paired.`。增加只查配对的手工宿主。 |
 | C | `motedeck_windows_hid_inventory` 在 `src/platform/windows/device/hid/`。公开链接 A，私有链接 B、`setupapi`、`cfgmgr32`、`hid`。 | `motedeck_windows_hid_inventory_tests`，`tests/device/hid/`，前缀 `inventory.`。只给同一手工宿主补充 HID 复核模式。 |
 
+第 4 版在 C 的工程副本内将第 4 节两份私有头分别登记到 A、B 原静态库的源清单。除这两份新头，只允许调整 A 的 `paired.cpp` 和 B 的 `selected_query.cpp`、`paired_source.cpp` 中上述内部交接。测试增量归 C，可在 C 测试目标私有链接 B 及复用原分配、隐私夹具。保留原 A、B 各自的目标和控制台测试。无需新库、公开包含目录、编译开关、运行时或包文件。对照 C 接入前的 B 基线，另列 A、B 静态库、测试与手工宿主的实际字节及导入变化。封存 B 的源码和实机宿主保持独立，不以 C 版替换。
+
 所有静态库使用 `motedeck_configure_library`，新增自动测试在现有测试分支用 `motedeck_add_test`、私有链接对应库和 `GTest::gtest_main`。需跨进程断言输出时测试夹具由本组负责，不能在产品入口增加探针。沿用 PRE_TEST、发现和用例各 30 秒，GoogleTest 关闭时所有测试及实机宿主均不存在。原 core、buttons 独立测试无 Qt 依赖。007 已有 Qt Core 供实体键使用。Windows SDK 的导入库只在对应平台静态库声明，首次链接后核对实际导入。SetupAPI 使接口和节点来自同一查询，避免解析路径。仅按设备名称、硬件 ID 或使用快照外部工具不能确定容器归属。无需额外蓝牙服务、HID 读权限、驱动、第三方包或许可。若现有 SDK 无法提供所需头库，记录编译阻塞，另审构建变更。
 
 ### 独立实机宿主与离线控制测试
 
-`tests/device/manual/` 仅在 BUILD_TESTING 下以 `add_executable(motedeck_device_probe EXCLUDE_FROM_ALL ...)` 和 `motedeck_configure_target` 生成控制台程序，输出到 `tests/$<CONFIG>/`，不登记 CTest，不自动执行。宿主内的具名 `runProbe` 由手工目标和 B、C 各自的测试目标以相同实现文件构建。注入权限及交互环境、输入、输出、源工厂和复核器。仅手工目标链接实际控制台与工厂组装，离线用合成替身和调用计数。权限核查使用进程令牌 TokenElevation（宿主私有链接 advapi32），核对本进程未提升、TokenSessionId 非零、TokenUser 非 LocalSystem、LocalService、NetworkService，查询返回的身份值用完立即释放，不输出。对无法判断、提升令牌、系统服务身份或非交互会话拒绝。用 GetConsoleMode 核对标准输入、输出和错误均为控制台，不回显用户输入。生产程序无任何测试参数。
+`tests/device/manual/` 仅在 BUILD_TESTING 下以 `add_executable(motedeck_device_probe EXCLUDE_FROM_ALL ...)` 和 `motedeck_configure_target` 生成控制台程序，输出到 `tests/$<CONFIG>/`，不登记 CTest，不自动执行。宿主内的具名 `runProbe` 由手工目标和 B、C 各自的测试目标以相同实现文件构建。注入权限及交互环境、输入、输出、源工厂和复核器。仅手工目标包含实际控制台与设备工厂的入口组装。B 的隔离子进程复用同一控制台输入适配，权限和配对源用合成替身，其余离线检查继续使用替身和调用计数。权限核查使用进程令牌 TokenElevation（宿主私有链接 advapi32），核对本进程未提升、TokenSessionId 非零、TokenUser 非 LocalSystem、LocalService、NetworkService，查询返回的身份值用完立即释放，不输出。对无法判断、提升令牌、系统服务身份或非交互会话拒绝。用 GetConsoleMode 核对标准输入、输出和错误均为控制台，不回显用户输入。生产程序无任何测试参数。
 
 1. B 只接受一个 `--paired`，C 另允许一个 `--interfaces`。参数、权限或控制台不合格退出 2。用户选定一种固定名称分类并明确首次同意只读检查后才创建源和刷新。取消、EOF 或无效选择退出 3，零次设备查询。
 2. 首轮只查配对。按候选名称位过滤，目标数量非一、第二次确认拒绝或丢失交互条件立即停止。前两者退出 3，交互环境失效退出 2。均无第二轮及 HID 调用。不得用其他设备信息或短键帮助猜测。
@@ -177,3 +204,29 @@ B 加入 `SelectedQuery` 复用第 3 节请求槽和第 2 节已选规则。C �
 4. 成功取得观察退出 0，任何查询失败或到期退出 4。所有出口均先关闭已建所有者并等待本地工作结束，清理未确认优先退出 5。操作仍未返回的阶段不得提前退出。允许输出操作种类、固定名称分类、目标数量、配对布尔、连接三态、同容器核对布尔、节点正常布尔、去重前后接口数、VID/PID/REV、阶段、原因、系统错误域与码、清理结果。不能输出其他设备详情、输入原文、地址、键或路径。实际命令和逐项判据见[任务清单](tasks.md)。
 
 **体积。** 不向发行目录添加静态库、测试或宿主。各项在相同工具链、相同其他提交的 Release 目录前后列出四个入口、符号、依赖、静态库和测试文件大小。预期新增分发文件及四个入口的链接增量为零，异常差异逐一归因。T05b、T05c 链接后重新实测 Receiver 与 Service 的代码及导入增量。安装包、许可与干净机交 [001 T08](../001-client-conventions/tasks.md)。本项无翻译或 QSS 变化。英文标识、注释、具名线程函数及 RAII 遵守 001。
+
+## 8. B-R2 · 临时输入模式与在途取消（第 3 版）
+
+本节仅细化第 7 节手工宿主及 B 的隔离测试，覆盖 AC-06、AC-09 至 AC-12。保留 A 的请求槽、B 的 WinRT 操作、两次同意、退出码、普通权限门槛及 C 的接口。后续 C 宿主复用相同的控制台入口。没有新增设备能力、配置项、启动参数或线上协议。
+
+### 为什么需要临时模式
+
+Windows 的 [Ctrl+C 和 Ctrl+Break](https://learn.microsoft.com/en-us/windows/console/ctrl-c-and-ctrl-break-signals) 在常规模式下由进程处理器接收。关闭 `ENABLE_PROCESSED_INPUT` 时，Ctrl+C 改为进入[输入缓冲区](https://learn.microsoft.com/en-us/windows/console/console-input-buffer)的按键记录。首轮和复核等待期间没有提示读入，只有标志轮询。额外读取按键可能消耗用户留给后续提示或命令行的内容。拒绝全部原关控制台又会缩小可用范围。选择在手工宿主生命周期内按需启用处理位，保持原有处理器和控制者撤销路径。
+
+### 进入、执行、退出
+
+1. **处理器。** 沿用 [SetConsoleCtrlHandler](https://learn.microsoft.com/en-us/windows/console/setconsolectrlhandler) 装上本进程具名处理器并解除继承的忽略 Ctrl+C 状态。仅对 CTRL_C_EVENT、CTRL_BREAK_EVENT 原子锁存取消并返回已处理。只访问具有进程寿命的标志，不触碰请求、控制台、日志或栈对象，不在回调中等待。不得清除已到达的中断或在复核时重置。注册或启用失败不查询。控制者在全部查询及模式收尾后才移除已安装的处理器。进程退出不产生依赖此属性的后续子进程。
+2. **先核对环境。** 参数、普通权限、交互会话及三个标准流按第 7 节核实。未通过不改模式。首次提示前在同一进程用 [DuplicateHandle](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-duplicatehandle) 创建不可继承、同访问权的 stdin 副本，原句柄由宿主环境保留。复制失败、读不到原始模式或实际非控制台输入均停止。不得用 `CONIN$` 重新打开、重定向标准流或绕过权限。副本只解决收尾时原句柄失效的问题，[模式仍属于同一输入缓冲区](https://learn.microsoft.com/en-us/windows/console/console-modes)。
+3. **临时启用。** 输入适配在控制者线程独占本次副本与清理责任。通过 [GetConsoleMode](https://learn.microsoft.com/en-us/windows/console/getconsolemode) 读取 `initial`。若处理位原开，不调用 SetConsoleMode，也不在退出时重写。原关则先记录“已尝试修改”，用 [SetConsoleMode](https://learn.microsoft.com/en-us/windows/console/setconsolemode) 写入 `initial | ENABLE_PROCESSED_INPUT`。成功后复读，确认该位已开。设置失败、复读失败或位未开启都不发起查询，仍走第 5 步。此时已经明确读到的中断按原取消路径处理。准备输入模式不代表用户同意查询。
+4. **沿用一次结算。** 提示期间以有界等待配合中断标志，保留提示读入时对已有 `0x03` 记录的处理。每次提示读入后先核对当前三个标准流，再判断中断、EOF 或同意。进入首轮、进入复核、轮询等待及使用成功观察前检查标志。等待期间只检查标志和查询结果，不读取、扫描、清空或重放输入队列。控制者观察到中断时按第 3 节撤回在途工作，不再启动下一步。已结算的首错或到期保持原判，迟到成功不再交付。先收尾复核所有者，再收尾 Catalog，均经 close、waitClosed。重复中断不缩短等待，也不触发第二次清理。
+5. **显式还原。** 所有正常及异常出口都经过同一具名收尾函数，返回清理结果再决定退出码。若尝试开启过，使用原副本重读 `current`。处理位已关可直接确认。若仍开，只写 `current & ~ENABLE_PROCESSED_INPUT` 并复读确认目标位已关。禁止整字回写启动快照。还原前读取失败不得盲写。原来已开的情形无还原责任，外部关闭它也不主动重新开启。所有路径都继续关闭自有副本并注销处理器，原 stdin、stdout、stderr 不关闭。RAII 在未显式收尾时兜底，已完成的操作不重复。保留最早的清理失败，其他清理仍尽力完成。
+6. **错误优先级。** 适配准备失败或交互条件失效为 2，交互仍有效的拒绝、EOF 或用户主动中断为 3。查询已经结算失败或到期保留 4。成功观察且清理确认才为 0。任何查询清理未确认，或还原读写、核验、自有副本释放、已装处理器注销失败，优先为 5。启动设置失败但清理已确认仍为 2。不得提前报告整体清理成功。单次查询与最终清理应能区分。受控输出只使用固定状态和适用错误码，无模式值、句柄或输入记录。输出通道不可用时仍以退出码判定。
+
+该保护限于常规前台使用期间的受控退出。设置和复读是分开的系统调用，没有原子跨进程位更新。尽力保留恢复前读取到的其他位，无法辨认外部程序对同一处理位的竞争写入，也不能保证宿主被强制结束时执行收尾。不得用全局钩子、写注册表、读取无关输入或常驻监视绕开此限制。
+
+### 离线测试和目标边界
+
+- 将具名处理器、临时模式管理和 Win32 提示读入放在 `tests/device/manual/` 中可复用的测试专用实现，由手工宿主和 `motedeck_windows_paired_tests` 私有编译相同源。提供窄的模式读写、复制及清理替身，验证不了解真实控制台也可断言的失败顺序。实际设备工厂的入口组装和 `wmain` 只在 `motedeck_device_probe`，无自动测试参数。私有控制台驱动仅放在 `tests/device/paired/`，仅在 `tests/CMakeLists.txt` 登记这些测试源及必要的目标私有设置。不改变生产目标或 004 的测试发现方式。
+- 使用 Windows SDK 的 Win32 控制台 API 和 Kernel32。Windows 自带的 [ConPTY](https://learn.microsoft.com/en-us/windows/console/createpseudoconsole) 只供本轮 GoogleTest 验证真实输入事件。桌面系统需 Windows 10 1809 或更新版本及具备对应声明的 SDK。测试环境缺少所需能力时该项记录阻塞，不能跳过或转用用户控制台。仅用替身修改标志不能证实系统在输入模式原关时会送达信号。在同一测试程序的独立子进程内组合真实控制台输入、共用控制器与合成源，避免访问设备和更改父进程的输入模式。无需新测试框架、第三方运行库或驱动。手工宿主无需 ConPTY，四个发布入口的系统要求不改变。依第 7 节与 M2 核对导入和实际字节增量。
+- 父测试按 [Windows 伪控制台创建流程](https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session) 建立两对私有同步管道和独立无窗口伪控制台，不继承光标。使用扩展启动属性 `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE` 只启动自身的单个隔离用例，防止递归。父进程不附着子控制台，不转发用户输入。子进程只用合成工作、固定测试标记和受控输出，不能走设备工厂。真实输入验证只从本次私有管道送入 `0x03`，禁止向共享控制台广播或用直接置标志代替。Ctrl+Break 已有独立处理器分支，保留合成控制回归，不将 `0x03` 结果冒认为真实 Ctrl+Break 实测。
+- 分开处理输入、持续排空输出和进程等待，启动后及时释放父侧多余端点。按[关闭语义](https://learn.microsoft.com/en-us/windows/console/closepseudoconsole)，不得在唯一的排空线程上阻塞关闭。正常路径先核对目标查询已撤销、宿主返回、模式恢复和子进程退出，再关闭伪控制台并等输出结束。禁止把关闭伪控制台引发的退出当作取消成功。失败路径只回收本例创建的进程及资源，有界等待、继续排空，不能遗留后台任务或影响其他会话。详细反例及时间预算见[任务清单](tasks.md)。
