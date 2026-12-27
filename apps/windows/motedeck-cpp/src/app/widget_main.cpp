@@ -1,15 +1,22 @@
 #include <memory>
-#include <optional>
 
 #include <QApplication>
 
 #include "app/process/translation_preparation.h"
 #include "app/widget_query.h"
 #include "ui/main_window.h"
-#include "ui/theme_controller.h"
+#include "ui/shell/shell_startup.h"
 #include "ui/widget_arguments.h"
 
 namespace {
+
+class WidgetWindowSetup final : public motedeck::ui::WindowSetup {
+public:
+    bool acceptPresentation(const motedeck::ui::AppearanceRead&, const motedeck::ui::ThemeResult&) override
+    {
+        return true;
+    }
+};
 
 class WidgetResources final : public motedeck::app::TranslationRoleResources {
 public:
@@ -18,26 +25,33 @@ public:
 
     motedeck::app::RoleInitialization initialize() override
     {
-        theme_.emplace(application_, motedeck::ui::makeStyleSource());
-        theme_->applyMode(std::nullopt);
-        window_ = std::make_unique<motedeck::ui::MainWindow>();
+        using namespace motedeck::ui;
+        startup_ = std::make_unique<ShellStartup>(application_, makeStyleSource(), setup_);
+        const auto outcome = startup_->start(ShellIntent::HiddenIdle);
+        auto* window = startup_->window();
+        if (!outcome || outcome->state != ShellState::HiddenReady || !window || !window->isHidden()) {
+            releaseConsumers();
+            return {false};
+        }
         const motedeck::app::WindowState state{
-            window_->width(), window_->height(), window_->isHidden(),
-            window_->windowFlags().testFlag(Qt::FramelessWindowHint)
+            window->width(), window->height(), window->isHidden(),
+            window->windowFlags().testFlag(Qt::FramelessWindowHint)
         };
-        return {true, window_.get(), state, motedeck::app::makeWidgetQuery};
+        return {true, window, state, motedeck::app::makeWidgetQuery};
     }
 
 private:
     void releaseConsumers() noexcept override
     {
-        window_.reset();
-        theme_.reset();
+        if (startup_) {
+            startup_->stop();
+            startup_.reset();
+        }
     }
 
     QApplication& application_;
-    std::optional<motedeck::ui::ThemeController> theme_;
-    std::unique_ptr<motedeck::ui::MainWindow> window_;
+    WidgetWindowSetup setup_;
+    std::unique_ptr<motedeck::ui::ShellStartup> startup_;
 };
 
 motedeck::app::EntryResult runWidget(int& argc, char** argv, motedeck::ProcessRole role, motedeck::app::RoleCheck)

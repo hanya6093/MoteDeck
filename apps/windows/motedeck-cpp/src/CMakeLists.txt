@@ -114,10 +114,20 @@ motedeck_configure_library(motedeck_windows)
 target_link_libraries(motedeck_windows PRIVATE motedeck_common kernel32 shell32 ole32 wtsapi32 advapi32)
 
 add_library(motedeck_ui STATIC
+    platform/windows/ui/appearance_file.cpp
+    platform/windows/ui/appearance_file.h
+    platform/windows/ui/appearance_thread.cpp
+    platform/windows/ui/appearance_thread.h
     ui/main_window.cpp
     ui/main_window.h
     ui/selection_combo_box.cpp
     ui/selection_combo_box.h
+    ui/shell/appearance_read_task.cpp
+    ui/shell/appearance_read_task.h
+    ui/shell/appearance_source.cpp
+    ui/shell/appearance_source.h
+    ui/shell/shell_startup.cpp
+    ui/shell/shell_startup.h
     ui/style_source.cpp
     ui/style_source.h
     ui/theme_controller.cpp
@@ -129,7 +139,7 @@ add_library(motedeck_ui STATIC
 motedeck_configure_library(motedeck_ui)
 motedeck_configure_styles(motedeck_ui)
 set_target_properties(motedeck_ui PROPERTIES AUTOMOC ON AUTORCC ON)
-target_link_libraries(motedeck_ui PUBLIC Qt5::Widgets)
+target_link_libraries(motedeck_ui PUBLIC Qt5::Widgets PRIVATE kernel32)
 
 add_library(motedeck_translations STATIC
     app/resources/application_key_index.cpp

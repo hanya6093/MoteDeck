@@ -73,6 +73,12 @@ target_link_libraries(motedeck_buttons_tests PRIVATE GTest::gtest_main motedeck_
 
 motedeck_add_test(motedeck_ui_tests ui_tests.cpp ui.)
 target_sources(motedeck_ui_tests PRIVATE theme_tests.cpp)
+target_sources(motedeck_ui_tests PRIVATE
+    ui/shell_appearance_tests.cpp
+    ui/standalone_widget_session.cpp
+    ui/standalone_widget_session.h
+)
+set_target_properties(motedeck_ui_tests PROPERTIES AUTOMOC ON)
 target_compile_definitions(motedeck_ui_tests PRIVATE
     "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\""
     "MOTEDECK_TEST_CONFIGURATION=\"$<CONFIG>\""
