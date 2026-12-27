@@ -32,8 +32,16 @@ function(motedeck_configure_program target)
     )
 endfunction()
 
+include(cmake/Translations.cmake)
 add_subdirectory(src)
+
+if(TARGET motedeck_stage_translations)
+    add_dependencies(MoteDeckWidget motedeck_stage_translations)
+    add_dependencies(MoteDeckService motedeck_stage_translations)
+endif()
 
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
+
+file(GENERATE OUTPUT "${motedeck_language_stamp}" CONTENT "${MOTEDECK_DEFAULT_LANGUAGE}")

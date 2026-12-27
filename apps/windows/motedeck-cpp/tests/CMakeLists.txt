@@ -62,3 +62,17 @@ target_link_libraries(motedeck_buttons_tests PRIVATE GTest::gtest_main motedeck_
 
 motedeck_add_test(motedeck_ui_tests ui_tests.cpp ui.)
 target_link_libraries(motedeck_ui_tests PRIVATE GTest::gtest motedeck_ui)
+
+motedeck_add_test(motedeck_resources_tests resources/catalog_tests.cpp resources.)
+target_sources(motedeck_resources_tests PRIVATE
+    ../src/app/resources/catalog_guard.cpp
+    ../src/app/resources/catalog_guard.h
+    ../src/app/resources/text.h
+)
+target_include_directories(motedeck_resources_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+target_compile_definitions(motedeck_resources_tests PRIVATE "MOTEDECK_TEST_LANGUAGE=\"${MOTEDECK_DEFAULT_LANGUAGE}\"")
+target_link_libraries(motedeck_resources_tests PRIVATE GTest::gtest Qt5::Core)
+configure_file(resources/catalog_expectations.tsv "${CMAKE_BINARY_DIR}/tests/catalog_expectations.tsv" COPYONLY)
+if(TARGET motedeck_stage_translations)
+    add_dependencies(motedeck_resources_tests motedeck_stage_translations)
+endif()
