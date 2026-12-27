@@ -13,9 +13,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <initializer_list>
+#include <mutex>
 #include <thread>
 
 namespace motedeck::ipc::test {
@@ -27,6 +30,28 @@ struct ProcessTotals {
     unsigned handles{};
     unsigned threads{};
     bool valid{};
+};
+
+constexpr std::size_t threadMemberCapacity = 256;
+constexpr std::size_t memberSampleCapacity = 5;
+
+struct ThreadMembers {
+    std::array<DWORD, threadMemberCapacity> ids{};
+    std::size_t recorded{};
+    DWORD caller{};
+    bool enumerationComplete{};
+    bool snapshotClosed{};
+    bool callerObserved{};
+    bool overflow{};
+
+    void append(DWORD id) noexcept
+    {
+        if (recorded == ids.size()) {
+            overflow = true;
+            return;
+        }
+        ids[recorded++] = id;
+    }
 };
 
 class ThreadSnapshot final {
@@ -53,7 +78,7 @@ private:
     ObservationSlot slot_;
 };
 
-std::optional<unsigned> processThreadCount()
+std::optional<unsigned> processThreadCount(ThreadMembers* members)
 {
     ThreadSnapshot snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0));
     if (snapshot.get() == INVALID_HANDLE_VALUE) { return std::nullopt; }
@@ -61,6 +86,7 @@ std::optional<unsigned> processThreadCount()
     THREADENTRY32 entry{sizeof(THREADENTRY32)};
     const auto pid = GetCurrentProcessId();
     const auto caller = GetCurrentThreadId();
+    if (members) { members->caller = caller; }
     constexpr auto ownerFieldEnd = offsetof(THREADENTRY32, th32OwnerProcessID) + sizeof(DWORD);
     unsigned count{};
     bool foundCaller{};
@@ -74,6 +100,7 @@ std::optional<unsigned> processThreadCount()
             if (entry.th32OwnerProcessID == pid) {
                 ++count;
                 foundCaller = foundCaller || (entry.th32ThreadID == caller);
+                if (members) { members->append(entry.th32ThreadID); }
             }
             entry.dwSize = sizeof(entry);
             if (!Thread32Next(snapshot.get(), &entry)) {
@@ -83,14 +110,19 @@ std::optional<unsigned> processThreadCount()
         }
     }
     const auto closed = snapshot.close();
+    if (members) {
+        members->enumerationComplete = enumerated;
+        members->snapshotClosed = closed;
+        members->callerObserved = foundCaller;
+    }
     return enumerated && closed && foundCaller ? std::optional<unsigned>{count} : std::nullopt;
 }
 
-ProcessTotals sampleProcess()
+ProcessTotals sampleProcess(ThreadMembers* members)
 {
     DWORD handles{};
     const auto handlesRead = GetProcessHandleCount(GetCurrentProcess(), &handles) != FALSE;
-    const auto threads = processThreadCount();
+    const auto threads = processThreadCount(members);
     return {static_cast<unsigned>(handles), threads.value_or(0), handlesRead && threads.has_value()};
 }
 
@@ -130,11 +162,31 @@ struct Sample {
     ResourceSnapshot resources;
 };
 
+struct SampleWindow {
+    const Sample* samples;
+    std::size_t count;
+    const ThreadMembers* members;
+    std::size_t memberCount;
+
+    const Sample* sampleAt(std::size_t index) const noexcept
+    {
+        return index < count ? &samples[index] : nullptr;
+    }
+
+    const ThreadMembers* membersAt(std::size_t index) const noexcept
+    {
+        return index < memberCount ? &members[index] : nullptr;
+    }
+};
+
+constexpr Stage startingStages[]{Stage::ColdStart, Stage::MainRandomReady, Stage::WorkerRandomReady};
+constexpr auto startingSampleCount = std::size(startingStages);
 constexpr std::size_t pipeSampleCount = 15;
 
 class Timeline final {
 public:
-    explicit Timeline(ResourceObservation& observation) : observation_(observation) {}
+    Timeline(ResourceObservation& observation, std::size_t memberSamples) noexcept
+        : observation_(observation), memberSamples_(std::min(memberSamples, memberSampleCapacity)) {}
 
     bool capture(Stage stage) noexcept
     {
@@ -142,7 +194,8 @@ public:
             overflow_ = true;
             return false;
         }
-        const auto totals = sampleProcess();
+        auto* members = count_ < memberSamples_ ? &members_[count_] : nullptr;
+        const auto totals = sampleProcess(members);
         samples_[count_++] = {stage, totals, observation_.snapshot()};
         return totals.valid;
     }
@@ -156,6 +209,11 @@ public:
     }
 
     const Sample& at(std::size_t index) const noexcept { return samples_[index]; }
+
+    SampleWindow window() const noexcept
+    {
+        return {samples_.data(), count_, members_.data(), std::min(count_, memberSamples_)};
+    }
 
     void report(const char* name, std::size_t round, std::size_t expectedSamples) const
     {
@@ -190,6 +248,8 @@ public:
 private:
     ResourceObservation& observation_;
     std::array<Sample, pipeSampleCount> samples_{};
+    std::array<ThreadMembers, memberSampleCapacity> members_{};
+    const std::size_t memberSamples_;
     std::size_t count_{};
     bool overflow_{};
 };
@@ -277,18 +337,23 @@ bool runWorkerRandom()
     return succeeded;
 }
 
-bool initialRandomSamples(Timeline& timeline)
+bool completeInitialRandomSamples(Timeline& timeline)
 {
-    return timeline.capture(Stage::ColdStart)
-        && callSystemRandom() && timeline.capture(Stage::MainRandomReady)
+    return callSystemRandom() && timeline.capture(Stage::MainRandomReady)
         && runWorkerRandom() && timeline.capture(Stage::WorkerRandomReady);
 }
 
-bool observedOnlyThreadSnapshots(const Timeline& timeline, std::size_t count) noexcept
+bool initialRandomSamples(Timeline& timeline)
 {
+    return timeline.capture(Stage::ColdStart) && completeInitialRandomSamples(timeline);
+}
+
+bool observedOnlyThreadSnapshots(const SampleWindow& window, std::size_t count) noexcept
+{
+    if (window.count < count) { return false; }
     const auto snapshotKind = static_cast<std::size_t>(ResourceKind::ThreadSnapshot);
     for (std::size_t i = 0; i < count; ++i) {
-        const auto& sample = timeline.at(i);
+        const auto& sample = window.samples[i];
         const auto& resources = sample.resources;
         if (!sample.process.valid || resources.workerStarts != 0 || resources.workerExits != 0
             || resources.observationFailures != 0) {
@@ -303,6 +368,169 @@ bool observedOnlyThreadSnapshots(const Timeline& timeline, std::size_t count) no
             }
         }
     }
+    return true;
+}
+
+ProcessTotals totalsAt(const SampleWindow& window, std::size_t index) noexcept
+{
+    const auto* sample = window.sampleAt(index);
+    return sample ? sample->process : ProcessTotals{};
+}
+
+struct OriginalStart {
+    ProcessTotals cold;
+    ProcessTotals workerReady;
+    std::optional<RandomGrowth> growth;
+    ProcessTotals fixed;
+    bool admitted;
+};
+
+OriginalStart checkOriginalStart(const SampleWindow& window, bool sampled, std::size_t round,
+                                 const ProcessTotals& firstFixed) noexcept
+{
+    const auto cold = totalsAt(window, 0);
+    const auto mainReady = totalsAt(window, 1);
+    const auto workerReady = totalsAt(window, 2);
+    const auto growth = randomGrowth(cold, mainReady, workerReady);
+    const bool onlySnapshots = observedOnlyThreadSnapshots(window, startingSampleCount);
+    const bool ready = sampled && growth.has_value() && onlySnapshots;
+    const ProcessTotals fixed = round == 1 ? ProcessTotals{workerReady.handles, cold.threads, ready} : firstFixed;
+    const bool admitted = ready && fixed.valid
+        && (round == 1 || matchesNextRound(cold, mainReady, workerReady, fixed));
+    return {cold, workerReady, growth, fixed, admitted};
+}
+
+bool containsThread(const ThreadMembers& members, DWORD id) noexcept
+{
+    const auto end = members.ids.begin() + members.recorded;
+    return std::find(members.ids.begin(), end, id) != end;
+}
+
+bool completeThreadMembers(const Sample* sample, const ThreadMembers* members) noexcept
+{
+    if (!sample || !sample->process.valid || !members || !members->enumerationComplete
+        || !members->snapshotClosed || !members->callerObserved || members->overflow
+        || members->recorded > members->ids.size()
+        || members->recorded != sample->process.threads || !containsThread(*members, members->caller)) {
+        return false;
+    }
+
+    const auto begin = members->ids.begin();
+    for (std::size_t i = 1; i < members->recorded; ++i) {
+        const auto current = begin + i;
+        if (std::find(begin, current, *current) != current) { return false; }
+    }
+    return true;
+}
+
+struct ThreadCheck {
+    Stage before{};
+    Stage after{};
+    bool beforeSampled{};
+    bool afterSampled{};
+    bool complete{};
+    bool totalsMatch{};
+    std::size_t added{}, removed{}, common{}, continued{};
+};
+
+struct ThreadChecks {
+    std::array<ThreadCheck, memberSampleCapacity - 1> pairs{};
+    std::size_t count{};
+
+    bool stable() const noexcept
+    {
+        return count != 0 && std::all_of(pairs.begin(), pairs.begin() + count, unchanged);
+    }
+
+private:
+    static bool unchanged(const ThreadCheck& pair) noexcept
+    {
+        return pair.complete && pair.added == 0 && pair.removed == 0;
+    }
+};
+
+void compareThreadPair(ThreadCheck& pair, const ThreadMembers& before, const ThreadMembers& after) noexcept
+{
+    std::size_t added{}, removed{}, common{};
+    for (std::size_t i = 0; i < before.recorded; ++i) {
+        if (containsThread(after, before.ids[i])) {
+            ++common;
+        } else {
+            ++removed;
+        }
+    }
+    for (std::size_t i = 0; i < after.recorded; ++i) {
+        if (!containsThread(before, after.ids[i])) { ++added; }
+    }
+    pair.complete = common + removed == before.recorded && common + added == after.recorded;
+    if (pair.complete) {
+        pair.added = added;
+        pair.removed = removed;
+        pair.common = common;
+    }
+}
+
+std::size_t continuedThreads(const ThreadMembers& first, const ThreadMembers& second,
+                             const ThreadMembers& third) noexcept
+{
+    std::size_t continued{};
+    for (std::size_t i = 0; i < second.recorded; ++i) {
+        const auto id = second.ids[i];
+        if (!containsThread(first, id) && containsThread(third, id)) { ++continued; }
+    }
+    return continued;
+}
+
+template<std::size_t N>
+ThreadChecks checkThreadMembers(const SampleWindow& window, const Stage (&stages)[N]) noexcept
+{
+    static_assert(N >= 2 && N <= memberSampleCapacity);
+    std::array<const Sample*, N> samples{};
+    std::array<const ThreadMembers*, N> members{};
+    for (std::size_t i = 0; i < N; ++i) {
+        const auto* sample = window.sampleAt(i);
+        if (sample && sample->stage == stages[i]) { samples[i] = sample; }
+        const auto* recorded = window.membersAt(i);
+        if (completeThreadMembers(samples[i], recorded)) { members[i] = recorded; }
+    }
+
+    ThreadChecks checks;
+    checks.count = N - 1;
+    for (std::size_t i = 0; i < checks.count; ++i) {
+        auto& pair = checks.pairs[i];
+        pair.before = stages[i];
+        pair.after = stages[i + 1];
+        pair.beforeSampled = samples[i] != nullptr;
+        pair.afterSampled = samples[i + 1] != nullptr;
+        pair.totalsMatch = samples[i] && samples[i + 1] && samples[i]->process.valid
+            && samples[i + 1]->process.valid && samples[i]->process.threads == samples[i + 1]->process.threads;
+        if (members[i] && members[i + 1]) { compareThreadPair(pair, *members[i], *members[i + 1]); }
+    }
+    if (N >= 3 && checks.pairs[0].complete && checks.pairs[1].complete) {
+        checks.pairs[1].continued = continuedThreads(*members[0], *members[1], *members[2]);
+    }
+    return checks;
+}
+
+void reportThreadChecks(const char* name, std::size_t round, const ThreadChecks& checks, bool admitted)
+{
+    for (std::size_t i = 0; i < checks.count; ++i) {
+        const auto& pair = checks.pairs[i];
+        std::printf("[ THREAD CHECK ] %s round=%zu stage=%s%s->%s%s complete=%d totalsMatch=%d"
+                    " added=%zu removed=%zu common=%zu continued=%zu admitted=%d\n",
+                    name, round, stageName(pair.before), pair.beforeSampled ? "" : "(missing)",
+                    stageName(pair.after), pair.afterSampled ? "" : "(missing)",
+                    pair.complete ? 1 : 0, pair.totalsMatch ? 1 : 0, pair.added, pair.removed,
+                    pair.common, pair.continued, admitted ? 1 : 0);
+    }
+    std::fflush(stdout);
+}
+
+template<auto operation, typename... Args>
+bool admitStart(bool original, const ThreadChecks& checks, Args&... args)
+{
+    if (!original || !checks.stable()) { return false; }
+    operation(args...);
     return true;
 }
 
@@ -408,9 +636,12 @@ void verifyRaw(LocalTransport& a, LocalTransport& b)
     EXPECT_EQ(pending.status, IoStatus::Pending);
 }
 
+using RetiredPermits = std::vector<std::shared_ptr<const BindingView>>;
+
 void exercisePipePairs(ResourceObservation& observation, Timeline& timeline,
-                       std::vector<std::shared_ptr<const BindingView>>& oldPermits)
+                       std::optional<RetiredPermits>& retained)
 {
+    auto& oldPermits = retained.emplace();
     const auto names = randomTestPipeNamespace();
     timeline.capture(Stage::NamespaceReady);
     ASSERT_TRUE(names.has_value());
@@ -449,27 +680,25 @@ TEST(PipeValidation, LocalWindowsPairs)
     static_assert(std::size(expectedStages) == pipeSampleCount);
     constexpr auto testName = "PipeValidation.LocalWindowsPairs";
     ResourceObservation observation;
-    Timeline timeline(observation);
+    Timeline timeline(observation, startingSampleCount);
     const bool sampled = initialRandomSamples(timeline);
-    const auto cold = timeline.at(0).process;
-    const auto mainReady = timeline.at(1).process;
-    const auto workerReady = timeline.at(2).process;
-    const auto growth = randomGrowth(cold, mainReady, workerReady);
-    const bool ready = sampled && growth.has_value() && observedOnlyThreadSnapshots(timeline, 3);
-    static const ProcessTotals firstCold = cold;
-    static const ProcessTotals fixed{workerReady.handles, cold.threads, ready};
-    static const auto firstGrowth = growth;
+    static std::optional<OriginalStart> firstStart;
     static std::size_t round{};
     ++round;
-    const bool validStartingTotals = ready && fixed.valid
-        && (round == 1 || matchesNextRound(cold, mainReady, workerReady, fixed));
-    if (!validStartingTotals) {
+    const auto window = timeline.window();
+    const auto start = checkOriginalStart(window, sampled, round, firstStart ? firstStart->fixed : ProcessTotals{});
+    const auto checks = checkThreadMembers(window, startingStages);
+    std::optional<RetiredPermits> oldPermits;
+    const bool admitted = admitStart<exercisePipePairs>(start.admitted, checks, observation, timeline, oldPermits);
+    if (!admitted) {
+        reportThreadChecks(testName, round, checks, admitted);
         timeline.report(testName, round, pipeSampleCount);
-        ASSERT_TRUE(validStartingTotals);
+        ASSERT_TRUE(admitted);
     }
 
-    std::vector<std::shared_ptr<const BindingView>> oldPermits;
-    exercisePipePairs(observation, timeline, oldPermits);
+    const auto& first = firstStart ? *firstStart : start;
+    const auto fixed = first.fixed;
+    const auto workerReady = start.workerReady;
     timeline.capture(Stage::ScenarioDestroyed);
 
     const bool precedingChecksPassed = !HasFailure();
@@ -483,8 +712,8 @@ TEST(PipeValidation, LocalWindowsPairs)
             EXPECT_TRUE(idleTotalsMatch);
         }
     }
-    EXPECT_EQ(oldPermits.size(), 4u);
-    for (const auto& permit : oldPermits) {
+    EXPECT_EQ(oldPermits->size(), 4u);
+    for (const auto& permit : *oldPermits) {
         const bool retired = permit && !permit->valid();
         EXPECT_TRUE(retired);
     }
@@ -493,12 +722,12 @@ TEST(PipeValidation, LocalWindowsPairs)
     const auto* destroyed = timeline.forStage(Stage::ScenarioDestroyed);
     const bool bothEndpointsSampled = drained != nullptr && destroyed != nullptr;
     ASSERT_TRUE(bothEndpointsSampled);
-    ASSERT_TRUE(firstGrowth.has_value());
-    const auto measuredRandomGrowth = firstGrowth->main + firstGrowth->worker;
+    ASSERT_TRUE(first.growth.has_value());
+    const auto measuredRandomGrowth = first.growth->main + first.growth->worker;
     for (const auto* endpoint : {drained, destroyed}) {
         const bool idleTotalsMatch = matchesIdleTotals(endpoint->process, fixed, workerReady);
         EXPECT_TRUE(idleTotalsMatch);
-        const auto growthSinceFirstCold = idleHandleGrowth(firstCold, endpoint->process);
+        const auto growthSinceFirstCold = idleHandleGrowth(first.cold, endpoint->process);
         const bool growthMatches = growthSinceFirstCold && *growthSinceFirstCold == measuredRandomGrowth;
         EXPECT_TRUE(growthMatches);
     }
@@ -516,17 +745,426 @@ TEST(PipeValidation, LocalWindowsPairs)
     EXPECT_TRUE(receiverImageMatches);
     EXPECT_TRUE(watchdogImageMatches);
     EXPECT_TRUE(unknownRoleHasNoImage);
+    if (round == 1 && !HasFailure()) { firstStart = start; }
+}
+
+void countAdmission(unsigned& admissions) noexcept
+{
+    ++admissions;
+}
+
+void expectThreadPair(const ThreadCheck& pair, bool complete, bool totalsMatch, std::size_t added,
+                      std::size_t removed, std::size_t common, std::size_t continued)
+{
+    EXPECT_EQ(pair.complete, complete);
+    EXPECT_EQ(pair.totalsMatch, totalsMatch);
+    EXPECT_EQ(pair.added, added);
+    EXPECT_EQ(pair.removed, removed);
+    EXPECT_EQ(pair.common, common);
+    EXPECT_EQ(pair.continued, continued);
+}
+
+ThreadChecks checkTestAdmission(const char* name, const char* scenario, std::size_t round,
+                                const SampleWindow& window, bool sampled, const ProcessTotals& firstFixed,
+                                bool expectedOriginal, bool expectedAdmission)
+{
+    const auto original = checkOriginalStart(window, sampled, round, firstFixed);
+    const auto checks = checkThreadMembers(window, startingStages);
+    unsigned admissions{};
+    const bool admitted = admitStart<countAdmission>(original.admitted, checks, admissions);
+    std::printf("[ START CHECK ] %s scenario=%s round=%zu expectedOriginal=%d original=%d"
+                " expectedAdmission=%d admitted=%d admissions=%u\n",
+                name, scenario, round, expectedOriginal ? 1 : 0, original.admitted ? 1 : 0,
+                expectedAdmission ? 1 : 0, admitted ? 1 : 0, admissions);
+    reportThreadChecks(name, round, checks, admitted);
+
+    EXPECT_EQ(original.admitted, expectedOriginal);
+    EXPECT_EQ(admitted, expectedAdmission);
+    EXPECT_EQ(admissions, expectedAdmission ? 1u : 0u);
+    EXPECT_EQ(checks.count, 2u);
+    EXPECT_EQ(checks.pairs[0].before, Stage::ColdStart);
+    EXPECT_EQ(checks.pairs[0].after, Stage::MainRandomReady);
+    EXPECT_EQ(checks.pairs[1].before, Stage::MainRandomReady);
+    EXPECT_EQ(checks.pairs[1].after, Stage::WorkerRandomReady);
+    return checks;
+}
+
+ThreadMembers syntheticMembers(std::initializer_list<DWORD> ids)
+{
+    ThreadMembers members;
+    members.caller = 1;
+    members.enumerationComplete = true;
+    members.snapshotClosed = true;
+    for (const auto id : ids) { members.append(id); }
+    members.callerObserved = containsThread(members, members.caller);
+    return members;
+}
+
+struct ColdStartReplay {
+    std::array<Sample, startingSampleCount> samples{};
+    std::array<ThreadMembers, startingSampleCount> members{};
+    std::size_t count = startingSampleCount;
+    std::size_t memberCount{};
+
+    ColdStartReplay()
+    {
+        constexpr ProcessTotals originalTotals[]{{69, 2, true}, {73, 3, true}, {74, 3, true}};
+        for (std::size_t i = 0; i < count; ++i) {
+            samples[i].stage = startingStages[i];
+            samples[i].process = originalTotals[i];
+            auto& snapshots = samples[i].resources.handles[static_cast<std::size_t>(ResourceKind::ThreadSnapshot)];
+            snapshots.acquired = i + 1;
+            snapshots.closed = i + 1;
+        }
+    }
+
+    void setMembers(std::initializer_list<DWORD> cold, std::initializer_list<DWORD> mainReady,
+                    std::initializer_list<DWORD> workerReady)
+    {
+        members = {syntheticMembers(cold), syntheticMembers(mainReady), syntheticMembers(workerReady)};
+        memberCount = members.size();
+        for (std::size_t i = 0; i < memberCount; ++i) {
+            samples[i].process.threads = static_cast<unsigned>(members[i].recorded);
+        }
+    }
+
+    SampleWindow window() const noexcept
+    {
+        return {samples.data(), count, members.data(), std::min(count, memberCount)};
+    }
+};
+
+void verifyOriginalReplay()
+{
+    constexpr auto name = "PipeValidation.ColdStartReplay";
+    constexpr ProcessTotals noEarlierRound{};
+    ColdStartReplay replay;
+    const auto history = checkTestAdmission(name, "HistoricalTotals", 1, replay.window(), true,
+                                            noEarlierRound, false, false);
+    EXPECT_TRUE(observedOnlyThreadSnapshots(replay.window(), startingSampleCount));
+    expectThreadPair(history.pairs[0], false, false, 0, 0, 0, 0);
+    expectThreadPair(history.pairs[1], false, true, 0, 0, 0, 0);
+
+    replay.setMembers({1, 2}, {2, 1}, {1, 2});
+    const auto stable = checkTestAdmission(name, "SameMembersDifferentOrder", 1, replay.window(), true,
+                                          noEarlierRound, true, true);
+    expectThreadPair(stable.pairs[0], true, true, 0, 0, 2, 0);
+    expectThreadPair(stable.pairs[1], true, true, 0, 0, 2, 0);
+
+    const auto startup = checkOriginalStart(replay.window(), true, 1, noEarlierRound);
+    ASSERT_TRUE(startup.growth.has_value());
+    EXPECT_EQ(startup.growth->main, 4u);
+    EXPECT_EQ(startup.growth->worker, 1u);
+
+    auto changed = replay;
+    ++changed.samples[1].process.threads;
+    checkTestAdmission(name, "MainThreadTotalChanged", 1, changed.window(), true, noEarlierRound, false, false);
+    changed = replay;
+    ++changed.samples[2].process.threads;
+    checkTestAdmission(name, "WorkerThreadTotalChanged", 1, changed.window(), true, noEarlierRound, false, false);
+    changed = replay;
+    changed.samples[1].process.handles = 68;
+    checkTestAdmission(name, "HandleTotalDecreased", 1, changed.window(), true, noEarlierRound, false, false);
+    changed = replay;
+    changed.samples[1].process.valid = false;
+    checkTestAdmission(name, "InvalidSample", 1, changed.window(), true, noEarlierRound, false, false);
+    changed = replay;
+    ++changed.samples[1].resources.observationFailures;
+    checkTestAdmission(name, "ResourceObservationFailure", 1, changed.window(), true, noEarlierRound, false, false);
+    changed = replay;
+    ++changed.samples[1].resources.handles[static_cast<std::size_t>(ResourceKind::ThreadSnapshot)].outstanding;
+    checkTestAdmission(name, "OutstandingSnapshot", 1, changed.window(), true, noEarlierRound, false, false);
+    checkTestAdmission(name, "SamplingFailed", 1, replay.window(), false, noEarlierRound, false, false);
+
+    for (auto& sample : replay.samples) { sample.process.handles = startup.fixed.handles; }
+    checkTestAdmission(name, "LaterRoundAtFixedTotals", 2, replay.window(), true, startup.fixed, true, true);
+    checkTestAdmission(name, "LaterRoundWithoutAcceptedBaseline", 2, replay.window(), true,
+                       noEarlierRound, false, false);
+    auto otherFixed = startup.fixed;
+    ++otherFixed.handles;
+    checkTestAdmission(name, "FixedBaselineChanged", 2, replay.window(), true, otherFixed, false, false);
+    --replay.samples[0].process.handles;
+    checkTestAdmission(name, "LaterRoundStartChanged", 2, replay.window(), true, startup.fixed, false, false);
+}
+
+void verifyMemberReplay()
+{
+    constexpr auto name = "PipeValidation.ColdStartReplay";
+    constexpr ProcessTotals noEarlierRound{};
+    ColdStartReplay replay;
+    replay.setMembers({1, 2}, {1, 2, 3}, {3, 2, 1});
+    const auto added = checkTestAdmission(name, "AddedMember", 1, replay.window(), true, noEarlierRound, false, false);
+    expectThreadPair(added.pairs[0], true, false, 1, 0, 2, 0);
+    expectThreadPair(added.pairs[1], true, true, 0, 0, 3, 1);
+
+    replay.setMembers({1, 2, 3}, {1, 2}, {2, 1});
+    const auto removed = checkTestAdmission(name, "RemovedMember", 1, replay.window(), true, noEarlierRound, false, false);
+    expectThreadPair(removed.pairs[0], true, false, 0, 1, 2, 0);
+    expectThreadPair(removed.pairs[1], true, true, 0, 0, 2, 0);
+
+    replay.setMembers({1, 2}, {1, 3}, {3, 1});
+    const auto replaced = checkTestAdmission(name, "EqualTotalReplacement", 1, replay.window(), true,
+                                             noEarlierRound, true, false);
+    expectThreadPair(replaced.pairs[0], true, true, 1, 1, 1, 0);
+    expectThreadPair(replaced.pairs[1], true, true, 0, 0, 2, 1);
+
+    replay.setMembers({1, 2}, {1, 2, 3}, {1, 3, 4});
+    const auto addedReplaced = checkTestAdmission(name, "AdditionThenReplacement", 1, replay.window(), true,
+                                                  noEarlierRound, false, false);
+    expectThreadPair(addedReplaced.pairs[0], true, false, 1, 0, 2, 0);
+    expectThreadPair(addedReplaced.pairs[1], true, true, 1, 1, 2, 1);
+
+    replay.setMembers({1, 2}, {1, 2, 3}, {2, 1});
+    const auto reversed = checkTestAdmission(name, "AdditionThenRemoval", 1, replay.window(), true,
+                                             noEarlierRound, false, false);
+    expectThreadPair(reversed.pairs[0], true, false, 1, 0, 2, 0);
+    expectThreadPair(reversed.pairs[1], true, false, 0, 1, 2, 0);
+
+    replay.setMembers({1, 2}, {1, 2}, {1, 2});
+    auto changed = replay;
+    changed.members[1].enumerationComplete = false;
+    const auto incomplete = checkTestAdmission(name, "IncompleteEnumeration", 1, changed.window(), true,
+                                               noEarlierRound, true, false);
+    expectThreadPair(incomplete.pairs[0], false, true, 0, 0, 0, 0);
+    expectThreadPair(incomplete.pairs[1], false, true, 0, 0, 0, 0);
+    changed = replay;
+    changed.members[1] = syntheticMembers({1, 1});
+    const auto duplicate = checkTestAdmission(name, "DuplicateMember", 1, changed.window(), true,
+                                              noEarlierRound, true, false);
+    expectThreadPair(duplicate.pairs[0], false, true, 0, 0, 0, 0);
+    expectThreadPair(duplicate.pairs[1], false, true, 0, 0, 0, 0);
+    changed = replay;
+    changed.members[1] = syntheticMembers({2, 3});
+    const auto noCaller = checkTestAdmission(name, "CallerMissing", 1, changed.window(), true,
+                                             noEarlierRound, true, false);
+    expectThreadPair(noCaller.pairs[0], false, true, 0, 0, 0, 0);
+    expectThreadPair(noCaller.pairs[1], false, true, 0, 0, 0, 0);
+    changed = replay;
+    changed.members[1] = syntheticMembers({1});
+    const auto badCount = checkTestAdmission(name, "MemberCountDiffers", 1, changed.window(), true,
+                                             noEarlierRound, true, false);
+    expectThreadPair(badCount.pairs[0], false, true, 0, 0, 0, 0);
+    expectThreadPair(badCount.pairs[1], false, true, 0, 0, 0, 0);
+    changed = replay;
+    --changed.count;
+    const auto missing = checkTestAdmission(name, "LastSampleMissing", 1, changed.window(), false,
+                                            noEarlierRound, false, false);
+    EXPECT_TRUE(missing.pairs[1].beforeSampled);
+    EXPECT_FALSE(missing.pairs[1].afterSampled);
+    expectThreadPair(missing.pairs[0], true, true, 0, 0, 2, 0);
+    expectThreadPair(missing.pairs[1], false, false, 0, 0, 0, 0);
+
+    ThreadMembers full = syntheticMembers({1});
+    for (DWORD id = 2; id <= threadMemberCapacity; ++id) { full.append(id); }
+    for (auto& members : replay.members) { members = full; }
+    for (auto& sample : replay.samples) { sample.process.threads = static_cast<unsigned>(threadMemberCapacity); }
+    const auto atCapacity = checkTestAdmission(name, "MemberCapacity", 1, replay.window(), true,
+                                               noEarlierRound, true, true);
+    expectThreadPair(atCapacity.pairs[0], true, true, 0, 0, threadMemberCapacity, 0);
+    expectThreadPair(atCapacity.pairs[1], true, true, 0, 0, threadMemberCapacity, 0);
+
+    for (auto& members : replay.members) { members.append(static_cast<DWORD>(threadMemberCapacity + 1)); }
+    for (auto& sample : replay.samples) { ++sample.process.threads; }
+    const auto overflow = checkTestAdmission(name, "MemberCapacityExceeded", 1, replay.window(), true,
+                                             noEarlierRound, true, false);
+    expectThreadPair(overflow.pairs[0], false, true, 0, 0, 0, 0);
+    expectThreadPair(overflow.pairs[1], false, true, 0, 0, 0, 0);
+}
+
+TEST(PipeValidation, ColdStartReplay)
+{
+    verifyOriginalReplay();
+    verifyMemberReplay();
+}
+
+struct ControlledLifecycle {
+    DWORD id{};
+    bool ready{};
+    bool releaseRequested{};
+    bool released{};
+    bool exited{};
+    bool joined{};
+};
+
+class ControlledThread final {
+public:
+    ~ControlledThread() { finish(); }
+
+    bool start()
+    {
+        try {
+            thread_ = std::thread(&ControlledThread::run, this);
+        } catch (const std::exception&) {
+            return false;
+        }
+        std::unique_lock lock(mutex_);
+        return changed_.wait_for(lock, 2s, [this] { return lifecycle_.ready; });
+    }
+
+    DWORD readyId()
+    {
+        const std::lock_guard lock(mutex_);
+        return lifecycle_.id;
+    }
+
+    void requestRelease()
+    {
+        {
+            const std::lock_guard lock(mutex_);
+            lifecycle_.releaseRequested = true;
+        }
+        changed_.notify_one();
+    }
+
+    bool finish()
+    {
+        if (!thread_.joinable()) { return lifecycle_.joined && exitConfirmed_ && lifecycle_.released; }
+        requestRelease();
+        {
+            std::unique_lock lock(mutex_);
+            exitConfirmed_ = changed_.wait_for(lock, 2s, [this] { return lifecycle_.exited; });
+        }
+        thread_.join();
+        lifecycle_.joined = true;
+        return exitConfirmed_ && lifecycle_.released;
+    }
+
+    ControlledLifecycle lifecycle() const noexcept { return lifecycle_; }
+
+private:
+    void run()
+    {
+        std::unique_lock lock(mutex_);
+        lifecycle_.id = GetCurrentThreadId();
+        lifecycle_.ready = true;
+        changed_.notify_one();
+        lifecycle_.released = changed_.wait_for(lock, 5s, [this] { return lifecycle_.releaseRequested; });
+        lifecycle_.exited = true;
+        changed_.notify_one();
+    }
+
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    ControlledLifecycle lifecycle_;
+    std::thread thread_;
+    bool exitConfirmed_{};
+};
+
+enum class ControlledCase { Stable, Added, Replaced };
+
+const char* controlledCaseName(ControlledCase scenario) noexcept
+{
+    switch (scenario) {
+    case ControlledCase::Stable: return "Stable";
+    case ControlledCase::Added: return "Added";
+    case ControlledCase::Replaced: return "Replaced";
+    }
+    return "InvalidCase";
+}
+
+void checkControlledLifecycle(const ControlledLifecycle& lifecycle, bool expected)
+{
+    EXPECT_EQ(lifecycle.ready, expected);
+    EXPECT_EQ(lifecycle.releaseRequested, expected);
+    EXPECT_EQ(lifecycle.released, expected);
+    EXPECT_EQ(lifecycle.exited, expected);
+    EXPECT_EQ(lifecycle.joined, expected);
+}
+
+void checkControlledMembers(const SampleWindow& window, ControlledCase scenario,
+                            DWORD first, DWORD second)
+{
+    for (std::size_t i = 0; i < startingSampleCount; ++i) {
+        const auto* members = window.membersAt(i);
+        ASSERT_TRUE(completeThreadMembers(window.sampleAt(i), members));
+        const bool firstPresent = containsThread(*members, first);
+        const bool secondPresent = scenario != ControlledCase::Stable && containsThread(*members, second);
+        const bool firstExpected = scenario != ControlledCase::Replaced || i == 0;
+        const bool secondExpected = scenario != ControlledCase::Stable && i != 0;
+        EXPECT_EQ(firstPresent, firstExpected);
+        EXPECT_EQ(secondPresent, secondExpected);
+    }
+}
+
+void runControlledWindow(ControlledCase scenario)
+{
+    constexpr auto name = "PipeValidation.ColdStartThreads";
+    ResourceObservation observation;
+    Timeline timeline(observation, startingSampleCount);
+    ControlledThread first;
+    ControlledThread second;
+
+    const bool firstReady = first.start();
+    const bool coldSampled = firstReady && timeline.capture(Stage::ColdStart);
+    const bool usesSecond = scenario != ControlledCase::Stable;
+    const bool secondReady = usesSecond && coldSampled && second.start();
+    const bool distinctIds = !usesSecond || (secondReady && first.readyId() != second.readyId());
+    const bool replacementReady = scenario != ControlledCase::Replaced || (distinctIds && first.finish());
+    const bool sampled = coldSampled && distinctIds && replacementReady && completeInitialRandomSamples(timeline);
+
+    first.requestRelease();
+    if (usesSecond) { second.requestRelease(); }
+    const bool firstFinished = first.finish();
+    const bool secondFinished = !usesSecond || second.finish();
+    const auto firstLife = first.lifecycle();
+    const auto secondLife = second.lifecycle();
+    const auto expectedWorkers = usesSecond ? 2u : 1u;
+    const auto ready = static_cast<unsigned>(firstLife.ready) + static_cast<unsigned>(secondLife.ready);
+    const auto released = static_cast<unsigned>(firstLife.released) + static_cast<unsigned>(secondLife.released);
+    const auto exited = static_cast<unsigned>(firstLife.exited) + static_cast<unsigned>(secondLife.exited);
+    const auto joined = static_cast<unsigned>(firstLife.joined) + static_cast<unsigned>(secondLife.joined);
+    const auto* scenarioName = controlledCaseName(scenario);
+    std::printf("[ LIFECYCLE CHECK ] %s scenario=%s ready=%u released=%u exited=%u joined=%u expected=%u\n",
+                name, scenarioName, ready, released, exited, joined, expectedWorkers);
+
+    const auto window = timeline.window();
+    const auto checks = checkTestAdmission(name, scenarioName, 1, window, sampled, {},
+                                           scenario != ControlledCase::Added, scenario == ControlledCase::Stable);
+    ASSERT_TRUE(firstFinished && secondFinished);
+    ASSERT_TRUE(sampled);
+    EXPECT_TRUE(observedOnlyThreadSnapshots(window, startingSampleCount));
+    checkControlledLifecycle(firstLife, true);
+    checkControlledLifecycle(secondLife, usesSecond);
+    EXPECT_EQ(ready, expectedWorkers);
+    EXPECT_EQ(joined, expectedWorkers);
+    EXPECT_TRUE(distinctIds);
+    ASSERT_TRUE(checks.pairs[0].complete && checks.pairs[1].complete);
+    checkControlledMembers(window, scenario, firstLife.id, secondLife.id);
+
+    const auto coldThreads = window.samples[0].process.threads;
+    const auto mainThreads = window.samples[1].process.threads;
+    const auto expectedAdded = usesSecond ? 1u : 0u;
+    const auto expectedRemoved = scenario == ControlledCase::Replaced ? 1u : 0u;
+    expectThreadPair(checks.pairs[0], true, scenario != ControlledCase::Added,
+                     expectedAdded, expectedRemoved, coldThreads - expectedRemoved, 0);
+    expectThreadPair(checks.pairs[1], true, true, 0, 0, mainThreads, expectedAdded);
+}
+
+TEST(PipeValidation, ColdStartThreads)
+{
+    ASSERT_NO_FATAL_FAILURE(runControlledWindow(ControlledCase::Stable));
+    ASSERT_NO_FATAL_FAILURE(runControlledWindow(ControlledCase::Added));
+    ASSERT_NO_FATAL_FAILURE(runControlledWindow(ControlledCase::Replaced));
 }
 
 class StableSampling final : public testing::Test {
 private:
     void TestBody() override
     {
+        constexpr Stage expectedStages[]{Stage::CountControl, Stage::CountControl, Stage::CountControl};
+        constexpr auto testName = "IpcCountControl.StableSampling";
         ResourceObservation observation;
-        Timeline timeline(observation);
-        for (int i = 0; i < 3; ++i) { timeline.capture(Stage::CountControl); }
-        timeline.report("IpcCountControl.StableSampling", 1, 3);
-        const auto baseline = timeline.at(0).process;
+        Timeline timeline(observation, std::size(expectedStages));
+        for (const auto stage : expectedStages) { timeline.capture(stage); }
+        const auto window = timeline.window();
+        const auto baseline = totalsAt(window, 0);
+        const auto checks = checkThreadMembers(window, expectedStages);
+        const bool admitted = observedOnlyThreadSnapshots(window, std::size(expectedStages))
+            && sameTotals(totalsAt(window, 1), baseline) && sameTotals(totalsAt(window, 2), baseline)
+            && checks.stable();
+        if (!admitted) { reportThreadChecks(testName, 1, checks, admitted); }
+        timeline.report(testName, 1, std::size(expectedStages));
+        EXPECT_TRUE(checks.stable());
         for (std::size_t i = 0; i < 3; ++i) {
             const auto& sample = timeline.at(i);
             expectSameTotals(sample.process, baseline);
@@ -571,24 +1209,31 @@ private:
     {
         constexpr Stage expectedStages[]{Stage::ColdStart, Stage::MainRandomReady, Stage::WorkerRandomReady,
             Stage::MainRandomRepeated, Stage::WorkerRandomRepeated};
+        constexpr auto testName = "IpcRngControl.ProcessInitialization";
         ResourceObservation observation;
-        Timeline timeline(observation);
-        const bool sampled = initialRandomSamples(timeline) && observedOnlyThreadSnapshots(timeline, 3)
+        Timeline timeline(observation, std::size(expectedStages));
+        const bool sampled = initialRandomSamples(timeline)
+            && observedOnlyThreadSnapshots(timeline.window(), startingSampleCount)
             && callSystemRandom() && timeline.capture(Stage::MainRandomRepeated)
             && runWorkerRandom() && timeline.capture(Stage::WorkerRandomRepeated);
-        timeline.report("IpcRngControl.ProcessInitialization", 1, std::size(expectedStages));
+        const auto window = timeline.window();
+        const auto workerReady = totalsAt(window, 2);
+        const auto initial = randomGrowth(totalsAt(window, 0), totalsAt(window, 1), workerReady);
+        const auto repeated = randomGrowth(workerReady, totalsAt(window, 3), totalsAt(window, 4));
+        const bool repeatsStable = repeated && sameRandomGrowth(*repeated, {0, 0});
+        const bool onlySnapshotsObserved = observedOnlyThreadSnapshots(window, std::size(expectedStages));
+        const auto checks = checkThreadMembers(window, expectedStages);
+        const bool admitted = sampled && onlySnapshotsObserved && initial.has_value() && repeatsStable && checks.stable();
+        if (!admitted) { reportThreadChecks(testName, 1, checks, admitted); }
+        timeline.report(testName, 1, std::size(expectedStages));
         ASSERT_TRUE(sampled);
         for (std::size_t i = 0; i < std::size(expectedStages); ++i) {
             EXPECT_EQ(timeline.at(i).stage, expectedStages[i]);
         }
-        const bool onlySnapshotsObserved = observedOnlyThreadSnapshots(timeline, std::size(expectedStages));
         EXPECT_TRUE(onlySnapshotsObserved);
-        const auto workerReady = timeline.at(2).process;
-        const auto initial = randomGrowth(timeline.at(0).process, timeline.at(1).process, workerReady);
         EXPECT_TRUE(initial.has_value());
-        const auto repeated = randomGrowth(workerReady, timeline.at(3).process, timeline.at(4).process);
-        const bool repeatsStable = repeated && sameRandomGrowth(*repeated, {0, 0});
         EXPECT_TRUE(repeatsStable);
+        EXPECT_TRUE(checks.stable());
         verifyResourceComparisons();
     }
 };
