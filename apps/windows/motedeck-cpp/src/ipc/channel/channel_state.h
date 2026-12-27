@@ -92,6 +92,7 @@ public:
     ~State();
 
     SubmitResult open();
+    std::shared_ptr<const QueryConnection> queryConnection() const noexcept;
     RequestSubmission request(Message message);
     SubmitResult reply(RequestHandle handle, Message message);
     SubmitResult publish(Message message);
@@ -249,6 +250,7 @@ private:
     Life life_{Life::Idle};
     Control control_{Control::Unbound};
     ConnectionGeneration generation_{};
+    std::shared_ptr<QueryConnection> queryConnection_;
     std::uint64_t localSerial_{}, operation_{}, connectionId_{}, sessionId_{}, handshakeId_{}, readyId_{};
     std::uint64_t sendSequence_{1}, receiveSequence_{1}, nextRequestId_{}, latestIncomingId_{};
     std::vector<std::uint64_t> ownedIds_;

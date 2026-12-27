@@ -34,8 +34,15 @@ using PairFactory = std::function<TransportPair(Channel)>;
 
 enum class ActiveChannels { FirstHealthConnection, ReconnectedHealth };
 using ActiveChannelsObserver = std::function<void(ActiveChannels)>;
+struct RetainedQueryConnection {
+    std::shared_ptr<const QueryConnection> view;
+    ConnectionGeneration generation{};
+};
+using RetainedQueryConnections = std::array<RetainedQueryConnection, 4>;
+
 void runFiveChannels(const PairFactory& factory, bool exerciseRestart,
                      std::vector<std::shared_ptr<const BindingView>>* retainedPermits = nullptr,
                      const std::function<void()>& afterDrain = {},
-                     const ActiveChannelsObserver& whileActive = {});
+                     const ActiveChannelsObserver& whileActive = {},
+                     RetainedQueryConnections* retainedQueries = nullptr);
 } // namespace motedeck::ipc::test

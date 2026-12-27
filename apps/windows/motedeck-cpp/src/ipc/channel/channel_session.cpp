@@ -215,12 +215,23 @@ SubmitResult ChannelSession::State::open()
     if (!generation_) { return SubmitResult::Invalid; }
     life_ = Life::Opening;
     try {
+        std::shared_ptr<QueryConnection> query;
+        if (endpoint_.channel == Channel::Management || endpoint_.channel == Channel::Settings) {
+            query.reset(new QueryConnection(endpoint_.channel, generation_));
+        }
         worker_ = std::thread(&State::run, this);
-    } catch (const std::system_error&) {
+        queryConnection_ = std::move(query);
+    } catch (...) {
         life_ = Life::Idle;
         return SubmitResult::Busy;
     }
     return SubmitResult::Queued;
+}
+
+std::shared_ptr<const QueryConnection> ChannelSession::State::queryConnection() const noexcept
+{
+    const std::lock_guard lock(mutex_);
+    return queryConnection_;
 }
 
 SubmitResult ChannelSession::State::admissionLocked() const noexcept
@@ -572,6 +583,9 @@ void ChannelSession::State::closingLocked(InputInvalidation reason, DiagnosticRe
 {
     closeCause_ = !everReady_ && cause == DiagnosticReason::None ? DiagnosticReason::Closed : cause;
     closeSystemError_ = systemError;
+    if (queryConnection_) {
+        queryConnection_->state_.store(QueryConnectionState::Retired, std::memory_order_release);
+    }
     life_ = Life::Closing;
     wake_->retireExternal();
     blockLocked(reason);
@@ -796,6 +810,7 @@ ChannelSession::ChannelSession(EndpointSpec endpoint, std::unique_ptr<LocalTrans
 
 ChannelSession::~ChannelSession() = default;
 SubmitResult ChannelSession::open() { return state_->open(); }
+std::shared_ptr<const QueryConnection> ChannelSession::queryConnection() const noexcept { return state_->queryConnection(); }
 RequestSubmission ChannelSession::request(Message message) { return state_->request(std::move(message)); }
 SubmitResult ChannelSession::reply(RequestHandle handle, Message message) { return state_->reply(handle, std::move(message)); }
 SubmitResult ChannelSession::publish(Message message) { return state_->publish(std::move(message)); }

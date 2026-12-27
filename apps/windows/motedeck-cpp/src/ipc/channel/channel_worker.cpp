@@ -278,6 +278,9 @@ bool ChannelSession::State::establish()
     readyPending_ = true;
     everReady_ = true;
     connectDiagnostic_ = Diagnostic{DiagnosticEvent::Connect, DiagnosticResult::Succeeded, DiagnosticReason::None, 0, {}, 0, 0};
+    if (queryConnection_) {
+        queryConnection_->state_.store(QueryConnectionState::Active, std::memory_order_release);
+    }
     return true;
 }
 

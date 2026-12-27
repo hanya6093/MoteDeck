@@ -409,7 +409,8 @@ void verifyRaw(LocalTransport& a, LocalTransport& b)
 }
 
 void exercisePipePairs(ResourceObservation& observation, Timeline& timeline,
-                       std::vector<std::shared_ptr<const BindingView>>& oldPermits)
+                       std::vector<std::shared_ptr<const BindingView>>& oldPermits,
+                       RetainedQueryConnections& oldQueries)
 {
     const auto names = randomTestPipeNamespace();
     timeline.capture(Stage::NamespaceReady);
@@ -437,7 +438,7 @@ void exercisePipePairs(ResourceObservation& observation, Timeline& timeline,
         timeline.capture(stage == ActiveChannels::FirstHealthConnection ? Stage::AllChannelsOpen : Stage::HealthReconnected);
     };
     runFiveChannels([&](Channel channel) { return makeWindowsTestPair(*names, channel); },
-                    true, &oldPermits, afterDrain, whileActive);
+                    true, &oldPermits, afterDrain, whileActive, &oldQueries);
 }
 
 TEST(PipeValidation, LocalWindowsPairs)
@@ -469,7 +470,8 @@ TEST(PipeValidation, LocalWindowsPairs)
     }
 
     std::vector<std::shared_ptr<const BindingView>> oldPermits;
-    exercisePipePairs(observation, timeline, oldPermits);
+    RetainedQueryConnections oldQueries;
+    exercisePipePairs(observation, timeline, oldPermits, oldQueries);
     timeline.capture(Stage::ScenarioDestroyed);
 
     const bool precedingChecksPassed = !HasFailure();
@@ -487,6 +489,19 @@ TEST(PipeValidation, LocalWindowsPairs)
     for (const auto& permit : oldPermits) {
         const bool retired = permit && !permit->valid();
         EXPECT_TRUE(retired);
+    }
+    for (std::size_t i = 0; i < oldQueries.size(); ++i) {
+        const auto& retained = oldQueries[i];
+        const auto expectedChannel = i < 2 ? Channel::Settings : Channel::Management;
+        const bool retiredAfterDestruction = retained.view && retained.generation != 0
+            && retained.view->generation() == retained.generation && retained.view->channel() == expectedChannel
+            && retained.view->state() == QueryConnectionState::Retired && !retained.view->active();
+        EXPECT_TRUE(retiredAfterDestruction);
+        for (std::size_t j = 0; j < i; ++j) {
+            const auto& other = oldQueries[j];
+            const bool distinct = retained.view != other.view && retained.generation != other.generation;
+            EXPECT_TRUE(distinct);
+        }
     }
 
     const auto* drained = timeline.forStage(Stage::WaitClosed);

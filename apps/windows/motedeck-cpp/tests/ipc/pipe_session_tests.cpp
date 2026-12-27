@@ -27,6 +27,13 @@ template<class T> struct ExposesRecovery<T, std::void_t<decltype(&T::authorizeRe
 static_assert(!ExposesRegistrationResult<ReceiverBindings>::value);
 static_assert(!ExposesRemoteCleanup<ReceiverBindings>::value);
 static_assert(!ExposesRecovery<ReceiverBindings>::value);
+static_assert(!std::is_constructible_v<QueryConnection, Channel, ConnectionGeneration>);
+static_assert(!std::is_copy_constructible_v<QueryConnection>);
+static_assert(!std::is_copy_assignable_v<QueryConnection>);
+static_assert(!std::is_move_constructible_v<QueryConnection>);
+static_assert(std::is_same_v<decltype(std::declval<const ChannelSession&>().queryConnection()),
+                            std::shared_ptr<const QueryConnection>>);
+static_assert(noexcept(std::declval<const QueryConnection&>().active()));
 
 ProcessInstance fakeInstance(ProcessRole role) noexcept
 {
@@ -145,11 +152,39 @@ private:
 
 struct Wire {
     struct Recorded { EndpointSide sender; codec::Frame frame; };
+
+    bool waitForOpen(std::size_t side)
+    {
+        std::unique_lock lock(mutex);
+        return changed.wait_for(lock, 2s, [&] { return opened[side]; });
+    }
+
+    bool waitForReads(std::size_t side, unsigned count)
+    {
+        std::unique_lock lock(mutex);
+        return changed.wait_for(lock, 2s, [&] { return readStarts[side] >= count; });
+    }
+
+    bool waitForDrain(std::size_t side)
+    {
+        std::unique_lock lock(mutex);
+        return changed.wait_for(lock, 2s, [&] { return closed[side]; });
+    }
+
+    void setReadHold(std::size_t side, bool hold)
+    {
+        const std::lock_guard lock(mutex);
+        holdReads[side] = hold;
+        if (!hold) { signal[side]->wake(); }
+    }
+
     std::mutex mutex;
+    std::condition_variable changed;
     std::array<std::deque<codec::Frame>, 2> incoming;
     std::array<std::shared_ptr<FakeSignal>, 2> signal{
         std::make_shared<FakeSignal>(), std::make_shared<FakeSignal>()};
     std::array<bool, 2> opened{}, closed{}, holdReads{};
+    std::array<unsigned, 2> readStarts{};
     std::array<bool, 2> deferWrites{};
     ProcessInstance receiverInstance;
     bool rewriteAnswerTrace{};
@@ -176,6 +211,7 @@ public:
         openTicket_ = ticket;
         if (index_ && !wire_->opened[0]) { return {ticket, IoKind::Open, IoStatus::Retry}; }
         wire_->opened[index_] = true;
+        wire_->changed.notify_all();
         wire_->signal[opposite_]->wake();
         return openResultLocked();
     }
@@ -203,6 +239,8 @@ public:
         readTicket_ = ticket;
         destination_ = destination;
         capacity_ = capacity;
+        ++wire_->readStarts[index_];
+        wire_->changed.notify_all();
         return readResultLocked();
     }
 
@@ -244,6 +282,7 @@ public:
     {
         const std::lock_guard lock(wire_->mutex);
         wire_->closed[index_] = true;
+        wire_->changed.notify_all();
         wire_->signal[opposite_]->wake();
         return 0;
     }
@@ -320,9 +359,10 @@ struct FinishedItem {
 };
 
 struct Probe : ChannelEvents {
-    void onReady(ConnectionGeneration, std::shared_ptr<const InputLease> value) noexcept override
+    void onReady(ConnectionGeneration connection, std::shared_ptr<const InputLease> value) noexcept override
     {
         ++ready;
+        readyGeneration = connection;
         lease = std::move(value);
     }
     void onMessage(ReceivedMessage value) noexcept override
@@ -339,13 +379,15 @@ struct Probe : ChannelEvents {
     {
         ++invalidated;
     }
-    void onClosed(ConnectionGeneration) noexcept override
+    void onClosed(ConnectionGeneration connection) noexcept override
     {
         ++closed;
         if (closed != 1) {
             ADD_FAILURE();
             return;
         }
+        closedGeneration = connection;
+        completionsAtClose = finished.size();
         diagnosticsAtClose = diagnostics.size();
     }
     void onDiagnostic(ConnectionGeneration, Diagnostic diagnostic) noexcept override
@@ -358,6 +400,8 @@ struct Probe : ChannelEvents {
     }
 
     unsigned ready{}, invalidated{}, closed{};
+    ConnectionGeneration readyGeneration{}, closedGeneration{};
+    std::size_t completionsAtClose{};
     std::size_t diagnosticsAtClose{}, diagnosticsAfterClose{};
     std::shared_ptr<const InputLease> lease;
     std::function<void()> beforeFinished;
@@ -450,12 +494,13 @@ struct TestEndpoint {
                   pair.clock, connector && pair.connectorIds ? pair.connectorIds : pair.ids, wake, probe)
     {}
 
-    void pump() { if (wake->take()) { session.dispatchPending(); } }
+    void pump() { if (!dispatchPaused && wake->take()) { session.dispatchPending(); } }
 
     Probe probe;
     std::shared_ptr<std::atomic<unsigned>> writes{std::make_shared<std::atomic<unsigned>>(0)};
     std::shared_ptr<TestWake> wake{std::make_shared<TestWake>()};
     ChannelSession session;
+    bool dispatchPaused{};
 };
 
 class Scenario {
@@ -466,7 +511,10 @@ public:
 
     bool closeAll()
     {
-        for (const auto& endpoint : endpoints_) { endpoint->session.close(); }
+        for (const auto& endpoint : endpoints_) {
+            endpoint->dispatchPaused = false;
+            endpoint->session.close();
+        }
         drained_ = until([this] {
             for (const auto& endpoint : endpoints_) {
                 if (endpoint->session.waitClosed(0ms) != ClosedResult::Complete) { return false; }
@@ -514,7 +562,8 @@ public:
         return receiver.valid();
     }
 
-    std::pair<TestEndpoint*, TestEndpoint*> start(PairDefinition roles, bool startConnector = true)
+    std::pair<TestEndpoint*, TestEndpoint*> prepare(PairDefinition roles,
+                                                    std::optional<ProcessInstance> connectorExpected = {})
     {
         auto pair = roles.channel == Channel::ReceiverControl ? std::move(nextControl_) : factory_(roles.channel);
         if (!pair.creator || !pair.connector) { return {}; }
@@ -527,7 +576,8 @@ public:
         }
         if (roles.channel == Channel::ReceiverControl) { receiver = connector; }
         EndpointSpec left{roles.creator, roles.channel, EndpointSide::Creator, connector, binding(roles.creator)};
-        EndpointSpec right{roles.connector, roles.channel, EndpointSide::Connector, creator, binding(roles.connector)};
+        EndpointSpec right{roles.connector, roles.channel, EndpointSide::Connector,
+                           connectorExpected.value_or(creator), binding(roles.connector)};
         auto barrier = std::make_shared<CloseBarrier>();
         auto a = std::make_unique<TestEndpoint>(std::move(left), std::move(pair.creator), pair, barrier);
         auto b = std::make_unique<TestEndpoint>(std::move(right), std::move(pair.connector), pair, barrier, true);
@@ -535,10 +585,17 @@ public:
         auto* resultB = b.get();
         endpoints_.push_back(std::move(a));
         endpoints_.push_back(std::move(b));
-        EXPECT_EQ(resultA->session.open(), SubmitResult::Queued);
-        if (startConnector) { EXPECT_EQ(resultB->session.open(), SubmitResult::Queued); }
         opened.push_back({roles.channel, resultA, resultB, std::move(barrier)});
         return {resultA, resultB};
+    }
+
+    std::pair<TestEndpoint*, TestEndpoint*> start(PairDefinition roles, bool startConnector = true)
+    {
+        const auto [a, b] = prepare(roles);
+        if (!a || !b) { return {}; }
+        EXPECT_EQ(a->session.open(), SubmitResult::Queued);
+        if (startConnector) { EXPECT_EQ(b->session.open(), SubmitResult::Queued); }
+        return {a, b};
     }
 
     std::pair<TestEndpoint*, TestEndpoint*> open(PairDefinition roles)
@@ -914,7 +971,8 @@ void runReceiverRound(Scenario& scenario, TestEndpoint& watchdog, TestEndpoint& 
 
 void runFiveChannels(const PairFactory& factory, bool exerciseRestart,
                      std::vector<std::shared_ptr<const BindingView>>* retainedPermits,
-                     const std::function<void()>& afterDrain, const ActiveChannelsObserver& whileActive)
+                     const std::function<void()>& afterDrain, const ActiveChannelsObserver& whileActive,
+                     RetainedQueryConnections* retainedQueries)
 {
     Scenario scenario(factory);
     const auto [settings, settingsClient] = scenario.open(pairs[0]);
@@ -923,6 +981,19 @@ void runFiveChannels(const PairFactory& factory, bool exerciseRestart,
     ASSERT_TRUE(hasSettings);
     const bool hasManagement = management != nullptr;
     ASSERT_TRUE(hasManagement);
+    if (retainedQueries) {
+        const std::array endpoints{settings, settingsClient, management, managementClient};
+        for (std::size_t i = 0; i < endpoints.size(); ++i) {
+            const auto* endpoint = endpoints[i];
+            const auto expectedChannel = i < 2 ? Channel::Settings : Channel::Management;
+            const auto view = endpoint->session.queryConnection();
+            const auto generation = endpoint->probe.readyGeneration;
+            const bool activeAtReady = view && view->active() && generation != 0
+                && view->generation() == generation && view->channel() == expectedChannel;
+            EXPECT_TRUE(activeAtReady);
+            (*retainedQueries)[i] = {view, generation};
+        }
+    }
     auto [watchdog, serviceHealth] = scenario.open(pairs[2]);
     const bool hasWatchdog = watchdog != nullptr;
     ASSERT_TRUE(hasWatchdog);
@@ -942,7 +1013,409 @@ void runFiveChannels(const PairFactory& factory, bool exerciseRestart,
     ASSERT_TRUE(scenario.closePair(*watchdog, *serviceHealth, 2 * completedRounds, 4 * completedRounds, 2 * completedRounds));
     verifyScenarioDiagnostics(scenario, rounds);
     ASSERT_TRUE(scenario.closeAll());
+    if (retainedQueries) {
+        const std::array endpoints{settings, settingsClient, management, managementClient};
+        for (std::size_t i = 0; i < endpoints.size(); ++i) {
+            const auto& retained = (*retainedQueries)[i];
+            const bool retiredOnDrain = retained.view && retained.view == endpoints[i]->session.queryConnection()
+                && retained.generation == endpoints[i]->probe.closedGeneration
+                && retained.view->state() == QueryConnectionState::Retired;
+            EXPECT_TRUE(retiredOnDrain);
+        }
+    }
     if (afterDrain) { afterDrain(); }
+}
+
+namespace {
+
+constexpr PairDefinition queryPairs[]{pairs[0], pairs[1]};
+constexpr unsigned firstApplicationRead = 3; // Each side reads two handshake frames.
+constexpr std::size_t creatorSide = 0;
+constexpr std::size_t connectorSide = 1;
+
+struct QueryExchange {
+    Message request;
+    Message answer;
+};
+
+QueryExchange queryExchange(Channel channel)
+{
+    if (channel == Channel::Settings) { return {GetStatus{}, Status{false}}; }
+    return {QueryService{}, ServiceState{true}};
+}
+
+bool queryAnswerMatches(const Message& actual, const Message& expected)
+{
+    if (const auto* status = std::get_if<Status>(&expected)) {
+        const auto* received = std::get_if<Status>(&actual);
+        return received && received->receiving == status->receiving;
+    }
+    const auto* state = std::get_if<ServiceState>(&expected);
+    const auto* received = std::get_if<ServiceState>(&actual);
+    return state && received && received->servicePresent == state->servicePresent;
+}
+
+void verifyQueryGeneration(const TestEndpoint& endpoint, Channel channel,
+                           const std::shared_ptr<const QueryConnection>& view)
+{
+    const bool matches = view && view->channel() == channel && view->generation() != 0
+        && view->generation() == endpoint.probe.readyGeneration && view == endpoint.session.queryConnection();
+    EXPECT_TRUE(matches);
+}
+
+void verifyQueryCandidate(PairDefinition roles)
+{
+    FakeNetwork network;
+    Scenario scenario([&network](Channel channel) { return network.create(channel); });
+    const auto [creator, connector] = scenario.prepare(roles);
+    const bool bothEndpoints = creator && connector;
+    ASSERT_TRUE(bothEndpoints);
+    const bool absentBeforeOpen = !creator->session.queryConnection() && !connector->session.queryConnection();
+    EXPECT_TRUE(absentBeforeOpen);
+
+    const auto wire = network.wires.back().second;
+    wire->setReadHold(creatorSide, true);
+    ASSERT_EQ(creator->session.open(), SubmitResult::Queued);
+    ASSERT_TRUE(wire->waitForOpen(creatorSide));
+    ASSERT_EQ(connector->session.open(), SubmitResult::Queued);
+    ASSERT_TRUE(wire->waitForOpen(connectorSide));
+    const auto left = creator->session.queryConnection();
+    const auto right = connector->session.queryConnection();
+    const bool separateGenerations = left && right && left != right && left->generation() != right->generation();
+    ASSERT_TRUE(separateGenerations);
+    const std::array endpoints{creator, connector};
+    for (const auto* endpoint : endpoints) {
+        const auto view = endpoint->session.queryConnection();
+        const bool opening = view && view->channel() == roles.channel && view->generation() != 0
+            && view->state() == QueryConnectionState::Opening && !view->active();
+        EXPECT_TRUE(opening);
+    }
+    EXPECT_EQ(creator->session.open(), SubmitResult::Busy);
+    EXPECT_EQ(connector->session.open(), SubmitResult::Busy);
+    const bool sameAfterRepeat = left == creator->session.queryConnection() && right == connector->session.queryConnection();
+    EXPECT_TRUE(sameAfterRepeat);
+
+    wire->setReadHold(creatorSide, false);
+    ASSERT_TRUE(wire->waitForReads(creatorSide, firstApplicationRead));
+    ASSERT_TRUE(wire->waitForReads(connectorSide, firstApplicationRead));
+    EXPECT_EQ(creator->probe.ready, 0u);
+    EXPECT_EQ(connector->probe.ready, 0u);
+    const bool activeBeforeDispatch = left->active() && right->active();
+    EXPECT_TRUE(activeBeforeDispatch);
+    ASSERT_TRUE(scenario.until([&] { return creator->probe.ready == 1 && connector->probe.ready == 1; }));
+    verifyQueryGeneration(*creator, roles.channel, left);
+    verifyQueryGeneration(*connector, roles.channel, right);
+
+    const auto exchange = queryExchange(roles.channel);
+    const auto submission = connector->session.request(exchange.request);
+    ASSERT_EQ(submission.result, SubmitResult::Queued);
+    ASSERT_TRUE(scenario.until([&] { return creator->probe.messages.size() == 1; }));
+    const auto& message = creator->probe.messages.front();
+    const bool sameRequestGenerations = message.request && message.request->incoming && !submission.handle.incoming
+        && message.connection == left->generation() && message.request->connection == left->generation()
+        && submission.handle.connection == right->generation();
+    EXPECT_TRUE(sameRequestGenerations);
+}
+
+void verifyUnadmittedQueries(PairDefinition roles)
+{
+    FakeNetwork network;
+    auto pair = network.create(roles.channel);
+    TestEndpoint invalid({ProcessRole::Receiver, roles.channel, EndpointSide::Connector, {}, {}},
+                         std::move(pair.connector), pair, std::make_shared<CloseBarrier>(), true);
+    EXPECT_EQ(invalid.session.open(), SubmitResult::Invalid);
+    const bool staysEmptyAfterRejection = !invalid.session.queryConnection();
+    EXPECT_TRUE(staysEmptyAfterRejection);
+    EXPECT_EQ(invalid.probe.ready, 0u);
+    EXPECT_EQ(invalid.probe.closed, 0u);
+
+    Scenario scenario([&network](Channel channel) { return network.create(channel); });
+    const auto [creator, connector] = scenario.prepare(roles);
+    const bool bothEndpoints = creator && connector;
+    ASSERT_TRUE(bothEndpoints);
+    EXPECT_EQ(creator->session.close(), SubmitResult::Queued);
+    EXPECT_EQ(connector->session.close(), SubmitResult::Queued);
+    ASSERT_TRUE(scenario.closeAll());
+    const bool staysEmptyAfterIdleClose = !creator->session.queryConnection() && !connector->session.queryConnection();
+    EXPECT_TRUE(staysEmptyAfterIdleClose);
+}
+
+void verifyQueryCandidateRetirement(PairDefinition roles)
+{
+    FakeNetwork network;
+    Scenario scenario([&network](Channel channel) { return network.create(channel); });
+    const auto [pending, unused] = scenario.start(roles, false);
+    const bool pendingEndpoints = pending && unused;
+    ASSERT_TRUE(pendingEndpoints);
+    ASSERT_TRUE(network.wires.back().second->waitForOpen(creatorSide));
+    const auto cancelled = pending->session.queryConnection();
+    const bool openingBeforeClose = cancelled && cancelled->state() == QueryConnectionState::Opening;
+    ASSERT_TRUE(openingBeforeClose);
+    ASSERT_EQ(pending->session.close(), SubmitResult::Queued);
+    const bool retiredBeforeCloseDispatch = cancelled->state() == QueryConnectionState::Retired && !cancelled->active();
+    EXPECT_TRUE(retiredBeforeCloseDispatch);
+    EXPECT_EQ(pending->probe.closed, 0u);
+    ASSERT_TRUE(scenario.until([&] { return pending->probe.closed == 1; }));
+    EXPECT_EQ(pending->probe.ready, 0u);
+
+    const auto [creator, connector] = scenario.prepare(roles, fakeInstance(ProcessRole::Receiver));
+    const bool bothEndpoints = creator && connector;
+    ASSERT_TRUE(bothEndpoints);
+    ASSERT_EQ(creator->session.open(), SubmitResult::Queued);
+    ASSERT_EQ(connector->session.open(), SubmitResult::Queued);
+    ASSERT_TRUE(network.wires.back().second->waitForDrain(connectorSide));
+    const auto rejected = connector->session.queryConnection();
+    const bool retiredOnIdentityFailure = rejected && rejected->state() == QueryConnectionState::Retired
+        && !rejected->active() && rejected->generation() != 0;
+    EXPECT_TRUE(retiredOnIdentityFailure);
+    EXPECT_EQ(connector->probe.closed, 0u);
+    ASSERT_TRUE(scenario.until([&] { return creator->probe.closed == 1 && connector->probe.closed == 1; }));
+    EXPECT_EQ(creator->probe.ready, 0u);
+    EXPECT_EQ(connector->probe.ready, 0u);
+    ASSERT_EQ(connector->probe.diagnostics.size(), 1u);
+    const auto& failure = connector->probe.diagnostics.front();
+    EXPECT_EQ(failure.event, DiagnosticEvent::Connect);
+    EXPECT_EQ(failure.result, DiagnosticResult::Failed);
+    EXPECT_EQ(failure.reason, DiagnosticReason::Identity);
+}
+
+enum class QueryReplyCase { StayOpen, CloseClient, Disconnect };
+
+void verifyQueryReply(PairDefinition roles, QueryReplyCase testCase)
+{
+    FakeNetwork network;
+    Scenario scenario([&network](Channel channel) { return network.create(channel); });
+    const auto [server, client] = scenario.open(roles);
+    const bool bothEndpoints = server && client;
+    ASSERT_TRUE(bothEndpoints);
+    const auto view = client->session.queryConnection();
+    const bool activeAtStart = view && view->active();
+    ASSERT_TRUE(activeAtStart);
+    client->dispatchPaused = true;
+    const auto wire = network.wires.back().second;
+    ASSERT_TRUE(wire->waitForReads(connectorSide, firstApplicationRead));
+
+    const auto exchange = queryExchange(roles.channel);
+    const auto submitted = client->session.request(exchange.request);
+    ASSERT_EQ(submitted.result, SubmitResult::Queued);
+    ASSERT_TRUE(scenario.until([&] { return server->probe.messages.size() == 1; }));
+    const auto& received = server->probe.messages.front();
+    ASSERT_TRUE(received.request.has_value());
+    ASSERT_EQ(server->session.reply(*received.request, exchange.answer), SubmitResult::Queued);
+    // The next read can only start once this worker has processed the reply from its prior read.
+    ASSERT_TRUE(wire->waitForReads(connectorSide, firstApplicationRead + 1));
+    EXPECT_TRUE(client->probe.finished.empty());
+    EXPECT_TRUE(view->active());
+
+    const bool closing = testCase != QueryReplyCase::StayOpen;
+    if (testCase == QueryReplyCase::CloseClient) {
+        ASSERT_EQ(client->session.close(), SubmitResult::Queued);
+        const bool retiredOnCloseReturn = view->state() == QueryConnectionState::Retired;
+        EXPECT_TRUE(retiredOnCloseReturn);
+    }
+    if (testCase == QueryReplyCase::Disconnect) {
+        ASSERT_EQ(server->session.close(), SubmitResult::Queued);
+    }
+    if (closing) {
+        ASSERT_TRUE(wire->waitForDrain(connectorSide));
+        EXPECT_EQ(client->probe.closed, 0u);
+        const bool retiredBeforeDispatch = view->state() == QueryConnectionState::Retired && !view->active();
+        EXPECT_TRUE(retiredBeforeDispatch);
+    }
+
+    std::optional<bool> activeAtCompletion;
+    client->probe.beforeFinished = [view, &activeAtCompletion] { activeAtCompletion = view->active(); };
+    client->dispatchPaused = false;
+    const auto completed = scenario.until([&] { return !client->probe.finished.empty(); });
+    client->probe.beforeFinished = {};
+    ASSERT_TRUE(completed);
+    const bool activityMatches = activeAtCompletion && *activeAtCompletion == !closing;
+    EXPECT_TRUE(activityMatches);
+    ASSERT_EQ(client->probe.finished.size(), 1u);
+    const auto& completion = client->probe.finished.front();
+    const bool sameHandle = completion.handle.connection == submitted.handle.connection
+        && completion.handle.connection == view->generation() && completion.handle.serial == submitted.handle.serial
+        && completion.handle.incoming == submitted.handle.incoming && completion.handle.internal == submitted.handle.internal;
+    EXPECT_TRUE(sameHandle);
+    EXPECT_EQ(completion.outcome, RequestOutcome::Replied);
+    const bool sameAnswer = completion.reply && queryAnswerMatches(*completion.reply, exchange.answer);
+    EXPECT_TRUE(sameAnswer);
+    if (!closing) { EXPECT_EQ(client->probe.closed, 0u); }
+    ASSERT_TRUE(scenario.closeAll());
+    EXPECT_EQ(client->probe.closed, 1u);
+    EXPECT_EQ(client->probe.completionsAtClose, 1u);
+    EXPECT_EQ(client->probe.finished.size(), 1u);
+    const bool sameClosedGeneration = view->generation() == client->probe.closedGeneration;
+    EXPECT_TRUE(sameClosedGeneration);
+    if (testCase == QueryReplyCase::Disconnect) {
+        const auto& diagnostics = client->probe.diagnostics;
+        const bool transportDisconnect = std::any_of(diagnostics.begin(), diagnostics.end(), [](const Diagnostic& item) {
+            return item.event == DiagnosticEvent::Disconnect && item.result == DiagnosticResult::Failed
+                && item.reason == DiagnosticReason::Transport;
+        });
+        EXPECT_TRUE(transportDisconnect);
+    }
+}
+
+void verifyReadyAfterQueryRetirement(PairDefinition roles)
+{
+    FakeNetwork network;
+    Scenario scenario([&network](Channel channel) { return network.create(channel); });
+    const auto [server, client] = scenario.start(roles);
+    const bool bothEndpoints = server && client;
+    ASSERT_TRUE(bothEndpoints);
+    ASSERT_TRUE(network.wires.back().second->waitForReads(connectorSide, firstApplicationRead));
+    const auto view = client->session.queryConnection();
+    const bool activeBeforeReadyDispatch = view && view->active();
+    ASSERT_TRUE(activeBeforeReadyDispatch);
+    EXPECT_EQ(client->probe.ready, 0u);
+    ASSERT_EQ(client->session.close(), SubmitResult::Queued);
+    EXPECT_TRUE(view->state() == QueryConnectionState::Retired);
+    EXPECT_EQ(client->probe.closed, 0u);
+    ASSERT_TRUE(scenario.closeAll());
+    EXPECT_EQ(client->probe.ready, 1u);
+    EXPECT_EQ(client->probe.closed, 1u);
+    verifyQueryGeneration(*client, roles.channel, view);
+    EXPECT_TRUE(view->state() == QueryConnectionState::Retired);
+    EXPECT_FALSE(view->active());
+}
+
+struct PublishedQuery {
+    std::shared_ptr<const QueryConnection> connection;
+    std::optional<Message> answer;
+};
+
+void retainQueryResult(Scenario& scenario, TestEndpoint& server, TestEndpoint& client, Channel channel,
+                       PublishedQuery& result)
+{
+    const auto exchange = queryExchange(channel);
+    verifyOrdinary(scenario, &server, &client, exchange.request, exchange.answer);
+    ASSERT_EQ(client.probe.finished.size(), 1u);
+    const auto& completion = client.probe.finished.front();
+    const auto view = client.session.queryConnection();
+    const bool publishable = view && view->active() && view->channel() == channel
+        && view->generation() == completion.handle.connection && completion.outcome == RequestOutcome::Replied
+        && completion.reply && queryAnswerMatches(*completion.reply, exchange.answer);
+    ASSERT_TRUE(publishable);
+    result = {view, completion.reply};
+}
+
+void expectRetainedResult(const PublishedQuery& result, QueryConnectionState state)
+{
+    const bool available = result.connection && result.answer;
+    ASSERT_TRUE(available);
+    const bool originalAnswer = queryAnswerMatches(*result.answer, queryExchange(result.connection->channel()).answer);
+    EXPECT_TRUE(originalAnswer);
+    EXPECT_EQ(result.connection->state(), state);
+    EXPECT_EQ(result.connection->active(), state == QueryConnectionState::Active);
+}
+
+} // namespace
+
+TEST(PipeSession, QueryConnectionLifecycle)
+{
+    for (const auto& roles : queryPairs) {
+        SCOPED_TRACE(static_cast<unsigned>(roles.channel));
+        verifyUnadmittedQueries(roles);
+        verifyQueryCandidate(roles);
+        verifyQueryCandidateRetirement(roles);
+    }
+
+    FakeNetwork network;
+    Scenario scenario([&network](Channel channel) { return network.create(channel); });
+    for (const auto& roles : {pairs[2], pairs[3], pairs[4]}) {
+        if (roles.channel == Channel::ReceiverControl) { ASSERT_TRUE(scenario.prepareControl()); }
+        const auto [creator, connector] = scenario.prepare(roles);
+        const bool bothEndpoints = creator && connector;
+        ASSERT_TRUE(bothEndpoints);
+        const bool absentBeforeOpen = !creator->session.queryConnection() && !connector->session.queryConnection();
+        EXPECT_TRUE(absentBeforeOpen);
+        ASSERT_EQ(creator->session.open(), SubmitResult::Queued);
+        ASSERT_EQ(connector->session.open(), SubmitResult::Queued);
+        const bool absentAfterAdmission = !creator->session.queryConnection() && !connector->session.queryConnection();
+        EXPECT_TRUE(absentAfterAdmission);
+    }
+    ASSERT_TRUE(scenario.closeAll());
+    for (const auto& pair : scenario.opened) {
+        const bool absentAfterClose = !pair.creator->session.queryConnection() && !pair.connector->session.queryConnection();
+        EXPECT_TRUE(absentAfterClose);
+    }
+}
+
+TEST(PipeSession, QueryReplyAfterRetirement)
+{
+    for (const auto& roles : queryPairs) {
+        SCOPED_TRACE(static_cast<unsigned>(roles.channel));
+        verifyQueryReply(roles, QueryReplyCase::StayOpen);
+        verifyQueryReply(roles, QueryReplyCase::CloseClient);
+        verifyQueryReply(roles, QueryReplyCase::Disconnect);
+        verifyReadyAfterQueryRetirement(roles);
+    }
+}
+
+TEST(PipeLifetime, QueryConnectionRetention)
+{
+    FakeNetwork network;
+    std::array<PublishedQuery, 2> published;
+    {
+        Scenario scenario([&network](Channel channel) { return network.create(channel); });
+        const auto [settings, settingsClient] = scenario.open(pairs[0]);
+        const auto [management, managementClient] = scenario.open(pairs[1]);
+        const auto [watchdog, serviceHealth] = scenario.open(pairs[2]);
+        const bool opened = settings && settingsClient && management && managementClient && watchdog && serviceHealth;
+        ASSERT_TRUE(opened);
+        retainQueryResult(scenario, *settings, *settingsClient, Channel::Settings, published[0]);
+        retainQueryResult(scenario, *management, *managementClient, Channel::Management, published[1]);
+
+        ASSERT_TRUE(scenario.prepareControl());
+        EntityKey entity;
+        entity.fill('a');
+        ASSERT_TRUE(scenario.serviceBindings->reserve(*scenario.ids, entity, scenario.service, scenario.receiver));
+        const auto registration = scenario.serviceBindings->reserved();
+        ASSERT_TRUE(registration);
+        const auto session = registration->session();
+        ASSERT_EQ(serviceHealth->session.registerReceiver().result, SubmitResult::Queued);
+        ASSERT_TRUE(scenario.until([&] { return serviceHealth->probe.finished.size() == 1; }));
+        const auto [service, receiver] = scenario.open(pairs[4]);
+        const bool controlOpened = service && receiver;
+        ASSERT_TRUE(controlOpened);
+        ASSERT_EQ(service->session.bindStream().result, SubmitResult::Queued);
+        ASSERT_TRUE(scenario.until([&] {
+            return service->probe.finished.size() == 1 && service->probe.lease && receiver->probe.lease
+                && service->probe.lease->permitsInput() && receiver->probe.lease->permitsInput();
+        }));
+
+        ASSERT_TRUE(scenario.closePair(*settings, *settingsClient, 1, 1, 1));
+        expectRetainedResult(published[0], QueryConnectionState::Retired);
+        expectRetainedResult(published[1], QueryConnectionState::Active);
+
+        const auto [newSettings, newSettingsClient] = scenario.open(pairs[0]);
+        const bool settingsReopened = newSettings && newSettingsClient;
+        ASSERT_TRUE(settingsReopened);
+        PublishedQuery newResult;
+        retainQueryResult(scenario, *newSettings, *newSettingsClient, Channel::Settings, newResult);
+
+        ASSERT_TRUE(scenario.closePair(*management, *managementClient, 1, 1, 1));
+        expectRetainedResult(published[0], QueryConnectionState::Retired);
+        expectRetainedResult(published[1], QueryConnectionState::Retired);
+        expectRetainedResult(newResult, QueryConnectionState::Active);
+        checkSnapshots(scenario, *service, *receiver, session);
+        ASSERT_TRUE(scenario.closeAll());
+    }
+
+    Scenario replacement([&network](Channel channel) { return network.create(channel); });
+    for (std::size_t i = 0; i < published.size(); ++i) {
+        const auto& roles = queryPairs[i];
+        const auto [creator, connector] = replacement.open(roles);
+        const bool reopened = creator && connector;
+        ASSERT_TRUE(reopened);
+        const auto fresh = connector->session.queryConnection();
+        const auto& old = published[i];
+        const bool freshGeneration = fresh && old.connection && fresh->active()
+            && fresh != old.connection && fresh->generation() != 0 && fresh->generation() != old.connection->generation();
+        EXPECT_TRUE(freshGeneration);
+        expectRetainedResult(old, QueryConnectionState::Retired);
+    }
 }
 
 TEST(PipeValidation, AllowedPairs)

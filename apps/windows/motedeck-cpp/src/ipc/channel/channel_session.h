@@ -2,6 +2,7 @@
 
 #include "ipc/channel/receiver_bindings.h"
 
+#include <atomic>
 #include <utility>
 
 namespace motedeck::ipc {
@@ -100,6 +101,8 @@ public:
     virtual void onDiagnostic(ConnectionGeneration connection, Diagnostic diagnostic) noexcept = 0;
 };
 
+class QueryConnection;
+
 class ChannelSession final {
 public:
     ChannelSession(EndpointSpec endpoint, std::unique_ptr<LocalTransport> transport,
@@ -112,6 +115,7 @@ public:
     ChannelSession& operator=(const ChannelSession&) = delete;
 
     SubmitResult open();
+    std::shared_ptr<const QueryConnection> queryConnection() const noexcept;
     RequestSubmission request(Message message);
     SubmitResult reply(RequestHandle handle, Message message);
     SubmitResult publish(Message message);
@@ -126,8 +130,33 @@ public:
     ClosedResult waitClosed(std::chrono::milliseconds timeout = std::chrono::seconds(5));
 
 private:
+    friend class QueryConnection;
     class State;
     std::unique_ptr<State> state_;
+};
+
+enum class QueryConnectionState : std::uint8_t { Opening, Active, Retired };
+
+class QueryConnection final {
+public:
+    QueryConnection(const QueryConnection&) = delete;
+    QueryConnection& operator=(const QueryConnection&) = delete;
+
+    Channel channel() const noexcept { return channel_; }
+    ConnectionGeneration generation() const noexcept { return generation_; }
+    QueryConnectionState state() const noexcept { return state_.load(std::memory_order_acquire); }
+    bool active() const noexcept { return state() == QueryConnectionState::Active; }
+
+private:
+    friend class ChannelSession::State;
+    static_assert(std::atomic<QueryConnectionState>::is_always_lock_free);
+
+    QueryConnection(Channel channel, ConnectionGeneration generation) noexcept
+        : channel_(channel), generation_(generation) {}
+
+    const Channel channel_;
+    const ConnectionGeneration generation_;
+    std::atomic<QueryConnectionState> state_{QueryConnectionState::Opening};
 };
 
 } // namespace motedeck::ipc
